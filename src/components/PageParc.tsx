@@ -258,7 +258,11 @@ export async function PageParc({ c }: { c: ContenuParc }) {
                   <tr key={x.t.nom}>
                     <td>
                       <Link className="pk-depart" href={lienReserver(x.t.saisie, parc.saisie)}>{x.t.nom}</Link>
-                      <span className="km">{x.t.km} km</span>
+                      {/* Le trajet est écrit en entier, pas seulement le départ : dans
+                          llms-full.txt le tableau devient une ligne de texte, et
+                          « Aéroport CDG 18 km 59,00 € » s'y lisait comme le prix
+                          d'un trajet VERS CDG (verifier-llms-full, 2026-11-29). */}
+                      <span className="km">→ {parc.nom} · {x.t.km} km</span>
                     </td>
                     {vehicules.map(v => (
                       <td key={v.cle} className={`n${v.cle === 'berline_premium' ? ' pk-premium' : ''}`}>{formaterMontant(x.prix[v.cle])}</td>
