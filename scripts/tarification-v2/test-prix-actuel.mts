@@ -43,8 +43,17 @@ console.log(`\n${B}Les trajets au kilomètre, recalculés sans calcPrix${Z}`)
 const berline = t.tarifs.find(x => x.vehicule === 'Berline')!
 const pec = (t.params as any)?.tarif_pec_actif ? Number((t.params as any).tarif_frais_pec ?? 0) : 0
 const auKm = trajets!.map(tr => ({ tr, p: prix(tr, 'berline') })).filter(x => x.p?.mode === 'km')
-const fauxKm = auKm.filter(({ tr, p }) => p!.prix !== Math.round(Number(berline.prise_en_charge) + Math.round(Number(tr.distance_km)) * Number(berline.prix_km) + pec))
-verifier(auKm.length > 0 && fauxKm.length === 0, `${auKm.length} trajets berline au km : prise en charge + km × prix du km (${fauxKm.length} écart${fauxKm.length ? ' : ' + fauxKm.map(x => x.tr.depart + ' → ' + x.tr.arrivee).join(', ') : ''})`)
+/* Règle longue distance (2026-11-23), réécrite ICI sans calcPrix : au-delà du
+   seuil, chaque km se paie prix_km_longue_distance. Seuil 0 ou prix vide = règle coupée. */
+const seuil = Number((t.params as any)?.seuil_longue_distance_km ?? 0)
+const kmLD = Number((berline as any).prix_km_longue_distance ?? 0)
+const attenduKm = (km: number) => {
+  const d = Math.round(km), k = Number(berline.prix_km)
+  const variable = seuil > 0 && kmLD > 0 && d > seuil ? seuil * k + (d - seuil) * kmLD : d * k
+  return Math.round(Number(berline.prise_en_charge) + variable + pec)
+}
+const fauxKm = auKm.filter(({ tr, p }) => p!.prix !== attenduKm(Number(tr.distance_km)))
+verifier(auKm.length > 0 && fauxKm.length === 0, `${auKm.length} trajets berline au km : prise en charge + km × prix du km, au-delà de ${seuil} km × ${kmLD} € (${fauxKm.length} écart${fauxKm.length ? ' : ' + fauxKm.map(x => x.tr.depart + ' → ' + x.tr.arrivee).join(', ') : ''})`)
 
 console.log(`\n${B}Couverture${Z}`)
 const sansPrix = trajets!.flatMap(tr => VEHICULES_V2.filter(v => !prix(tr, v)).map(v => `${tr.depart} → ${tr.arrivee} (${v})`))
