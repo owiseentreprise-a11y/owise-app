@@ -2891,6 +2891,9 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
               <Link href="/mise-a-disposition" className="footer-link">Mise à disposition à l’heure</Link>
               {/* Même raison : une page à elle, rendue orpheline sans ce lien (2026-11-23). */}
               <Link href="/vtc-longue-distance" className="footer-link">Longue distance</Link>
+              {/* Familles, à mettre en avant l'été (2026-11-29). */}
+              <Link href="/vtc-parc-asterix" className="footer-link">Parc Astérix</Link>
+              <Link href="/vtc-disneyland-paris" className="footer-link">Disneyland Paris</Link>
               <button className="footer-link" style={{background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}} onClick={()=>scrollTo('#devis')}>Comptes entreprises</button>
               <button className="footer-link" style={{background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}} onClick={()=>scrollTo('#devis')}>Événements & soirées</button>
             </div>

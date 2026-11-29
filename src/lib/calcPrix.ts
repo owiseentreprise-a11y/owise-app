@@ -776,6 +776,34 @@ export function calculerPrixKm(
   return Math.round(appliquerSupplements(prix, dateHeure, params) * 100) / 100
 }
 
+/**
+ * Le prix d'un trajet dont on connaît les deux lieux et la distance : forfait
+ * si les deux zones en ont un, sinon prix au km. C'est LA décision du site —
+ * le garde-fou du paiement (controle-prix-reservation.ts) et les pages qui
+ * affichent des exemples de prix (parcs) la prennent ici, pour ne jamais
+ * annoncer un prix que le paiement refuserait.
+ */
+export function prixForfaitOuKm(
+  depart: { codePostal: string; libelle: string },
+  arrivee: { codePostal: string; libelle: string },
+  distanceKm: number | null,
+  vehiculeKey: string,
+  dateHeure: string,
+  tar: { zones: ZoneCalc[]; grille: GrilleCalc[]; tarifs: TarifCalc[]; params?: ParamsCalc | null },
+  options?: { sansRetourAVide?: boolean },
+): { prix: number; mode: 'forfait' | 'km'; zoneDepart: string | null; zoneArrivee: string | null } | null {
+  const zd = detectZone(depart.codePostal ?? '', tar.zones, depart.libelle)
+  const za = detectZone(arrivee.codePostal ?? '', tar.zones, arrivee.libelle)
+  if (zd && za) {
+    const f = calculerPrix(zd.id, za.id, vehiculeKey, dateHeure, tar.grille, tar.tarifs, tar.zones, tar.params)
+    if (f !== null && f > 0) return { prix: f, mode: 'forfait', zoneDepart: zd.code ?? null, zoneArrivee: za.code ?? null }
+  }
+  if (distanceKm === null) return null
+  const p = calculerPrixKm(distanceKm, vehiculeKey, dateHeure, tar.tarifs, tar.params, options)
+  if (p === null || p <= 0) return null
+  return { prix: p, mode: 'km', zoneDepart: zd?.code ?? null, zoneArrivee: za?.code ?? null }
+}
+
 /* ────────────────────────────────────────────────────────────────────────────
  * Le partage d'un aller-retour entre ses deux trajets.
  *

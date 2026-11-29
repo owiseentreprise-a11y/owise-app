@@ -49,6 +49,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     /* Longue distance, ajoutée le 2026-11-23 avec la règle du même nom
        (calcPrix.ts). Seconde porte commerciale, même priorité. */
     { url: `${BASE}/vtc-longue-distance`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    /* Parcs de loisirs, ajoutés le 2026-11-29 : familles, souvent en van. */
+    { url: `${BASE}/vtc-parc-asterix`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
+    { url: `${BASE}/vtc-disneyland-paris`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.8 },
     ...(posts.length > 0 ? [{ url: `${BASE}/blog`, lastModified: new Date(), changeFrequency: 'daily' as const, priority: 0.7 }] : []),
     ...DESTINATION_SLUGS.map(slug => ({
       url: `${BASE}/${slug}`,

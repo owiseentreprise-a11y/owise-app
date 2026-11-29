@@ -25,7 +25,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { chargerTarification } from './tarification'
 import { geocoderAdresse, distanceRoutiereKm } from './geo'
-import { calculerPrix, calculerPrixKm, detectZone } from './calcPrix'
+import { prixForfaitOuKm } from './calcPrix'
 import { LIEUX_CONNUS } from './lieux'
 
 /* Un lieu de la liste interne (aéroports, gares) choisi dans les suggestions a
@@ -92,18 +92,18 @@ export async function prixDeControle(
   if ('error' in ga) return { erreur: `arrivée introuvable (${ga.error})` }
 
   /* Le libellé reçu (celui que le client a choisi) sert à la détection, comme
-     dans le navigateur ; le code postal vient du géocodage serveur. */
-  const zd = detectZone(gd.codePostal ?? '', tar.zones, t.adresseDepart)
-  const za = detectZone(ga.codePostal ?? '', tar.zones, t.adresseArrivee)
-  if (zd && za) {
-    const f = calculerPrix(zd.id, za.id, t.vehicule, t.dateHeure, tar.grille, tar.tarifs, tar.zones, tar.params)
-    if (f !== null && f > 0) return { prix: f, mode: 'forfait', distanceKm: null, zoneDepart: zd.code ?? null, zoneArrivee: za.code ?? null }
-  }
+     dans le navigateur ; le code postal vient du géocodage serveur. La
+     décision forfait / km est celle de calcPrix.ts (prixForfaitOuKm) : on ne
+     mesure la distance que si aucun forfait ne s'applique. */
+  const dep = { codePostal: gd.codePostal ?? '', libelle: t.adresseDepart }
+  const arr = { codePostal: ga.codePostal ?? '', libelle: t.adresseArrivee }
+  const forfait = prixForfaitOuKm(dep, arr, null, t.vehicule, t.dateHeure, tar)
+  if (forfait) return { prix: forfait.prix, mode: 'forfait', distanceKm: null, zoneDepart: forfait.zoneDepart, zoneArrivee: forfait.zoneArrivee }
   const km = await distanceRoutiereKm(pointRetenu(t.pointDepart, gd), pointRetenu(t.pointArrivee, ga))
   if (km === null) return { erreur: 'distance introuvable' }
-  const p = calculerPrixKm(km, t.vehicule, t.dateHeure, tar.tarifs, tar.params, { sansRetourAVide: t.sansRetourAVide })
-  if (p === null || p <= 0) return { erreur: 'aucun tarif pour ce véhicule' }
-  return { prix: p, mode: 'km', distanceKm: km, zoneDepart: zd?.code ?? null, zoneArrivee: za?.code ?? null }
+  const r = prixForfaitOuKm(dep, arr, km, t.vehicule, t.dateHeure, tar, { sansRetourAVide: t.sansRetourAVide })
+  if (!r) return { erreur: 'aucun tarif pour ce véhicule' }
+  return { prix: r.prix, mode: 'km', distanceKm: km, zoneDepart: r.zoneDepart, zoneArrivee: r.zoneArrivee }
 }
 
 /**

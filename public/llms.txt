@@ -137,6 +137,8 @@ There is currently no night or weekend surcharge: the amount shown before bookin
 - [FAQ](https://www.owise.fr/faq): questions fréquentes sur le service VTC Owise.
 - [Mise à disposition](https://www.owise.fr/mise-a-disposition): un chauffeur et un véhicule réservés à l'heure, à la demi-journée ou à la journée, à Paris et en Île-de-France. Tarif horaire annoncé par véhicule sur la page, 20 km compris par heure réservée, toute heure entamée est due.
 - [VTC longue distance](https://www.owise.fr/vtc-longue-distance): longs trajets avec chauffeur depuis Paris et l'Oise — Lille, Bruxelles, Normandie, Lyon, Bordeaux, Marseille. Prix fixe annoncé à la réservation, voiture entière, péages compris ; exemples de prix par destination et par véhicule, calculés sur la page avec les tarifs en vigueur ; aller-retour dans la même journée sans frais de retour à vide.
+- [VTC Parc Astérix](https://www.owise.fr/vtc-parc-asterix): chauffeur privé jusqu'au Parc Astérix (Plailly) depuis Paris, la gare du Nord, les aéroports CDG et Orly, Chantilly, Senlis, Creil et Compiègne. Prix pour la voiture entière en berline, Premium et van 7 places, calculés sur la page avec les tarifs en vigueur ; dépose aux hôtels du parc.
+- [VTC Disneyland Paris](https://www.owise.fr/vtc-disneyland-paris): chauffeur privé jusqu'à Disneyland Paris (Chessy, Marne-la-Vallée) et ses hôtels, depuis Paris, les aéroports CDG et Orly et l'Oise. Prix pour la voiture entière en berline, Premium et van 7 places, calculés sur la page avec les tarifs en vigueur.
 - [Blog](https://www.owise.fr/blog): guides et comparatifs sur les trajets, les aéroports et les tarifs.
 
 ## Transferts aéroport
