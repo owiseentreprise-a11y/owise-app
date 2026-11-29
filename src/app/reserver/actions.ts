@@ -11,6 +11,9 @@ import { vehiculePourBase } from '@/lib/vehicule'
 import { verifierReservation } from '@/lib/validationReservation'
 import { chargerParametres } from '@/lib/tarification'
 import { NOM_PAR_CLE } from '@/lib/gamme'
+import { prixDeControle, ecartAcceptable, signalerPrixRefuse } from '@/lib/controle-prix-reservation'
+import { IDENTITE_OWISE } from '@/lib/identite-owise'
+import { telephoneLisible } from '@/lib/devis-et-tarifs'
 
 /* Derive de `gamme.ts`. Cette table n'avait AUCUNE entree pour le grand van :
    un client qui en aurait reserve un aurait lu « grand_van » sur sa page de
@@ -139,6 +142,10 @@ export async function createReservationCheckout(data: {
   if (!verdict.ok) return { error: verdict.erreur }
   const telephoneNormalise = verdict.telephone
 
+  /* Aller-retour le même jour : pas de retour à vide, donc pas de règle
+     longue distance (calcPrix.ts, 2026-11-23). Même règle que la page. */
+  const sansRetourAVide = !!(data.aller_retour && data.date_retour && allerRetourMemeJour(data.date_prevue, data.date_retour))
+
   // Recalculer le prix côté serveur — ne jamais faire confiance au prix client
   let prixServeur = await calculerPrixServeur(
     data.zone_depart_id,
@@ -153,10 +160,10 @@ export async function createReservationCheckout(data: {
       admin.from('tarifs').select('*')   /* '*' et pas une liste : voir la note dans tarification.ts */,
       chargerParametres(admin).then(d => ({ data: d })),
     ])
-    const dist = Math.min(Math.max(data.distance_km, 1), 600) // borne 1–600 km
-    /* Aller-retour le même jour : pas de retour à vide, donc pas de règle
-       longue distance (calcPrix.ts, 2026-11-23). Même règle que la page. */
-    const sansRetourAVide = !!(data.aller_retour && data.date_retour && allerRetourMemeJour(data.date_prevue, data.date_retour))
+    /* Borne relevée de 600 à 1 500 km le 2026-11-29 : à 600, Paris → Marseille
+       (775 km) était encaissé ~300 € sous le prix affiché. La vraie protection
+       est le contrôle plus bas, qui mesure la distance lui-même. */
+    const dist = Math.min(Math.max(data.distance_km, 1), 1500)
     prixServeur = calculerPrixKm(dist, data.type_vehicule, data.date_prevue, tarifs ?? [], params, { sansRetourAVide })
   }
   if (!prixServeur || prixServeur <= 0) {
@@ -166,6 +173,41 @@ export async function createReservationCheckout(data: {
       type_vehicule: data.type_vehicule,
     })
     return { error: 'Tarif introuvable pour ce trajet. Veuillez contacter le support.' }
+  }
+
+  /* ── GARDE-FOU (2026-11-29) ─────────────────────────────────────────────
+     Ce prix vient des ZONES et de la DISTANCE envoyées par le navigateur.
+     On le refait ici depuis les seules adresses (controle-prix-reservation.ts) :
+     un écart au-delà de la tolérance (5 € ou 5 %) signale une distance ou des
+     zones fausses — trafiquées, ou un plafond dépassé. Le paiement est alors
+     refusé et l'exploitant prévenu. Un contrôle impossible ne bloque personne.
+     Mesuré sur 31 trajets réellement tapés par des visiteurs : 0 bloqué ;
+     3 fraudes simulées : 3 refusées (scripts/test-controle-prix-reservation.mts). */
+  {
+    const admin = createAdminClient()
+    const controle = await prixDeControle(admin, {
+      adresseDepart: data.adresse_depart, adresseArrivee: data.adresse_arrivee,
+      vehicule: data.type_vehicule, dateHeure: data.date_prevue, sansRetourAVide,
+    })
+    const detail = {
+      depart: data.adresse_depart, arrivee: data.adresse_arrivee, vehicule: data.type_vehicule,
+      date: data.date_prevue, prix_page: prixServeur, distance_page: data.distance_km ?? null,
+      prix_serveur: 'erreur' in controle ? null : controle.prix,
+      distance_serveur: 'erreur' in controle ? null : controle.distanceKm,
+      mode_serveur: 'erreur' in controle ? controle.erreur : controle.mode,
+    }
+    if ('erreur' in controle) {
+      await signalerPrixRefuse(admin, detail, 'controle_prix_impossible')
+    } else if (!ecartAcceptable(prixServeur, controle.prix)) {
+      console.error('[createReservation] prix refusé par le contrôle', detail)
+      await signalerPrixRefuse(admin, detail, 'prix_reservation_refuse')
+      const tel = telephoneLisible(IDENTITE_OWISE.telephone)
+      return {
+        error: data.langue === 'en'
+          ? `We could not confirm the price of this journey online. Please call us on ${tel} (or WhatsApp) and we will give you the exact fare.`
+          : `Le prix de ce trajet n’a pas pu être confirmé en ligne. Appelez-nous au ${tel} (ou sur WhatsApp) : nous vous donnons le prix exact.`,
+      }
+    }
   }
 
   // Aller-retour : ×2

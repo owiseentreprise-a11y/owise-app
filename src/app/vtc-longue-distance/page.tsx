@@ -67,7 +67,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const lille = prixVille(l, 'Lille'), lyon = prixVille(l, 'Lyon')
   const titre = 'VTC longue distance depuis Paris et l’Oise — prix fixe annoncé d’avance'
   const description = lille && lyon
-    ? `Chauffeur privé pour vos longs trajets : Paris → Lille ${formaterMontant(lille)}, Paris → Lyon ${formaterMontant(lyon)} en berline, péages compris. Prix fixe à la réservation, aller-retour dans la journée sans frais de retour.`
+    ? `Chauffeur privé pour vos longs trajets : Paris → Lille environ ${formaterMontant(lille)}, Paris → Lyon environ ${formaterMontant(lyon)} en berline, péages compris. Prix fixe à la réservation, aller-retour dans la journée sans frais de retour.`
     : 'Chauffeur privé pour vos longs trajets depuis Paris et l’Oise : Lille, Bruxelles, Lyon, Normandie. Prix fixe annoncé à la réservation, péages compris.'
   return {
     title: titre,
@@ -96,7 +96,7 @@ export default async function Page() {
       const p = prixVille(l, v)
       return p == null ? [] : [{
         q: `Combien coûte un VTC Paris → ${v} ?`,
-        a: `${formaterMontant(p)} en berline depuis le centre de Paris (${kmDe(v, 'paris')} km), pour la voiture entière, péages compris. `
+        a: `Environ ${formaterMontant(p)} en berline depuis le centre de Paris (${kmDe(v, 'paris')} km), pour la voiture entière, péages compris. `
           + `Le prix exact se calcule à votre adresse sur la page de réservation et ne change plus une fois confirmé.`,
       }]
     }),
@@ -243,11 +243,12 @@ export default async function Page() {
         {/* Les prix */}
         <section id="prix" style={{ padding: '36px 20px 44px', maxWidth: 940, margin: '0 auto' }}>
           <h2 style={{ fontFamily: titreSerif, fontSize: 'clamp(23px, 3.4vw, 32px)', fontWeight: 500, color: creme, margin: '0 0 6px' }}>
-            Exemples de prix, voiture entière
+            Exemples de prix indicatifs, voiture entière
           </h2>
           <p style={{ fontSize: 14, color: doux, margin: '0 0 18px', maxWidth: 680, lineHeight: 1.65 }}>
             Depuis le centre de Paris et depuis Chantilly, en berline (jusqu’à 3 passagers), péages compris. Le prix exact se calcule à votre
             adresse : choisissez une destination pour l’obtenir et réserver.
+            Ces exemples sont calculés sur la distance mesurée le jour indiqué sous le tableau ; l’itinéraire peut varier de quelques kilomètres.
           </p>
           <div className="ld-tw" style={{ ...carte, padding: '4px 6px' }}>
             <table className="ld-table ld-table-prix" style={{ minWidth: 560 }}>

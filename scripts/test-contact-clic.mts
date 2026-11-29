@@ -61,6 +61,9 @@ console.log(`\n${B}Tous les liens du site vers Owise sont comptés${Z}`)
     const locales = [...s.matchAll(/const (\w+) = IDENTITE_OWISE\.telephone/g)].map(x => x[1])
     for (const m of s.matchAll(/href=(?:"([^"]+)"|\{`([^`]+)`\}|'([^']+)')/g)) {
       const brut = (m[1] ?? m[2] ?? m[3])
+        .replace(/\$\{IDENTITE_OWISE\.telephone\.replace\([^}]*\)\}/g, tel.replace(/\D/g, ''))
+        // Le texte prérempli d'un lien WhatsApp ne change pas la destination.
+        .replace(/\$\{encodeURIComponent\([^}]*\)\}/g, 'texte')
         .replace(/\$\{IDENTITE_OWISE\.telephone\}/g, tel).replace(/\$\{IDENTITE_OWISE\.email\}/g, mail)
         .replace(/\$\{EMAIL_DEVIS\}/g, mail)
         .replace(/\$\{(\w+)\}/g, (t, v) => (locales.includes(v) ? tel : t))

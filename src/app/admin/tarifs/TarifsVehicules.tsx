@@ -175,6 +175,14 @@ function VehiculeCard({ tarif }: { tarif: Tarif }) {
             ? 'Vide : le prix du km reste le même quelle que soit la distance.'
             : `Au-delà du seuil longue distance, chaque km coûte ${formaterMontant(data.prix_km_longue_distance)} (aller + retour à vide). Sauf aller-retour le même jour.`}
         />
+        {/* Garde-fou (2026-11-29) : un km longue distance MOINS cher que le km normal
+            ferait baisser le prix des longs trajets — l'inverse de la règle. Permis
+            (c'est votre décision), mais jamais sans le voir. */}
+        {data.prix_km_longue_distance != null && data.prix_km_longue_distance < data.prix_km && (
+          <div role="alert" style={{ fontSize: 11, color: 'var(--red-txt)', marginTop: 6 }}>
+            ⚠ Le km longue distance ({formaterMontant(data.prix_km_longue_distance)}) est moins cher que le km normal ({formaterMontant(data.prix_km)}) : les longs trajets coûteraient moins cher au km que les courts.
+          </div>
+        )}
       </div>
 
       {/* Simulation */}
