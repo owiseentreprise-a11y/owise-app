@@ -453,11 +453,11 @@ export const DESTINATIONS: Record<string, {
       /* Lieux et événements vérifiés le 2026-11-18 (France Galop, ministère
          de la Culture, office de tourisme Chantilly-Senlis). Zones lues dans
          `zones` : Asnières-sur-Oise 95270 → CHA ; Senlis 60300 → SEN ;
-         Plailly 60128 → RPF ; Ermenonville 60950 → aucune (prix au km).
+         Plailly 60128 → RPF (forfait CHA↔RPF depuis le 2026-11-29) ; Ermenonville 60950 → aucune (prix au km).
          Aucune date à l'année : elles changent, la page ne vieillirait pas. */
       { titre: 'Le Domaine de Chantilly', texte: 'Le château et le musée Condé, les Grandes Écuries qui abritent le Musée du Cheval et ses spectacles équestres sous le dôme, le Potager des Princes : le Domaine attire des visiteurs de Paris et de l\'étranger toute l\'année. Deux fois par an, en mai et en octobre, les Journées des Plantes de Chantilly réunissent pépiniéristes et jardiniers dans le parc du château. Pour revenir, choisissez l\'aller-retour en réservant et indiquez l\'heure du retour.' },
       { titre: 'L\'hippodrome : le Jockey Club et le Prix de Diane', texte: 'L\'hippodrome de Chantilly accueille les deux grandes courses de la saison : le Qatar Prix du Jockey Club, fin mai ou début juin, et le Prix de Diane Longines en juin — plus de 23 000 spectateurs pour le Prix de Diane 2025, selon France Galop. Ces jours-là, réservez à l\'avance, à l\'aller comme au retour.' },
-      { titre: 'Autour de Chantilly', texte: 'Les étangs de Commelles à Coye-la-Forêt et l\'abbaye de Royaumont à Asnières-sur-Oise sont dans la même zone tarifaire que Chantilly : mêmes forfaits. Senlis et sa cathédrale dépendent de la zone de Senlis, le Parc Astérix à Plailly de celle de Roissy, et la Mer de Sable à Ermenonville n\'a pas de forfait : pour ces trois destinations, le prix est calculé à l\'adresse et affiché avant la réservation.' },
+      { titre: 'Autour de Chantilly', texte: 'Les étangs de Commelles à Coye-la-Forêt et l\'abbaye de Royaumont à Asnières-sur-Oise sont dans la même zone tarifaire que Chantilly : mêmes forfaits. Senlis et sa cathédrale dépendent de la zone de Senlis, et la Mer de Sable à Ermenonville n\'a pas de forfait : pour ces deux destinations, le prix est calculé à l\'adresse et affiché avant la réservation. Le Parc Astérix, à Plailly, a un tarif fixe depuis Chantilly : il est donné sur la page Parc Astérix.' },
       /* Hôtels vérifiés le 2026-11-18 (Relais & Châteaux, site de l'hôtel,
          IHG). La Chapelle-en-Serval (60520) est dans la zone SEN, pas CHA :
          l'InterContinental n'a donc PAS les forfaits de ce tableau. Aucun
