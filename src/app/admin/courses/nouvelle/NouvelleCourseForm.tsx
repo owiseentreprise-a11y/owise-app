@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useTransition, useMemo, useCallback } from
 import Link from 'next/link'
 import { creerCourseAction } from './actions'
 import { searchLieux } from '@/lib/lieux'
-import { searchAddresses, fetchPlaceDetails, getSuggestionIcon } from '@/lib/addressSearch'
+import { searchAddresses, fetchPlaceDetails, getSuggestionIcon, libelleChoisi } from '@/lib/addressSearch'
 import { calculerPrix, calculerPrixKm, calculerPrixEtapes, detectZone, isForfaitZone, allerRetourMemeJour, type ParamsCalc } from '@/lib/calcPrix'
 import { lireHeureCourse, instantDepuisSaisieParis, formaterAParis } from '@/lib/heure'
 
@@ -129,7 +129,7 @@ function AddressInput({
     if (s.isGoogle && s.placeId) {
       onChange({ label: s.label, codePostal: '' })
       const details = await fetchPlaceDetails(s.placeId)
-      if (details) onChange({ label: details.label || s.label, codePostal: details.codePostal, lat: details.lat, lng: details.lng })
+      if (details) onChange({ label: libelleChoisi(s.label, details.label), codePostal: details.codePostal, lat: details.lat, lng: details.lng })
     } else {
       onChange({ label: s.label, codePostal: '' })
     }

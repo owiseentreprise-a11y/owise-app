@@ -38,6 +38,27 @@ async function point(label: string) {
   return geocoderAdresse(label)
 }
 
+/* Le point CHOISI par le client (coordonnées de la suggestion Google) et le
+   point du LIBELLÉ géocodé par le serveur peuvent différer de quelques
+   centaines de mètres — et Google choisir alors un autre itinéraire :
+   Vitry-sur-Seine → CDG, 570 m d'écart entre les points, 33,1 km contre
+   37,5 km, soit 7 € (mesuré le 2026-11-29). Le serveur reprend donc le point
+   du client, mais SEULEMENT s'il est à moins de TOLERANCE_POINT_KM de
+   l'adresse indiquée : un point trafiqué plus loin est ignoré. */
+export const TOLERANCE_POINT_KM = 3
+type Point = { lat: number; lng: number }
+export function ecartKm(a: Point, b: Point): number {
+  const r = (x: number) => (x * Math.PI) / 180
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
+}
+const valide = (p?: Point | null): p is Point =>
+  !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180
+/** Le point qui sert à mesurer la distance : celui du client s'il est fidèle à l'adresse, sinon celui du serveur. */
+export function pointRetenu(client: Point | null | undefined, serveur: Point): Point {
+  return valide(client) && ecartKm(client, serveur) <= TOLERANCE_POINT_KM ? client : serveur
+}
+
 /** Écart toléré entre le prix encaissé et le prix recalculé : 5 € ou 5 %, le plus grand. */
 export const TOLERANCE_EUROS = 5
 export const TOLERANCE_PART = 0.05
@@ -56,7 +77,11 @@ export type PrixControle =
  */
 export async function prixDeControle(
   sb: SupabaseClient,
-  t: { adresseDepart: string; adresseArrivee: string; vehicule: string; dateHeure: string; sansRetourAVide?: boolean },
+  t: {
+    adresseDepart: string; adresseArrivee: string; vehicule: string; dateHeure: string; sansRetourAVide?: boolean
+    /** Coordonnées du lieu choisi par le client, si la page les a envoyées. */
+    pointDepart?: Point | null; pointArrivee?: Point | null
+  },
 ): Promise<PrixControle> {
   const [tar, gd, ga] = await Promise.all([
     chargerTarification(sb),
@@ -74,7 +99,7 @@ export async function prixDeControle(
     const f = calculerPrix(zd.id, za.id, t.vehicule, t.dateHeure, tar.grille, tar.tarifs, tar.zones, tar.params)
     if (f !== null && f > 0) return { prix: f, mode: 'forfait', distanceKm: null, zoneDepart: zd.code ?? null, zoneArrivee: za.code ?? null }
   }
-  const km = await distanceRoutiereKm(gd, ga)
+  const km = await distanceRoutiereKm(pointRetenu(t.pointDepart, gd), pointRetenu(t.pointArrivee, ga))
   if (km === null) return { erreur: 'distance introuvable' }
   const p = calculerPrixKm(km, t.vehicule, t.dateHeure, tar.tarifs, tar.params, { sansRetourAVide: t.sansRetourAVide })
   if (p === null || p <= 0) return { erreur: 'aucun tarif pour ce véhicule' }

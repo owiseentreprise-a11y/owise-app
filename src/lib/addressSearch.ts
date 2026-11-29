@@ -46,6 +46,29 @@ export async function searchAddresses(q: string): Promise<AddressSuggestion[]> {
 }
 
 // ── Récupérer lat/lng + code postal d'un lieu Google ───────────────────────
+/**
+ * Le libellé à retenir quand le client choisit une suggestion Google.
+ *
+ * Google remplace la suggestion par son adresse « officielle », et le nom de
+ * l'aéroport peut y disparaître : « Aéroport Charles-de-Gaulle (CDG),
+ * Terminal 2A, Tremblay-en-France » devient « Terminal 2A, 93290
+ * Tremblay-en-France ». 93290 n'appartient à aucune zone (c'est aussi une
+ * ville habitée) : le forfait CDG ne s'appliquait plus — Chantilly →
+ * Terminal 2A affiché 83 € au lieu de 59 € (mesuré le 2026-11-29, libellé
+ * réellement saisi par des visiteurs). On garde donc la suggestion quand ELLE
+ * nomme un aéroport et que l'adresse officielle ne le nomme plus. Limité aux
+ * aéroports : les gares ne sont pas concernées (leurs prix ne changent pas).
+ * Contrôle : scripts/test-situations-risque.mts.
+ */
+export function libelleChoisi(suggestion: string, officiel: string | null | undefined): string {
+  /* La suggestion nomme un aéroport (« terminal » compris) ; l’adresse officielle n’est
+     reconnue comme aéroport que par les mots que detectZone lit vraiment. */
+  const suggestionAeroport = /a[ée]roport|\bcdg\b|\borly\b|\broissy\b|\bterminal\b/i
+  const officielReconnu = /a[ée]roport|\bcdg\b|\borly\b|\broissy\b/i
+  if (officiel && suggestionAeroport.test(suggestion) && !officielReconnu.test(officiel)) return suggestion
+  return officiel || suggestion
+}
+
 export async function fetchPlaceDetails(placeId: string): Promise<AddressDetails | null> {
   try {
     const token = getSessionToken()

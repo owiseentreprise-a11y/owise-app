@@ -96,6 +96,9 @@ export async function createReservationCheckout(data: {
   heure_arrivee_vol?: string
   code_parrainage?: string
   distance_km?: number
+  /** Coordonnées du lieu choisi (suggestion Google) — reprises par le garde-fou
+      seulement si elles sont fidèles à l'adresse (controle-prix-reservation.ts). */
+  depart_lat?: number; depart_lng?: number; arrivee_lat?: number; arrivee_lng?: number
   /**
    * La langue dans laquelle le client a réservé — `en` depuis /en/book.
    *
@@ -188,6 +191,8 @@ export async function createReservationCheckout(data: {
     const controle = await prixDeControle(admin, {
       adresseDepart: data.adresse_depart, adresseArrivee: data.adresse_arrivee,
       vehicule: data.type_vehicule, dateHeure: data.date_prevue, sansRetourAVide,
+      pointDepart: data.depart_lat != null && data.depart_lng != null ? { lat: Number(data.depart_lat), lng: Number(data.depart_lng) } : null,
+      pointArrivee: data.arrivee_lat != null && data.arrivee_lng != null ? { lat: Number(data.arrivee_lat), lng: Number(data.arrivee_lng) } : null,
     })
     const detail = {
       depart: data.adresse_depart, arrivee: data.adresse_arrivee, vehicule: data.type_vehicule,

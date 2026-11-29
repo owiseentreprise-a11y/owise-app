@@ -9,7 +9,7 @@ import { useSearchParams } from 'next/navigation'
 import { createReservationCheckout } from './actions'
 import { validerCodeParrainage } from '@/app/espace-client/actions-parrainage'
 import { searchLieux, LIEUX_CONNUS } from '@/lib/lieux'
-import { searchAddresses, fetchPlaceDetails, getSuggestionIcon, type AddressSuggestion } from '@/lib/addressSearch'
+import { searchAddresses, fetchPlaceDetails, getSuggestionIcon, libelleChoisi, type AddressSuggestion } from '@/lib/addressSearch'
 import { fbInitCheckout, fbLead, fbViewContent, COOKIE_KEY } from '@/lib/pixel'
 import { logFunnel } from '@/lib/funnel'
 import { codeErreur } from '@/lib/funnel-confidentialite'
@@ -147,7 +147,7 @@ function AddressInput({
     if (s.isGoogle && s.placeId) {
       onSelect({ label: s.label, codePostal: '' })
       const details = await fetchPlaceDetails(s.placeId)
-      if (details) onSelect({ label: details.label || s.label, codePostal: details.codePostal, lat: details.lat, lng: details.lng })
+      if (details) onSelect({ label: libelleChoisi(s.label, details.label), codePostal: details.codePostal, lat: details.lat, lng: details.lng })
     } else {
       onSelect({ label: s.label, codePostal: s.codePostal ?? s.postcode ?? '', lat: s.lat, lng: s.lng })
     }
@@ -838,6 +838,8 @@ export default function ReserverClient({ avis, zones, grille, tarifs, params, pr
         zone_depart_id:  zoneDepart?.id ?? '',
         zone_arrivee_id: zoneArrivee?.id ?? '',
         distance_km:     distanceKm ?? undefined,
+        depart_lat:      depart.lat, depart_lng: depart.lng,
+        arrivee_lat:     arrivee.lat, arrivee_lng: arrivee.lng,
         etapes:          etapes.map(e => e.label.trim()).filter(Boolean),
         aller_retour:    allerRetour,
         date_retour:     allerRetour ? dateRetour : '',

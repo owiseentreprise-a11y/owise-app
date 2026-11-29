@@ -9,7 +9,7 @@ import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
-import { searchAddresses, getSuggestionIcon, fetchPlaceDetails } from '@/lib/addressSearch'
+import { searchAddresses, getSuggestionIcon, fetchPlaceDetails, libelleChoisi } from '@/lib/addressSearch'
 import { LIEUX_CONNUS } from '@/lib/lieux'
 import CarteParisEnMouvement from '@/components/CarteParisEnMouvement'
 
@@ -292,7 +292,7 @@ function VtAddressInput({ value, onSelect, placeholder, className, style }: {
     if (s.isGoogle && s.placeId) {
       onSelect({ label: s.label })
       const det = await fetchPlaceDetails(s.placeId)
-      if (det) onSelect({ label: det.label || s.label, lat: det.lat, lng: det.lng, cp: det.codePostal })
+      if (det) onSelect({ label: libelleChoisi(s.label, det.label), lat: det.lat, lng: det.lng, cp: det.codePostal })
       return
     }
     onSelect({ label: s.label, lat: s.lat, lng: s.lng, cp: s.codePostal })
@@ -834,7 +834,11 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
   // `bcEtapeAddr.label` fait partie des déclencheurs : sans lui, une adresse
   // d'étape tapée au clavier sans choisir de suggestion laissait le prix figé
   // sur le trajet sans étape.
-  }, [bcDepart.label, bcArrivee.label, bcPax, bcTime, bcEtape, bcEtapeAddr.label, bcEtapeAddr.cp, bcEtapeAddr.lat])
+  // La position (cp, lat) des deux adresses aussi : quand le libellé de la
+  // suggestion est gardé (libelleChoisi), il ne change plus à l'arrivée des
+  // détails Google, et sans ces deux champs le prix restait calculé sur
+  // l'adresse encore incomplète — estimation jamais enregistrée (2026-11-29).
+  }, [bcDepart.label, bcDepart.cp, bcDepart.lat, bcArrivee.label, bcArrivee.cp, bcArrivee.lat, bcPax, bcTime, bcEtape, bcEtapeAddr.label, bcEtapeAddr.cp, bcEtapeAddr.lat])
 
   /* ── Estimation devis — même logique que le widget ──────── */
   useEffect(() => {
@@ -855,7 +859,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
     }, 600)
     return () => { if (devisEstTimer.current) clearTimeout(devisEstTimer.current) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [devisOrig.label, desisDest.label, pax, form.date, form.time, suppls, etapeOpen, devisEtape.label, devisEtape.cp, devisEtape.lat])
+  }, [devisOrig.label, devisOrig.cp, devisOrig.lat, desisDest.label, desisDest.cp, desisDest.lat, pax, form.date, form.time, suppls, etapeOpen, devisEtape.label, devisEtape.cp, devisEtape.lat])
 
   /* ── Parallax souris hero ───────────────────────────────── */
   useEffect(() => {

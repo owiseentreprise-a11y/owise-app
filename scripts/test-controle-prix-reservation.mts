@@ -20,6 +20,7 @@ const { calculerPrix, calculerPrixKm, detectZone } = await import('../src/lib/ca
 const { chargerTarification } = await import('../src/lib/tarification')
 const { distanceRoutiereKm } = await import('../src/lib/geo')
 const { LIEUX_CONNUS } = await import('../src/lib/lieux')
+const { libelleChoisi } = await import('../src/lib/addressSearch')
 const KEY = process.env.GOOGLE_MAPS_KEY!
 const N = Number(process.argv[2] ?? 40)
 const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } })
@@ -35,7 +36,8 @@ async function commeLeClient(saisie: string) {
   const a = new URL('https://maps.googleapis.com/maps/api/place/autocomplete/json')
   a.searchParams.set('input', saisie); a.searchParams.set('key', KEY); a.searchParams.set('language', 'fr')
   a.searchParams.set('components', 'country:fr|country:be'); a.searchParams.set('types', 'geocode|establishment')
-  const pid = (await (await fetch(a)).json()).predictions?.[0]?.place_id
+  const pr = (await (await fetch(a)).json()).predictions?.[0]
+  const pid = pr?.place_id
   if (!pid) return null
   const d = new URL('https://maps.googleapis.com/maps/api/place/details/json')
   d.searchParams.set('place_id', pid); d.searchParams.set('key', KEY); d.searchParams.set('fields', 'geometry,formatted_address,address_components'); d.searchParams.set('language', 'fr')
@@ -49,7 +51,7 @@ async function commeLeClient(saisie: string) {
     g.searchParams.set('latlng', `${lat},${lng}`); g.searchParams.set('key', KEY); g.searchParams.set('language', 'fr'); g.searchParams.set('result_type', 'postal_code')
     cp = ((await (await fetch(g)).json()).results?.[0]?.address_components ?? []).find((c: { types: string[] }) => c.types.includes('postal_code'))?.long_name ?? ''
   }
-  return { label: r.formatted_address as string, codePostal: cp, lat, lng }
+  return { label: libelleChoisi(pr.description, r.formatted_address), codePostal: cp, lat, lng }
 }
 
 console.log(`${B}1. Des trajets honnêtes ne sont jamais bloqués${Z}`)
@@ -74,7 +76,7 @@ for (const p of paires) {
     prixClient = calculerPrixKm(km, p.v, '', tar.tarifs, tar.params)
   }
   if (!prixClient) { ignores++; continue }
-  const srv = await prixDeControle(sb, { adresseDepart: cd.label, adresseArrivee: ca.label, vehicule: p.v, dateHeure: '' })
+  const srv = await prixDeControle(sb, { adresseDepart: cd.label, adresseArrivee: ca.label, vehicule: p.v, dateHeure: '', pointDepart: cd, pointArrivee: ca })
   if ('erreur' in srv) { impossibles++; console.log(`  ${G}? ${cd.label.slice(0, 40)} → ${ca.label.slice(0, 40)} : contrôle impossible (${srv.erreur}) — le paiement passerait${Z}`); continue }
   if (ecartAcceptable(Math.round(prixClient), srv.prix)) acceptes++
   else { bloques++; console.log(`  ${R}✗ ${cd.label.slice(0, 45)} → ${ca.label.slice(0, 45)} : client ${Math.round(prixClient)} € · serveur ${Math.round(srv.prix)} € (${srv.mode})${Z}`) }
@@ -102,6 +104,16 @@ console.log(`\n${B}3. Le garde-fou est bien sur le chemin du paiement${Z}`)
   const iControle = src.indexOf('prixDeControle('), iRefus = src.indexOf("'prix_reservation_refuse')"), iStripe = src.indexOf('unit_amount')
   verifier(iControle > 0 && iRefus > iControle && iStripe > iRefus, 'le contrôle et le refus arrivent AVANT la création du paiement Stripe')
   verifier(!/Math\.min\(Math\.max\(data\.distance_km, 1\), 600\)/.test(src), 'plus de plafond à 600 km')
+  verifier(/pointDepart:/.test(src) && /pointArrivee:/.test(src), 'le serveur reçoit les coordonnées choisies par le client')
+  const page = readFileSync('src/app/reserver/ReserverClient.tsx', 'utf8')
+  verifier(/depart_lat:\s*depart\.lat/.test(page) && /arrivee_lat:\s*arrivee\.lat/.test(page), 'la page de réservation les envoie')
+  for (const f of ['src/app/reserver/ReserverClient.tsx', 'src/components/VitrineBody.tsx', 'src/app/admin/courses/nouvelle/NouvelleCourseForm.tsx']) {
+    const t = readFileSync(f, 'utf8')
+    verifier(/libelleChoisi\(s\.label,/.test(t) && !/label:\s*(details|det)\.label \|\| s\.label/.test(t), `${f.split('/').pop()} garde le nom de l'aéroport choisi (libelleChoisi)`)
+  }
+  const vit = readFileSync('src/components/VitrineBody.tsx', 'utf8')
+  verifier(/bcArrivee\.cp, bcArrivee\.lat/.test(vit) && /bcDepart\.cp, bcDepart\.lat/.test(vit), "le simulateur de l'accueil se recalcule quand la position exacte arrive")
+  verifier(/desisDest\.cp, desisDest\.lat/.test(vit) && /devisOrig\.cp, devisOrig\.lat/.test(vit), 'le formulaire de devis aussi')
 }
 
 console.log(`\n${B}4. La tolérance${Z}`)
