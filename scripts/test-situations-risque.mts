@@ -83,14 +83,14 @@ const court = (s: string) => s.replace(/, France$/, '').slice(0, 34)
 console.log(`${B}1. Les trajets les plus demandés — berline et van${Z}`)
 const DEMANDES: [string, string][] = [
   ['Chantilly', 'Aéroport Paris-Charles de Gaulle (CDG)'], ['Versailles', 'Aéroport de Paris-Orly (ORY)'],
-  ['100 Rue de Livilliers, Osny', 'Aéroport de Paris-Orly (ORY)'], ['Paris 4e', 'Lyon'], ['Paris 4e', 'Lille'],
-  ['Cormeilles-en-Parisis', 'Aéroport Paris-Charles de Gaulle (CDG)'], ['Aéroport Paris-Beauvais Tillé (BVA)', 'Boulevard de Brandebourg, Ivry-sur-Seine'],
+  ['Osny', 'Aéroport de Paris-Orly (ORY)'], ['Paris 4e', 'Lyon'], ['Paris 4e', 'Lille'],
+  ['Cormeilles-en-Parisis', 'Aéroport Paris-Charles de Gaulle (CDG)'], ['Aéroport Paris-Beauvais Tillé (BVA)', 'Ivry-sur-Seine'],
   ['Laigneville', 'Aéroport de Paris-Orly (ORY)'], ['Versailles', 'Paris 16e'], ['Saint-Ouen-sur-Seine', 'Aéroport Paris-Beauvais Tillé (BVA)'],
-  ['Aéroport Paris-Charles de Gaulle (CDG)', '4 Rue du Connétable, Chantilly'], ['Aéroport Paris-Beauvais Tillé (BVA)', '10 Rue de Creil, Nogent-sur-Oise'],
-  ['ADRESSE-RETIREE, Saint-Maximin', 'Aéroport Paris-Beauvais Tillé (BVA)'], ['Aéroport Paris-Beauvais Tillé (BVA)', 'Viroflay'],
+  ['Aéroport Paris-Charles de Gaulle (CDG)', 'Château de Chantilly'], ['Aéroport Paris-Beauvais Tillé (BVA)', 'Nogent-sur-Oise'],
+  ['Saint-Maximin, Oise', 'Aéroport Paris-Beauvais Tillé (BVA)'], ['Aéroport Paris-Beauvais Tillé (BVA)', 'Viroflay'],
   ['Luzarches', 'Aéroport Paris-Charles de Gaulle (CDG)'], ['Chantilly', 'La Chapelle-en-Serval'], ['Creil', 'Aéroport de Paris-Orly (ORY)'],
-  ['Aéroport Paris-Beauvais Tillé (BVA)', 'Aéroport Paris-Charles de Gaulle (CDG)'], ['4 Rue du Connétable, Chantilly', 'Terminal 2A Aéroport CDG'],
-  ['23 Rue Chaptal, Paris', 'Venette'], ['Vitry-sur-Seine', 'Aéroport Paris-Charles de Gaulle (CDG)'], ['Compiègne', 'Aéroport Paris-Charles de Gaulle (CDG)'],
+  ['Aéroport Paris-Beauvais Tillé (BVA)', 'Aéroport Paris-Charles de Gaulle (CDG)'], ['Château de Chantilly', 'Terminal 2A Aéroport CDG'],
+  ['Paris 9e', 'Venette'], ['Vitry-sur-Seine', 'Aéroport Paris-Charles de Gaulle (CDG)'], ['Compiègne', 'Aéroport Paris-Charles de Gaulle (CDG)'],
 ]
 let bloques = 0, faux: string[] = []
 for (const [d, a] of DEMANDES) {
