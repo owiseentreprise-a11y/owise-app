@@ -54,32 +54,6 @@ Communes desservies : Bienville, Choisy-au-Bac, Clairoix, Compiègne, Coudun, Ja
 
 Trajets longue distance au forfait, sans compteur. Prix valables dans les deux sens.
 
-### Vers Bruxelles et la Belgique
-- Chantilly → Bruxelles : 606 €
-- Goussainville → Bruxelles : 610 €
-- Creil → Bruxelles : 593 €
-- Senlis → Bruxelles : 584 €
-- Compiègne → Bruxelles : 539 €
-- Beauvais → Bruxelles : 620 €
-- Paris → Bruxelles : 640 €
-- Gare du Nord → Bruxelles : 625 €
-- CDG → Bruxelles : 588 €
-- Orly → Bruxelles : 656 €
-
-### Vers Aéroport de Charleroi (Bruxelles-Sud)
-- Chantilly → Charleroi : 525 €
-- Goussainville → Charleroi : 550 €
-- Creil → Charleroi : 513 €
-- Senlis → Charleroi : 503 €
-- Compiègne → Charleroi : 459 €
-- Beauvais → Charleroi : 540 €
-
-### Vers Lille et le Nord
-- Paris → Lille : 488 €
-- Gare du Nord → Lille : 474 €
-- CDG → Lille : 436 €
-- Orly → Lille : 505 €
-
 ## Trajets sans forfait
 
 Pour un trajet qui ne figure pas ci-dessus, le prix est calculé à la distance réelle : 39 € de prise en charge + 1,25 € par kilomètre en berline. Le montant est affiché avant la réservation et ne bouge plus.
@@ -106,8 +80,6 @@ Owise is a private chauffeur service (French VTC) based in the Oise, serving Par
 - Paris to Chantilly and surroundings: €119
 - Paris to Roissy Pays de France: €119
 - Paris to Creil and surroundings: €125
-- Paris to Lille and northern France: €488
-- Paris to Brussels and Belgium: €640
 
 ### Fixed fares to the airports from the Oise (sedan, whole car, both directions)
 - Chantilly to Paris-Charles de Gaulle airport (CDG): €59
@@ -129,22 +101,6 @@ Owise is a private chauffeur service (French VTC) based in the Oise, serving Par
 - Beauvais to Beauvais-Tillé airport (BVA): €59
 
 ### Long-distance fixed fares
-- CDG to Lille and northern France: €436
-- Orly to Lille and northern France: €505
-- Chantilly to Brussels and Belgium: €606
-- Goussainville to Brussels and Belgium: €610
-- Creil to Brussels and Belgium: €593
-- Senlis to Brussels and Belgium: €584
-- Compiègne to Brussels and Belgium: €539
-- Beauvais to Brussels and Belgium: €620
-- CDG to Brussels and Belgium: €588
-- Orly to Brussels and Belgium: €656
-- Chantilly to Charleroi airport (Brussels-South): €525
-- Goussainville to Charleroi airport (Brussels-South): €550
-- Creil to Charleroi airport (Brussels-South): €513
-- Senlis to Charleroi airport (Brussels-South): €503
-- Compiègne to Charleroi airport (Brussels-South): €459
-- Beauvais to Charleroi airport (Brussels-South): €540
 
 ### Journeys with no flat fare
 
@@ -180,6 +136,7 @@ There is currently no night or weekend surcharge: the amount shown before bookin
 - [Réserver](https://www.owise.fr/reserver): formulaire de réservation avec paiement immédiat.
 - [FAQ](https://www.owise.fr/faq): questions fréquentes sur le service VTC Owise.
 - [Mise à disposition](https://www.owise.fr/mise-a-disposition): un chauffeur et un véhicule réservés à l'heure, à la demi-journée ou à la journée, à Paris et en Île-de-France. Tarif horaire annoncé par véhicule sur la page, 20 km compris par heure réservée, toute heure entamée est due.
+- [VTC longue distance](https://www.owise.fr/vtc-longue-distance): longs trajets avec chauffeur depuis Paris et l'Oise — Lille, Bruxelles, Normandie, Lyon, Bordeaux, Marseille. Prix fixe annoncé à la réservation, voiture entière, péages compris ; exemples de prix par destination et par véhicule, calculés sur la page avec les tarifs en vigueur ; aller-retour dans la même journée sans frais de retour à vide.
 - [Blog](https://www.owise.fr/blog): guides et comparatifs sur les trajets, les aéroports et les tarifs.
 
 ## Transferts aéroport

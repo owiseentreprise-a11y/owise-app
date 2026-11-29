@@ -2885,6 +2885,8 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                   sur ~170 pages publiques. C'est le chemin le plus sur pour
                   qu'elle cesse d'etre orpheline. */}
               <Link href="/mise-a-disposition" className="footer-link">Mise à disposition à l’heure</Link>
+              {/* Même raison : une page à elle, rendue orpheline sans ce lien (2026-11-23). */}
+              <Link href="/vtc-longue-distance" className="footer-link">Longue distance</Link>
               <button className="footer-link" style={{background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}} onClick={()=>scrollTo('#devis')}>Comptes entreprises</button>
               <button className="footer-link" style={{background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}} onClick={()=>scrollTo('#devis')}>Événements & soirées</button>
             </div>
