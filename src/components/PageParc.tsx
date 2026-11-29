@@ -185,6 +185,7 @@ export async function PageParc({ c }: { c: ContenuParc }) {
         .pk-depart:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 4px; }
         .pk-depart:active { opacity: .75; }
         .pk-tw { overflow-x: auto; }
+        .pk-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         /* Téléphone (390 px) : la Premium et la colonne de lien cèdent la place,
            le départ devient le lien. Berline et van restent : ce sont les deux
            choix d'une famille. */
@@ -262,13 +263,19 @@ export async function PageParc({ c }: { c: ContenuParc }) {
                           llms-full.txt le tableau devient une ligne de texte, et
                           « Aéroport CDG 18 km 59,00 € » s'y lisait comme le prix
                           d'un trajet VERS CDG (verifier-llms-full, 2026-11-29). */}
-                      <span className="km">→ {parc.nom} · {x.t.km} km</span>
+                      <span className="km">→ {parc.nom}, {x.t.km} km</span>
                     </td>
-                    {vehicules.map(v => (
-                      <td key={v.cle} className={`n${v.cle === 'berline_premium' ? ' pk-premium' : ''}`}>{formaterMontant(x.prix[v.cle])}</td>
+                    {vehicules.map((v, i) => (
+                      <td key={v.cle} className={`n${v.cle === 'berline_premium' ? ' pk-premium' : ''}`}>
+                        {formaterMontant(x.prix[v.cle])}
+                        {/* Fin de ligne : un point que seuls les lecteurs d'écran et
+                            llms-full.txt voient. Sans lui, la ligne aplatie collait ses
+                            prix au départ de la ligne suivante (« 116 € … Aéroport CDG »). */}
+                        {i === vehicules.length - 1 && <span className="pk-sr">.</span>}
+                      </td>
                     ))}
                     <td className="pk-col-lien" style={{ textAlign: 'right' }}>
-                      <Link className="pk-lien" href={lienReserver(x.t.saisie, parc.saisie)} aria-label={`Prix exact ${x.t.nom} → ${parc.nom}`}>Prix exact →</Link>
+                      <Link className="pk-lien" href={lienReserver(x.t.saisie, parc.saisie)} aria-label={`Prix exact ${x.t.nom} → ${parc.nom}`}>Prix exact</Link>
                     </td>
                   </tr>
                 ))}
