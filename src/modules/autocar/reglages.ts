@@ -1,0 +1,194 @@
+/**
+ * Module AUTOCAR — les réglages : une seule source pour chaque chiffre.
+ *
+ * Tous les montants (HT) vivent en base, dans les tables autocar_*, et sont
+ * modifiables par l'administrateur. Ce fichier ne contient AUCUN prix : il
+ * décrit leur forme et vérifie qu'ils sont cohérents avant que le moteur s'en
+ * serve. Les limites LÉGALES (conduite, repos, amplitude) ne sont pas des
+ * réglages : elles sont dans reglementation.ts, avec leurs sources.
+ *
+ * Module détachable (AUTOCAR.md § 6) : ce dossier n'importe rien du reste du site.
+ */
+
+export type Categorie = {
+  code: string
+  nom: string
+  places_min: number
+  places_max: number
+  essieux: 2 | 3
+  prise_en_charge: number
+  /** Par km ROULÉ, à vide compris. */
+  prix_km: number
+  /** Heure de conducteur, dépôt → dépôt. */
+  prix_heure: number
+  minimum_journee: number
+  minimum_court: number
+  ordre: number
+  actif: boolean
+}
+
+export type Lieu = {
+  code: string
+  nom: string
+  nuit_conducteur: number
+  pays: string[]
+  prefixes_postaux: string[]
+  communes: string[]
+  altitude_min: number | null
+  mois: number[]
+  priorite: number
+  actif: boolean
+}
+
+export type Pays = {
+  code: string
+  nom: string
+  mode_peage: 'coef_voiture' | 'par_km' | 'aucun'
+  peage_classe3: number
+  peage_classe4: number
+  taxe_par_jour: number
+  /** null : TVA non vérifiée pour ce pays — le moteur refuse alors de chiffrer sa part. */
+  tva_pct: number | null
+  note: string | null
+}
+
+export type Parametres = {
+  repas_conducteur: number
+  deuxieme_conducteur_minimum: number
+  coef_temps_car: number
+  stationnement_par_jour: number
+  equipement_hiver_par_jour: number
+  majoration_haute_saison_pct: number
+  mois_haute_saison: number[]
+  majoration_tardive_pct: number
+  delai_tardif_jours: number
+  marge_pct: number
+  arrondi_euros: number
+  acompte_pct: number
+  acompte_total_si_moins_de_jours: number
+  age_max_vehicule_ans: number
+}
+
+export type Reglages = {
+  categories: Categorie[]
+  lieux: Lieu[]
+  pays: Pays[]
+  parametres: Parametres
+}
+
+/** Les nombres arrivent de Postgres en texte (numeric) : on les convertit une fois, ici. */
+const n = (v: unknown): number => (v === null || v === undefined || v === '' ? NaN : Number(v))
+
+export function normaliserReglages(brut: {
+  categories: Record<string, unknown>[]
+  lieux: Record<string, unknown>[]
+  pays: Record<string, unknown>[]
+  parametres: Record<string, unknown>
+}): Reglages {
+  const p = brut.parametres
+  return {
+    categories: brut.categories.map(c => ({
+      code: String(c.code), nom: String(c.nom),
+      places_min: n(c.places_min), places_max: n(c.places_max), essieux: n(c.essieux) as 2 | 3,
+      prise_en_charge: n(c.prise_en_charge), prix_km: n(c.prix_km), prix_heure: n(c.prix_heure),
+      minimum_journee: n(c.minimum_journee), minimum_court: n(c.minimum_court),
+      ordre: n(c.ordre), actif: c.actif !== false,
+    })).sort((a, b) => a.places_min - b.places_min),
+    lieux: brut.lieux.map(l => ({
+      code: String(l.code), nom: String(l.nom), nuit_conducteur: n(l.nuit_conducteur),
+      pays: (l.pays as string[] | null) ?? [], prefixes_postaux: (l.prefixes_postaux as string[] | null) ?? [],
+      communes: (l.communes as string[] | null) ?? [],
+      altitude_min: l.altitude_min == null ? null : n(l.altitude_min),
+      mois: ((l.mois as unknown[] | null) ?? []).map(n), priorite: n(l.priorite), actif: l.actif !== false,
+    })).sort((a, b) => a.priorite - b.priorite),
+    pays: brut.pays.map(x => ({
+      code: String(x.code), nom: String(x.nom), mode_peage: x.mode_peage as Pays['mode_peage'],
+      peage_classe3: n(x.peage_classe3), peage_classe4: n(x.peage_classe4), taxe_par_jour: n(x.taxe_par_jour),
+      tva_pct: x.tva_pct == null ? null : n(x.tva_pct), note: x.note == null ? null : String(x.note),
+    })),
+    parametres: {
+      repas_conducteur: n(p.repas_conducteur), deuxieme_conducteur_minimum: n(p.deuxieme_conducteur_minimum),
+      coef_temps_car: n(p.coef_temps_car), stationnement_par_jour: n(p.stationnement_par_jour),
+      equipement_hiver_par_jour: n(p.equipement_hiver_par_jour),
+      majoration_haute_saison_pct: n(p.majoration_haute_saison_pct),
+      mois_haute_saison: ((p.mois_haute_saison as unknown[] | null) ?? []).map(n),
+      majoration_tardive_pct: n(p.majoration_tardive_pct), delai_tardif_jours: n(p.delai_tardif_jours),
+      marge_pct: n(p.marge_pct), arrondi_euros: n(p.arrondi_euros), acompte_pct: n(p.acompte_pct),
+      acompte_total_si_moins_de_jours: n(p.acompte_total_si_moins_de_jours),
+      age_max_vehicule_ans: n(p.age_max_vehicule_ans),
+    },
+  }
+}
+
+/**
+ * Tout ce qui empêcherait un devis juste. Le moteur refuse de chiffrer tant que
+ * la liste n'est pas vide : mieux vaut « pas de prix » qu'un prix faux.
+ */
+export function problemesReglages(r: Reglages): string[] {
+  const pb: string[] = []
+  const actives = r.categories.filter(c => c.actif).sort((a, b) => a.places_min - b.places_min)
+  if (actives.length === 0) pb.push('aucune catégorie de véhicule active')
+  for (const c of r.categories) {
+    for (const k of ['places_min', 'places_max', 'prise_en_charge', 'prix_km', 'prix_heure', 'minimum_journee', 'minimum_court'] as const) {
+      if (!Number.isFinite(c[k]) || c[k] < 0) pb.push(`catégorie ${c.code} : ${k} invalide (${c[k]})`)
+    }
+    if (c.places_max < c.places_min) pb.push(`catégorie ${c.code} : places_max < places_min`)
+    if (c.essieux !== 2 && c.essieux !== 3) pb.push(`catégorie ${c.code} : essieux doit valoir 2 ou 3`)
+  }
+  /* Les tranches de places doivent se suivre sans trou ni chevauchement :
+     sinon un groupe de 36 personnes n'aurait aucun car, ou deux. */
+  for (let i = 1; i < actives.length; i++) {
+    const avant = actives[i - 1], apres = actives[i]
+    if (apres.places_min !== avant.places_max + 1) {
+      pb.push(`tranches de places : ${avant.code} finit à ${avant.places_max}, ${apres.code} commence à ${apres.places_min} (attendu ${avant.places_max + 1})`)
+    }
+  }
+  if (!r.lieux.some(l => l.actif && l.code === 'defaut')) pb.push('lieu « defaut » absent ou inactif : un lieu inconnu n’aurait pas de prix de nuit')
+  for (const l of r.lieux) {
+    if (!Number.isFinite(l.nuit_conducteur) || l.nuit_conducteur < 0) pb.push(`lieu ${l.code} : nuit_conducteur invalide`)
+    if (l.mois.some(m => !(m >= 1 && m <= 12))) pb.push(`lieu ${l.code} : mois hors 1-12`)
+  }
+  if (!r.pays.some(p => p.code === 'FR' && p.tva_pct != null)) pb.push('pays FR absent, ou sans TVA')
+  for (const p of r.pays) {
+    for (const k of ['peage_classe3', 'peage_classe4', 'taxe_par_jour'] as const) {
+      if (!Number.isFinite(p[k]) || p[k] < 0) pb.push(`pays ${p.code} : ${k} invalide`)
+    }
+  }
+  const pa = r.parametres
+  for (const [k, v] of Object.entries(pa)) {
+    if (Array.isArray(v)) { if (v.some(m => !(m >= 1 && m <= 12))) pb.push(`paramètre ${k} : mois hors 1-12`) }
+    else if (!Number.isFinite(v) || v < 0) pb.push(`paramètre ${k} invalide (${v})`)
+  }
+  if (pa.coef_temps_car < 1) pb.push('coef_temps_car < 1 : un autocar ne va pas plus vite qu’une voiture')
+  if (pa.acompte_pct > 100) pb.push('acompte_pct > 100')
+  return pb
+}
+
+/** La catégorie d'un groupe qui tient dans un seul véhicule ; null au-delà (plusieurs cars : voir le moteur). */
+export function categoriePour(r: Reglages, passagers: number): Categorie | null {
+  return r.categories.filter(c => c.actif).find(c => passagers >= c.places_min && passagers <= c.places_max) ?? null
+}
+
+/** Comparaison de noms de communes sans accents, casse ni tirets. */
+const simplifier = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[-'’\s]+/g, ' ').trim()
+
+/**
+ * Le prix de nuit du conducteur pour un lieu : la première règle (par priorité)
+ * dont TOUTES les conditions renseignées sont vraies. « defaut » n'en a aucune.
+ */
+export function lieuPour(r: Reglages, ou: { pays: string; codePostal?: string | null; commune?: string | null; altitude?: number | null; mois: number }): Lieu | null {
+  for (const l of r.lieux) {
+    if (!l.actif) continue
+    if (l.pays.length && !l.pays.includes(ou.pays)) continue
+    if (l.prefixes_postaux.length && !(ou.codePostal && l.prefixes_postaux.some(p => ou.codePostal!.startsWith(p)))) {
+      /* Lourdes est reconnue par son code postal OU son nom. */
+      if (!(l.communes.length && ou.commune && l.communes.some(c => simplifier(c) === simplifier(ou.commune!)))) continue
+    } else if (!l.prefixes_postaux.length && l.communes.length) {
+      if (!(ou.commune && l.communes.some(c => simplifier(c) === simplifier(ou.commune!)))) continue
+    }
+    if (l.altitude_min != null && !(ou.altitude != null && ou.altitude >= l.altitude_min)) continue
+    if (l.mois.length && !l.mois.includes(ou.mois)) continue
+    return l
+  }
+  return null
+}

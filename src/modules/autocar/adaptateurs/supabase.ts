@@ -1,0 +1,35 @@
+/**
+ * Branchement du module autocar sur une base Supabase.
+ *
+ * Le module ne connaît pas le client du site principal : l'appelant lui passe un client
+ * Supabase (clé de service, côté serveur). Le jour où l'activité devient un
+ * site à part, seul ce fichier change de base.
+ */
+import { normaliserReglages, type Reglages } from '../reglages'
+
+/** Le strict nécessaire d'un client Supabase, pour ne dépendre d'aucune version précise. */
+type ClientLecture = {
+  from: (table: string) => {
+    select: (colonnes: string) => PromiseLike<{ data: unknown; error: { message: string } | null }> & {
+      eq: (col: string, val: unknown) => { single: () => PromiseLike<{ data: unknown; error: { message: string } | null }> }
+    }
+  }
+}
+
+export async function lireReglagesAutocar(client: ClientLecture): Promise<Reglages> {
+  const [cat, lieux, pays, param] = await Promise.all([
+    client.from('autocar_categories').select('*'),
+    client.from('autocar_lieux').select('*'),
+    client.from('autocar_pays').select('*'),
+    client.from('autocar_parametres').select('*').eq('id', 1).single(),
+  ])
+  for (const [nom, r] of [['autocar_categories', cat], ['autocar_lieux', lieux], ['autocar_pays', pays], ['autocar_parametres', param]] as const) {
+    if (r.error) throw new Error(`lecture ${nom} : ${r.error.message}`)
+  }
+  return normaliserReglages({
+    categories: cat.data as Record<string, unknown>[],
+    lieux: lieux.data as Record<string, unknown>[],
+    pays: pays.data as Record<string, unknown>[],
+    parametres: param.data as Record<string, unknown>,
+  })
+}
