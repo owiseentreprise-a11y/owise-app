@@ -65,6 +65,29 @@ export type Parametres = {
   acompte_pct: number
   acompte_total_si_moins_de_jours: number
   age_max_vehicule_ans: number
+  /** Le solde est dû au plus tard N jours avant le départ. */
+  solde_jours_avant_depart: number
+  validite_devis_jours: number
+  /** Heure de dépassement HT, de 6 h à 21 h, puis de 21 h à 6 h. Le km de dépassement = prix_km de la catégorie. */
+  depassement_heure_jour: number
+  depassement_heure_nuit: number
+  /** Facturation par tranche entamée (minutes). */
+  depassement_pas_minutes: number
+  nettoyage_exceptionnel_heure: number
+}
+
+/** Un palier du barème d'annulation : de jours_min à jours_max jours avant le départ (null = sans limite). */
+export type PalierAnnulation = { jours_min: number; jours_max: number | null; pourcentage: number }
+
+export type OptionDevis = {
+  code: string
+  nom: string
+  /** null : au réel ou sur devis. */
+  prix_ht: number | null
+  unite: 'voyage' | 'vehicule' | 'jour_vehicule' | 'au_reel' | 'sur_devis'
+  actif: boolean
+  ordre: number
+  note: string | null
 }
 
 /** Une période qui revient chaque année (MM-JJ → MM-JJ, peut passer le 31 décembre). */
@@ -85,6 +108,8 @@ export type Reglages = {
   lieux: Lieu[]
   pays: Pays[]
   saisons: Saison[]
+  annulation: PalierAnnulation[]
+  options: OptionDevis[]
   parametres: Parametres
 }
 
@@ -96,6 +121,8 @@ export function normaliserReglages(brut: {
   lieux: Record<string, unknown>[]
   pays: Record<string, unknown>[]
   saisons: Record<string, unknown>[]
+  annulation: Record<string, unknown>[]
+  options: Record<string, unknown>[]
   parametres: Record<string, unknown>
 }): Reglages {
   const p = brut.parametres
@@ -124,6 +151,13 @@ export function normaliserReglages(brut: {
       jours_semaine: ((x.jours_semaine as unknown[] | null) ?? []).map(n),
       majoration_pct: n(x.majoration_pct), actif: x.actif !== false, note: x.note == null ? null : String(x.note),
     })),
+    annulation: brut.annulation.map(x => ({
+      jours_min: n(x.jours_min), jours_max: x.jours_max == null ? null : n(x.jours_max), pourcentage: n(x.pourcentage),
+    })).sort((a, b) => a.jours_min - b.jours_min),
+    options: brut.options.map(x => ({
+      code: String(x.code), nom: String(x.nom), prix_ht: x.prix_ht == null ? null : n(x.prix_ht),
+      unite: x.unite as OptionDevis['unite'], actif: x.actif !== false, ordre: n(x.ordre), note: x.note == null ? null : String(x.note),
+    })).sort((a, b) => a.ordre - b.ordre),
     parametres: {
       repas_conducteur: n(p.repas_conducteur), deuxieme_conducteur_minimum: n(p.deuxieme_conducteur_minimum),
       coef_temps_car: n(p.coef_temps_car), stationnement_par_jour: n(p.stationnement_par_jour),
@@ -132,6 +166,9 @@ export function normaliserReglages(brut: {
       marge_pct: n(p.marge_pct), arrondi_euros: n(p.arrondi_euros), acompte_pct: n(p.acompte_pct),
       acompte_total_si_moins_de_jours: n(p.acompte_total_si_moins_de_jours),
       age_max_vehicule_ans: n(p.age_max_vehicule_ans),
+      solde_jours_avant_depart: n(p.solde_jours_avant_depart), validite_devis_jours: n(p.validite_devis_jours),
+      depassement_heure_jour: n(p.depassement_heure_jour), depassement_heure_nuit: n(p.depassement_heure_nuit),
+      depassement_pas_minutes: n(p.depassement_pas_minutes), nettoyage_exceptionnel_heure: n(p.nettoyage_exceptionnel_heure),
     },
   }
 }
@@ -176,6 +213,23 @@ export function problemesReglages(r: Reglages): string[] {
     if (!Number.isFinite(x.majoration_pct) || x.majoration_pct < -50 || x.majoration_pct > 200) pb.push(`saison ${x.code} : majoration invalide (${x.majoration_pct})`)
     if (x.jours_semaine.some(j => !(j >= 1 && j <= 7))) pb.push(`saison ${x.code} : jour de semaine hors 1-7`)
   }
+  /* Barème d'annulation : de 0 jour à l'infini, sans trou ni chevauchement,
+     et jamais moins cher en se rapprochant du départ. */
+  const bar = [...r.annulation].sort((a, b) => a.jours_min - b.jours_min)
+  if (bar.length === 0 || bar[0].jours_min !== 0) pb.push('barème d’annulation : il doit commencer à 0 jour (le jour même)')
+  for (let i = 0; i < bar.length; i++) {
+    const x = bar[i]
+    if (!Number.isFinite(x.pourcentage) || x.pourcentage < 0 || x.pourcentage > 100) pb.push(`barème d’annulation : ${x.pourcentage} % hors 0-100`)
+    if (i < bar.length - 1) {
+      if (x.jours_max == null) pb.push(`barème d’annulation : le palier « ${x.jours_min} jours et plus » n’est pas le dernier`)
+      else if (bar[i + 1].jours_min !== x.jours_max + 1) pb.push(`barème d’annulation : trou ou chevauchement entre ${x.jours_max} et ${bar[i + 1].jours_min} jours`)
+      if (bar[i + 1].pourcentage > x.pourcentage) pb.push(`barème d’annulation : annuler à ${bar[i + 1].jours_min} jours coûterait plus cher qu’à ${x.jours_min} jours`)
+    } else if (x.jours_max != null) pb.push('barème d’annulation : le dernier palier doit être sans limite (jours_max vide)')
+  }
+  for (const o of r.options) {
+    if ((o.unite === 'au_reel' || o.unite === 'sur_devis') !== (o.prix_ht == null)) pb.push(`option ${o.code} : un prix fixe va avec une unité, « au réel » et « sur devis » vont sans prix`)
+    if (o.prix_ht != null && (!Number.isFinite(o.prix_ht) || o.prix_ht < 0)) pb.push(`option ${o.code} : prix invalide`)
+  }
   const pa = r.parametres
   for (const [k, v] of Object.entries(pa)) {
     if (Array.isArray(v)) { if (v.some(m => !(m >= 1 && m <= 12))) pb.push(`paramètre ${k} : mois hors 1-12`) }
@@ -183,6 +237,8 @@ export function problemesReglages(r: Reglages): string[] {
   }
   if (pa.coef_temps_car < 1) pb.push('coef_temps_car < 1 : un autocar ne va pas plus vite qu’une voiture')
   if (pa.acompte_pct > 100) pb.push('acompte_pct > 100')
+  if (pa.acompte_total_si_moins_de_jours < pa.solde_jours_avant_depart) pb.push(`paiement total exigé à moins de ${pa.acompte_total_si_moins_de_jours} jours, mais solde dû à J-${pa.solde_jours_avant_depart} : une réservation entre les deux aurait un solde déjà en retard`)
+  if (pa.depassement_pas_minutes < 1) pb.push('depassement_pas_minutes doit valoir au moins 1')
   return pb
 }
 
@@ -237,4 +293,50 @@ export function saisonPour(r: Reglages, jour: string): Saison | null {
     if (!retenue || x.majoration_pct > retenue.majoration_pct) retenue = x
   }
   return retenue
+}
+
+/** Le pourcentage du prix TTC dû si le client annule `joursAvantDepart` jours avant le départ. */
+export function pourcentageAnnulation(r: Reglages, joursAvantDepart: number): number {
+  if (!Number.isInteger(joursAvantDepart) || joursAvantDepart < 0) return 100
+  const p = r.annulation.find(x => joursAvantDepart >= x.jours_min && (x.jours_max == null || joursAvantDepart <= x.jours_max))
+  /* Barème troué (refusé par problemesReglages) : on ne fait jamais cadeau d'une annulation. */
+  return p ? p.pourcentage : 100
+}
+
+/** Nombre de jours civils entre deux dates AAAA-MM-JJ (b - a). */
+export function joursEntre(a: string, b: string): number {
+  const d = (x: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(x); if (!m) throw new Error(`date invalide : ${x}`); return Date.UTC(+m[1], +m[2] - 1, +m[3]) }
+  return Math.round((d(b) - d(a)) / 86400000)
+}
+
+/**
+ * L'échéancier d'un dossier : acompte à la réservation, solde au plus tard
+ * J-solde_jours_avant_depart. Réservation tardive : tout à la réservation.
+ * Montants en centimes pour ne jamais perdre un centime à l'arrondi.
+ */
+export function echeancier(r: Reglages, totalTtcCentimes: number, jourReservation: string, jourDepart: string): {
+  acompteCentimes: number; soldeCentimes: number; jourSolde: string; toutALaReservation: boolean
+} {
+  const pa = r.parametres
+  const delai = joursEntre(jourReservation, jourDepart)
+  const tout = delai < pa.acompte_total_si_moins_de_jours
+  const acompte = tout ? totalTtcCentimes : Math.round((totalTtcCentimes * pa.acompte_pct) / 100)
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(jourDepart)!
+  const jourSolde = tout ? jourReservation : new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] - pa.solde_jours_avant_depart)).toISOString().slice(0, 10)
+  return { acompteCentimes: acompte, soldeCentimes: totalTtcCentimes - acompte, jourSolde, toutALaReservation: tout }
+}
+
+/**
+ * Prix HT d'un dépassement d'horaire : par tranche ENTAMÉE de
+ * depassement_pas_minutes, au tarif de jour ou de nuit (21 h - 6 h) selon
+ * l'heure de début du dépassement (minutes depuis minuit, heure locale).
+ */
+export function prixDepassementHeures(r: Reglages, minutes: number, debutMinutesDepuisMinuit: number): number {
+  if (!(minutes > 0)) return 0
+  const pa = r.parametres
+  const tranches = Math.ceil(minutes / pa.depassement_pas_minutes)
+  const heure = ((debutMinutesDepuisMinuit % 1440) + 1440) % 1440
+  const nuit = heure >= 21 * 60 || heure < 6 * 60
+  const tarif = nuit ? pa.depassement_heure_nuit : pa.depassement_heure_jour
+  return Math.round(tranches * (pa.depassement_pas_minutes / 60) * tarif * 100) / 100
 }

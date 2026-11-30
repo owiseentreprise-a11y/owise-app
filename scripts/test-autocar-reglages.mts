@@ -14,7 +14,7 @@
  * Lecture seule.
  */
 import { readFileSync } from 'fs'
-const { normaliserReglages, problemesReglages, categoriePour, lieuPour, saisonPour } = await import('../src/modules/autocar/reglages')
+const { normaliserReglages, problemesReglages, categoriePour, lieuPour, saisonPour, pourcentageAnnulation, echeancier, prixDepassementHeures } = await import('../src/modules/autocar/reglages')
 const { compositionFlotte, repartirPassagers } = await import('../src/modules/autocar/flotte')
 
 let ok = 0, ko = 0
@@ -49,10 +49,27 @@ const FIXE = normaliserReglages({
     { code: 'rentree', nom: 'Septembre-octobre', debut: '09-01', fin: '10-31', jours_semaine: [], majoration_pct: '10', actif: true, note: null },
     { code: 'decembre', nom: 'Décembre', debut: '12-01', fin: '12-31', jours_semaine: [], majoration_pct: '20', actif: true, note: null },
   ],
+  annulation: [
+    { jours_min: 31, jours_max: null, pourcentage: '0' }, { jours_min: 21, jours_max: 30, pourcentage: '30' },
+    { jours_min: 8, jours_max: 20, pourcentage: '50' }, { jours_min: 3, jours_max: 7, pourcentage: '75' },
+    { jours_min: 1, jours_max: 2, pourcentage: '90' }, { jours_min: 0, jours_max: 0, pourcentage: '100' },
+  ],
+  options: [
+    { code: 'parking', nom: 'Stationnement payant', prix_ht: null, unite: 'au_reel', actif: true, ordre: 1, note: null },
+    { code: 'ferry_tunnel', nom: 'Ferries, tunnels, ponts à péage', prix_ht: null, unite: 'au_reel', actif: true, ordre: 2, note: null },
+    { code: 'vignettes', nom: 'Vignettes et taxes étrangères', prix_ht: null, unite: 'au_reel', actif: true, ordre: 3, note: null },
+    { code: 'wifi', nom: 'Wi-Fi à bord', prix_ht: '14', unite: 'jour_vehicule', actif: true, ordre: 4, note: null },
+    { code: 'pmr', nom: 'Autocar accessible (élévateur PMR)', prix_ht: '91', unite: 'jour_vehicule', actif: true, ordre: 5, note: null },
+    { code: 'remorque', nom: 'Remorque à bagages', prix_ht: null, unite: 'sur_devis', actif: true, ordre: 6, note: null },
+    { code: 'accompagnateur', nom: 'Accompagnateur / guide', prix_ht: null, unite: 'sur_devis', actif: true, ordre: 7, note: null },
+    { code: 'siege_enfant', nom: 'Siège enfant / rehausseur', prix_ht: null, unite: 'sur_devis', actif: true, ordre: 8, note: null },
+  ],
   parametres: {
     repas_conducteur: '25', deuxieme_conducteur_minimum: '500', coef_temps_car: '1.150', stationnement_par_jour: '0',
     equipement_hiver_par_jour: '0', majoration_tardive_pct: '15',
-    delai_tardif_jours: 28, marge_pct: '0', arrondi_euros: 10, acompte_pct: '30', acompte_total_si_moins_de_jours: 30, age_max_vehicule_ans: 6,
+    delai_tardif_jours: 28, marge_pct: '0', arrondi_euros: 10, acompte_pct: '30', acompte_total_si_moins_de_jours: 7, age_max_vehicule_ans: 6,
+    solde_jours_avant_depart: 7, validite_devis_jours: 30, depassement_heure_jour: '55', depassement_heure_nuit: '82',
+    depassement_pas_minutes: 30, nettoyage_exceptionnel_heure: '55',
   },
 })
 
@@ -145,8 +162,27 @@ verifier(repartirPassagers(118, [63, 55]).join('+') === '63+55', '118 personnes 
 verifier(compositionFlotte(501, FIXE.categories, prixJour) === null, 'au-delà de 500 personnes : pas de prix automatique')
 verifier(compositionFlotte(40, FIXE.categories, () => null) === null, 'sans prix de véhicule : pas de composition inventée')
 
+console.log('\n\x1b[1m6. Conditions de vente\x1b[0m')
+for (const [jours, pct] of [[60, 0], [31, 0], [30, 30], [21, 30], [20, 50], [8, 50], [7, 75], [3, 75], [2, 90], [1, 90], [0, 100], [-1, 100]] as const) {
+  verifier(pourcentageAnnulation(FIXE, jours) === pct, `annulation à ${jours} jour(s) du départ → ${pourcentageAnnulation(FIXE, jours)} % (attendu ${pct} %, contrat type art. 11)`)
+}
+{ const r = copie(); r.annulation = r.annulation.filter(x => x.jours_min !== 8); verifier(problemesReglages(r).some(p => /trou/.test(p)), 'un palier manquant (8-20 jours) est signalé') }
+{ const r = copie(); r.annulation.find(x => x.jours_min === 21)!.pourcentage = 60; verifier(problemesReglages(r).some(p => /plus cher/.test(p)), 'annuler plus tôt ne peut pas coûter plus cher que plus tard') }
+{ const r = copie(); r.annulation = r.annulation.filter(x => x.jours_min !== 8); verifier(pourcentageAnnulation(r, 10) === 100, 'barème troué : on facture 100 %, jamais 0 % par erreur') }
+{ const e = echeancier(FIXE, 135300, '2027-03-01', '2027-05-10')
+  verifier(e.acompteCentimes === 40590 && e.soldeCentimes === 94710 && e.jourSolde === '2027-05-03' && !e.toutALaReservation,
+    `1 353,00 € réservé le 1er mars pour le 10 mai → acompte ${e.acompteCentimes / 100} €, solde ${e.soldeCentimes / 100} € le ${e.jourSolde}`) }
+{ const e = echeancier(FIXE, 135300, '2027-05-05', '2027-05-10')
+  verifier(e.toutALaReservation && e.acompteCentimes === 135300 && e.soldeCentimes === 0, 'réservé 5 jours avant le départ → tout à la réservation') }
+{ const e = echeancier(FIXE, 100001, '2027-01-01', '2027-06-01'); verifier(e.acompteCentimes + e.soldeCentimes === 100001, 'acompte + solde = total, au centime près') }
+{ const r = copie(); r.parametres.acompte_total_si_moins_de_jours = 3; verifier(problemesReglages(r).some(p => /déjà en retard/.test(p)), 'paiement total à moins de 3 jours mais solde à J-7 : incohérence signalée') }
+verifier(prixDepassementHeures(FIXE, 45, 18 * 60) === 55, `45 min de dépassement à 18 h → 2 demi-heures × 27,50 € = ${prixDepassementHeures(FIXE, 45, 18 * 60)} € HT`)
+verifier(prixDepassementHeures(FIXE, 10, 22 * 60) === 41, `10 min à 22 h → une demi-heure de nuit = ${prixDepassementHeures(FIXE, 10, 22 * 60)} € HT`)
+verifier(prixDepassementHeures(FIXE, 0, 12 * 60) === 0, 'aucun dépassement → 0 €')
+{ const r = copie(); r.options[0].prix_ht = 12; verifier(problemesReglages(r).some(p => /option parking/.test(p)), 'une option « au réel » avec un prix fixe est signalée') }
+
 if (process.argv.includes('--base')) {
-  console.log('\n\x1b[1m6. Réglages réels, lus en base\x1b[0m')
+  console.log('\n\x1b[1m7. Réglages réels, lus en base\x1b[0m')
   for (const l of readFileSync('.env.local', 'utf8').split('\n')) { const i = l.indexOf('='); if (i > 0 && !process.env[l.slice(0, i).trim()]) process.env[l.slice(0, i).trim()] = l.slice(i + 1).trim().replace(/^["'](.*)["']$/, '$1') }
   const { createClient } = await import('@supabase/supabase-js')
   const { lireReglagesAutocar } = await import('../src/modules/autocar/adaptateurs/supabase')
@@ -161,6 +197,9 @@ if (process.argv.includes('--base')) {
   const sansNote = (x: { code: string; debut: string; fin: string; jours_semaine: number[]; majoration_pct: number; actif: boolean }[]) =>
     JSON.stringify([...x].map(y => [y.code, y.debut, y.fin, y.jours_semaine, y.majoration_pct, y.actif]).sort())
   verifier(sansNote(reel.saisons) === sansNote(FIXE.saisons), 'les saisons en base sont celles de départ')
+  verifier(JSON.stringify(reel.annulation) === JSON.stringify(FIXE.annulation), 'le barème d’annulation en base est celui du contrat type')
+  verifier(JSON.stringify(reel.parametres) === JSON.stringify(FIXE.parametres), 'les réglages généraux en base sont ceux de départ')
+  verifier(JSON.stringify(reel.options.map(o => [o.code, o.prix_ht, o.unite])) === JSON.stringify(FIXE.options.map(o => [o.code, o.prix_ht, o.unite])), 'les options en base sont celles de départ')
 }
 
 console.log(`\n${ko === 0 ? '\x1b[32m' : '\x1b[31m'}\x1b[1m${ok} contrôle(s) réussi(s), ${ko} échec(s)\x1b[0m`)
