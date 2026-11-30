@@ -249,8 +249,16 @@ console.log('\n\x1b[1m9. Stationnement aux lieux payants (lieux d’essai, pas l
   verifier(msm.ok && ligne(msm, 0, 'stationnement_mont_saint_michel')?.montant === 225 && msm.mentions.some((m: string) => /Mont-Saint-Michel.*réservation obligatoire/.test(m)), `Mont-Saint-Michel : 225 € par car, réservation dite (obtenu ${msm.ok ? ligne(msm, 0, 'stationnement_mont_saint_michel')?.montant : msm.raisons})`)
   const ast = reel('parc_asterix')
   verifier(ast.ok && ast.totalHt === 1260, `Parc Astérix : gratuit, 1 260 € HT (obtenu ${ast.ok ? ast.totalHt : ast.raisons})`)
-  const par = reel('paris_centre')
-  verifier(par.ok && !par.vehicules[0].lignes.some((l: any) => l.code.startsWith('stationnement')) && par.mentions.some((m: string) => /Paris, zone centrale.*au réel/.test(m)), 'Paris centre : grille 2026 non lue → au réel, aucun montant inventé')
+  /* Paris centre (grille 2025, « sur place ») : 4 h → 241,50 € ; 5 h 21 → forfait 6 h, 304 € ; 8 h → 2 × 304 €. */
+  const st = (code: string, att: number) => { const x = reel(code, att); return x.ok ? ligne(x, 0, `stationnement_${code}`)?.montant ?? 0 : x.raisons }
+  verifier(st('paris_centre', 240) === 241.5, `Paris centre, demi-journée (4 h) : 241,50 € (obtenu ${st('paris_centre', 240)})`)
+  verifier(st('paris_centre', 321) === 304, `Paris centre, 5 h 21 : forfait 6 h, 304 € (obtenu ${st('paris_centre', 321)})`)
+  verifier(st('paris_peripherie', 321) === 152 && st('paris_peripherie', 240) === 124.5, 'Paris périphérie : 4 h 124,50 €, 6 h 152 €')
+  /* Étretat (mairie, 2025) : 25 min gratuit ; 5 h → 100 € ; 5 h 21 → journée 200 €. */
+  verifier(st('etretat', 25) === 0 && st('etretat', 300) === 100 && st('etretat', 321) === 200, `Étretat : < 30 min gratuit, demi-journée 100 €, journée 200 € (obtenu ${st('etretat', 25)} / ${st('etretat', 300)} / ${st('etretat', 321)})`)
+  verifier(st('disneyland_paris', 321) === 60 && st('chantilly_chateau', 321) === 0, 'Disneyland 60 € la journée ; château de Chantilly gratuit')
+  const tous = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [sur('paris_centre', '2027-02-10', 240)] })
+  verifier(tous.ok && !tous.mentions.some((m: string) => /Paris.*au réel/.test(m)), 'Paris : plus de mention « au réel »')
   const ver = reel('versailles_place_armes')
   verifier(ver.ok && ligne(ver, 0, 'stationnement_versailles_place_armes')?.montant === 60, 'Versailles, place d’Armes : 60 € par car')
   /* Refus : lieu inconnu, lieu désactivé. */
