@@ -21,3 +21,6 @@ L'activité pourra devenir un site ou un domaine à part. Donc :
 
 - `reglages.ts` : forme des réglages, contrôle de cohérence, choix de la catégorie et du lieu.
 - `adaptateurs/supabase.ts` : lecture des réglages dans une base Supabase.
+- `devis.ts` : le calcul du devis — chronotachygraphe jour par jour, prestation, minimums, saison, frais du conducteur, péages, options, flotte la moins chère, TVA par pays, échéancier. Refuse plutôt que deviner.
+- `flotte.ts` : combinaison de véhicules la moins chère pour un groupe.
+- `reglementation.ts` : temps de conduite, pauses, repos, amplitude (sources dans le fichier).

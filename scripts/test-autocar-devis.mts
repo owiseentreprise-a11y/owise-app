@@ -1,0 +1,188 @@
+/**
+ * test-autocar-devis.mts — le moteur de devis donne-t-il le BON prix, ou un refus motivé ?
+ *
+ *   npx tsx scripts/test-autocar-devis.mts
+ *
+ * Chaque montant attendu est calculé à la main dans le commentaire du cas, à
+ * partir des réglages de départ (scripts/autocar-fixe.mts). Lecture seule,
+ * aucun réseau.
+ */
+const { calculerDevis } = await import('../src/modules/autocar/devis')
+const { FIXE } = await import('./autocar-fixe.mjs')
+type Demande = Parameters<typeof calculerDevis>[1]
+type Jour = Demande['jours'][number]
+
+let ok = 0, ko = 0
+const verifier = (c: boolean, m: string) => { if (c) ok++; else ko++; console.log(`${c ? '\x1b[32m✓' : '\x1b[31m✗'}\x1b[0m ${m}`) }
+const copie = () => structuredClone(FIXE)
+const H = (h: number, m = 0) => h * 60 + m
+const route = (libelle: string, km: number, minutesVoiture: number, kmParPays: Record<string, number> = { FR: km }, peageVoiture = 0) =>
+  ({ type: 'route' as const, trajet: { libelle, km, minutesVoiture, kmParPays, peageVoiture } })
+const attente = (minutes: number) => ({ type: 'attente' as const, minutes })
+const service = (minutes: number) => ({ type: 'service' as const, minutes })
+const ligne = (d: any, v: number, code: string) => d.vehicules[v].lignes.find((l: any) => l.code === code)
+const devis = (d: Demande, r = FIXE) => calculerDevis(r, d) as any
+
+/* La journée de calage d'AUTOCAR.md § 4 : 200 km et 9 h, dépôt à dépôt.
+   100 km en 75 min voiture → 87 min en car (×1,15 arrondi à la minute supérieure).
+   30 + 87 + 321 + 87 + 15 = 540 min = 9 h. Service de 8 h à 17 h. */
+const journee9h = (date: string): Jour => ({ date, heureDebut: H(8), segments: [service(30), route('Dépôt → visite', 100, 75), attente(321), route('Visite → dépôt', 100, 75), service(15)] })
+
+console.log('\x1b[1m1. La journée de calage (200 km, 9 h, 50 passagers)\x1b[0m')
+{
+  /* Autocar : 280 + 200 × 2,50 + 9 × 50 = 1 230 € > minimum 950 €.
+     Repas : le service (8 h-17 h) couvre 11 h 45-14 h 15 → 1 repas, 25 €.
+     1 255 € → arrondi à la dizaine supérieure : 1 260 € HT ; TVA 10 % : 1 386 € TTC.
+     Février : aucune saison. Devis le 1er décembre : plus de 28 jours, pas de majoration.
+     Acompte 30 % = 415,80 € ; solde 970,20 € au plus tard le 3 février (J-7). */
+  const d = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [journee9h('2027-02-10')] })
+  verifier(d.ok, `devis établi${d.ok ? '' : ' — ' + d.raisons?.join(' | ')}`)
+  if (d.ok) {
+    verifier(d.vehicules.length === 1 && d.vehicules[0].categorie.code === 'standard', `un seul autocar standard (${d.vehicules.map((v: any) => v.categorie.code).join(', ')})`)
+    verifier(ligne(d, 0, 'km')?.montant === 500 && ligne(d, 0, 'heures')?.montant === 450 && ligne(d, 0, 'prise_en_charge')?.montant === 280, 'km 500 €, heures 450 €, mise à disposition 280 €')
+    verifier(!ligne(d, 0, 'minimum'), 'pas de complément au minimum (1 230 € > 950 €)')
+    verifier(ligne(d, 0, 'repas')?.quantite === 1, `1 repas de conducteur (${ligne(d, 0, 'repas')?.quantite})`)
+    verifier(d.totalHt === 1260 && d.totalTtcCentimes === 138600, `1 260 € HT, 1 386 € TTC (obtenu ${d.totalHt} € HT, ${d.totalTtcCentimes / 100} € TTC)`)
+    verifier(d.acompteCentimes === 41580 && d.soldeCentimes === 97020 && d.jourSolde === '2027-02-03', `acompte ${d.acompteCentimes / 100} €, solde ${d.soldeCentimes / 100} € le ${d.jourSolde}`)
+    verifier(d.valableJusquAu === '2026-12-31', `devis valable jusqu'au ${d.valableJusquAu}`)
+    verifier(d.vehicules[0].jours[0].decision === 'un_conducteur' && d.vehicules[0].jours[0].amplitude === 540, 'un conducteur, amplitude 9 h')
+  }
+}
+
+console.log('\n\x1b[1m2. Plusieurs cars\x1b[0m')
+{
+  /* 100 passagers : 2 autocars (2 × 1 260 = 2 520 €) battent grand tourisme + autocar
+     (1 300 + 1 260 = 2 560 €) et trois midibus (3 × 1 140 = 3 420 €). 50 + 50. */
+  const d = devis({ passagers: 100, jourDevis: '2026-12-01', jours: [journee9h('2027-02-10')] })
+  verifier(d.ok && d.vehicules.length === 2 && d.vehicules.every((v: any) => v.categorie.code === 'standard'), `100 passagers → 2 autocars (${d.ok ? d.vehicules.map((v: any) => v.categorie.code).join(' + ') : d.raisons})`)
+  verifier(d.ok && d.vehicules.map((v: any) => v.passagers).join('+') === '50+50' && d.totalHt === 2520, `… 50 + 50 passagers, 2 520 € HT (obtenu ${d.totalHt})`)
+  const g = devis({ passagers: 60, jourDevis: '2026-12-01', jours: [journee9h('2027-02-10')] })
+  /* Grand tourisme : 300 + 520 + 450 + 25 = 1 295 → 1 300 € ; il bat autocar + minibus (1 260 + 970). */
+  verifier(g.ok && g.vehicules.length === 1 && g.vehicules[0].categorie.code === 'grand_tourisme' && g.totalHt === 1300, `60 passagers → un grand tourisme à 1 300 € (${g.ok ? g.vehicules.map((v: any) => v.categorie.code + ' ' + v.totalHt).join(' + ') : g.raisons})`)
+}
+
+console.log('\n\x1b[1m3. Saison, réservation tardive, minimum court\x1b[0m')
+{
+  /* Mai = printemps +20 % sur la prestation (1 230 € → +246 €), pas sur le repas : 1 501 → 1 510 €. */
+  const d = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [journee9h('2027-05-10')] })
+  verifier(d.ok && ligne(d, 0, 'saison')?.montant === 246 && d.totalHt === 1510, `printemps : +246 €, 1 510 € HT (obtenu ${d.ok ? ligne(d, 0, 'saison')?.montant + ' / ' + d.totalHt : d.raisons})`)
+  /* Devis le 25 janvier pour le 10 février : 16 jours < 28 → +15 % = 184,50 € ; 1 439,50 → 1 440 €. */
+  const t = devis({ passagers: 50, jourDevis: '2027-01-25', jours: [journee9h('2027-02-10')] })
+  verifier(t.ok && ligne(t, 0, 'tardif')?.montant === 184.5 && t.totalHt === 1440, `réservation tardive : +184,50 €, 1 440 € HT (obtenu ${t.ok ? ligne(t, 0, 'tardif')?.montant + ' / ' + t.totalHt : t.raisons})`)
+  /* 5 jours avant : tout se paie à la réservation. */
+  const v = devis({ passagers: 50, jourDevis: '2027-02-05', jours: [journee9h('2027-02-10')] })
+  verifier(v.ok && v.toutALaReservation && v.soldeCentimes === 0, 'départ dans 5 jours → tout à la réservation')
+  /* Transfert 30 km + 30 km : 40 min voiture → 46 min en car ; 15 + 46 + 58 + 46 + 15 = 180 min, 8 h-11 h.
+     280 + 60 × 2,50 + 3 × 50 = 580 € < minimum court 650 € → +70 €, aucun repas. */
+  const c = devis({ passagers: 40, jourDevis: '2026-12-01', jours: [{ date: '2027-02-10', heureDebut: H(8), segments: [service(15), route('Dépôt → gare', 30, 40), attente(58), route('Gare → hôtel', 30, 40), service(15)] }] })
+  verifier(c.ok && c.vehicules[0].jours[0].amplitude === 180, `transfert : amplitude 3 h (${c.ok ? c.vehicules[0].jours[0].amplitude : c.raisons})`)
+  verifier(c.ok && ligne(c, 0, 'minimum')?.montant === 70 && c.totalHt === 650 && !ligne(c, 0, 'repas'), `transfert : complément de 70 € au minimum court, 650 € HT (obtenu ${c.totalHt})`)
+}
+
+console.log('\n\x1b[1m3 bis. Repas : la plage doit être couverte ENTIÈREMENT (protocole du 30/04/1974, art. 3)\x1b[0m')
+{
+  /* Amplitude = 15 + 87 + X + 87 + 15 = 204 + X minutes.
+     8 h 00 + 374 min = 14 h 14 → pas de repas ; 8 h 00 + 375 min = 14 h 15 → 1 repas.
+     11 h 46 → 18 h 01 : la plage de midi n'est pas couverte en entier → 0. */
+  const jour = (debut: number, x: number) => devis({ passagers: 40, jourDevis: '2026-12-01', jours: [{ date: '2027-02-10', heureDebut: debut, segments: [service(15), route('a', 100, 75), attente(x), route('b', 100, 75), service(15)] }] })
+  const repas = (d: any) => d.ok ? d.vehicules[0].jours[0].repasParConducteur : `refus : ${d.raisons}`
+  verifier(repas(jour(H(8), 170)) === 0, `service de 8 h 00 à 14 h 14 → aucun repas (${repas(jour(H(8), 170))})`)
+  verifier(repas(jour(H(8), 171)) === 1, `service de 8 h 00 à 14 h 15 → 1 repas (${repas(jour(H(8), 171))})`)
+  verifier(repas(jour(H(11, 46), 171)) === 0, `service de 11 h 46 à 18 h 01 → aucun repas (${repas(jour(H(11, 46), 171))})`)
+  verifier(repas(jour(H(11, 45), 171)) === 1, `service de 11 h 45 à 18 h 00 → 1 repas (${repas(jour(H(11, 45), 171))})`)
+  /* 7 h 00 + 855 min = 21 h 15 : midi ET soir (amplitude 14 h 15 → deux conducteurs, 2 repas chacun). */
+  const long = jour(H(7), 651)
+  verifier(repas(long) === 2 && ligne(long, 0, 'repas')?.quantite === 4, `service de 7 h 00 à 21 h 15 → 2 repas par conducteur, ${ligne(long, 0, 'repas')?.quantite} au total (2 conducteurs)`)
+}
+
+console.log('\n\x1b[1m4. Temps de conduite : second conducteur ou refus\x1b[0m')
+{
+  /* Paris-Lyon et retour dans la journée : 465 km en 274 min voiture → 316 min en car, deux fois. */
+  const d = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [{ date: '2027-02-10', heureDebut: H(6), segments: [service(30), route('Paris → Lyon', 465, 274), attente(H(4)), route('Lyon → Paris', 465, 274), service(15)] }] })
+  const j = d.ok ? d.vehicules[0].jours[0] : null
+  verifier(d.ok && j.conducteurs === 2, `aller-retour Paris-Lyon dans la journée → 2 conducteurs (${d.ok ? j.decision : d.raisons})`)
+  /* Second conducteur : le plus élevé de 500 € et de ses heures (amplitude × 50 €). */
+  const attendu = Math.round(Math.max(500, (j?.amplitude ?? 0) / 60 * 50) * 100) / 100
+  verifier(d.ok && ligne(d, 0, 'deuxieme_conducteur')?.montant === attendu, `… second conducteur facturé ${ligne(d, 0, 'deuxieme_conducteur')?.montant} € (attendu ${attendu} €)`)
+  /* Paris → Madrid d'une traite : refusé pour les temps de conduite (TVA espagnole
+     renseignée dans une copie, pour que ce soit bien CETTE raison qui joue). */
+  const rES = copie(); rES.pays.find(p => p.code === 'ES')!.tva_pct = 10
+  const m = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [{ date: '2027-02-10', heureDebut: H(6), segments: [service(30), route('Paris → Madrid', 1270, 760, { FR: 800, ES: 470 }), service(15)] }] }, rES)
+  verifier(!m.ok && m.raisons.some((r: string) => /nuit/.test(r)), `Paris → Madrid d'une traite → refusé : ${m.ok ? 'CHIFFRÉ À TORT' : m.raisons[0].slice(0, 90)}…`)
+  /* Fin à 23 h, reprise à 6 h : 7 h de repos → refusé. */
+  const r = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [
+    { date: '2027-02-10', heureDebut: H(14), segments: [service(30), route('aller', 200, 150), attente(H(4, 30)), route('retour', 100, 90), service(15)] },
+    { date: '2027-02-11', heureDebut: H(6), segments: [service(30), route('trajet', 100, 75), service(15)] },
+  ] })
+  verifier(!r.ok && r.raisons.some((x: string) => /repos/.test(x)), `fin vers 23 h et reprise à 6 h → refusé pour repos insuffisant (${r.ok ? 'CHIFFRÉ À TORT' : r.raisons[0].slice(0, 80)})`)
+}
+
+console.log('\n\x1b[1m5. Voyage de deux jours, nuit à Lourdes\x1b[0m')
+{
+  /* Jour 1 : 7 h-? ; nuit à Lourdes (75 €) ; jour 2 : retour. Minimum : 2 × 950 €. */
+  const d = devis({ passagers: 45, jourDevis: '2026-12-01', jours: [
+    { date: '2027-02-10', heureDebut: H(7), segments: [service(30), route('Paris → Tours', 240, 150), attente(60), route('Tours → Lourdes', 370, 240), service(15)], nuit: { pays: 'FR', codePostal: '65100', commune: 'Lourdes' } },
+    { date: '2027-02-11', heureDebut: H(9), segments: [service(30), route('Lourdes → Paris', 830, 480), service(15)] },
+  ] })
+  verifier(d.ok, `voyage de 2 jours chiffré${d.ok ? '' : ' — ' + d.raisons?.join(' | ')}`)
+  if (d.ok) {
+    verifier(ligne(d, 0, 'nuit')?.prixUnitaire === 75 && ligne(d, 0, 'nuit')?.quantite === d.vehicules[0].jours[0].conducteurs, `nuit à Lourdes : 75 € × ${ligne(d, 0, 'nuit')?.quantite} conducteur(s)`)
+    /* 480 min voiture → 552 min en car = 9 h 12 de conduite : permis à UN conducteur grâce à
+       l'une de ses deux journées à 10 h ; deux pauses de 45 min (après 4 h 30 et 9 h) ;
+       travail effectif 30 + 552 + 15 = 597 min < 10 h. */
+    const r2 = d.vehicules[0].jours[1]
+    verifier(r2.conducteurs === 1 && r2.conduite === 552 && r2.pausesAjoutees === 90, `retour de 830 km : 1 conducteur, 9 h 12 de conduite, 2 pauses de 45 min (${r2.decision}, ${r2.conduite} min, pauses ${r2.pausesAjoutees} min)`)
+    verifier(ligne(d, 0, 'km')?.quantite === 1440, `1 440 km facturés (${ligne(d, 0, 'km')?.quantite})`)
+  }
+  const offerte = devis({ passagers: 45, jourDevis: '2026-12-01', jours: [
+    { date: '2027-02-10', heureDebut: H(7), segments: [service(30), route('Paris → Tours', 240, 150), attente(60), route('Tours → Lourdes', 370, 240), service(15)], nuit: { pays: 'FR', codePostal: '65100', commune: 'Lourdes', chambreOfferte: true } },
+    { date: '2027-02-11', heureDebut: H(9), segments: [service(30), route('Lourdes → Paris', 830, 480), service(15)] },
+  ] })
+  verifier(offerte.ok && !ligne(offerte, 0, 'nuit'), 'chambre offerte par l’hôtel du groupe → aucune ligne d’hébergement')
+}
+
+console.log('\n\x1b[1m6. Péages et TVA hors de France\x1b[0m')
+{
+  /* Péage voiture 20 € en France : ×2,5 pour un car à 2 essieux = 50 €, ×3,4 pour 3 essieux = 68 €. */
+  const d = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [{ ...journee9h('2027-02-10'), segments: [service(30), route('aller', 100, 75, { FR: 100 }, 20), attente(321), route('retour', 100, 75), service(15)] }] })
+  verifier(d.ok && ligne(d, 0, 'peages')?.montant === 50, `péage 20 € voiture → 50 € pour un autocar (${ligne(d, 0, 'peages')?.montant})`)
+  const g = devis({ passagers: 60, jourDevis: '2026-12-01', jours: [{ ...journee9h('2027-02-10'), segments: [service(30), route('aller', 100, 75, { FR: 100 }, 20), attente(321), route('retour', 100, 75), service(15)] }] })
+  verifier(g.ok && ligne(g, 0, 'peages')?.montant === 68, `… 68 € pour un grand tourisme à 3 essieux (${ligne(g, 0, 'peages')?.montant})`)
+  /* Espagne : TVA non vérifiée en base → refus, jamais un taux inventé. */
+  const es = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [{ date: '2027-02-10', heureDebut: H(8), segments: [service(30), route('Perpignan → Gérone', 100, 75, { FR: 30, ES: 70 }), attente(321), route('retour', 100, 75, { FR: 30, ES: 70 }), service(15)] }] })
+  verifier(!es.ok && es.raisons.some((x: string) => /TVA non vérifiée/.test(x)), 'trajet en Espagne sans TVA vérifiée → refusé')
+  /* Avec une TVA espagnole renseignée (10 %) : 140 km × 0,1324 € = 18,54 € de péage espagnol. */
+  const r = copie(); r.pays.find(p => p.code === 'ES')!.tva_pct = 10
+  const es2 = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [{ date: '2027-02-10', heureDebut: H(8), segments: [service(30), route('Perpignan → Gérone', 100, 75, { FR: 30, ES: 70 }), attente(321), route('retour', 100, 75, { FR: 30, ES: 70 }), service(15)] }] }, r)
+  verifier(es2.ok && ligne(es2, 0, 'peages')?.montant === 18.54, `… avec TVA renseignée : 140 km × 0,1324 € = 18,54 € de péage (${es2.ok ? ligne(es2, 0, 'peages')?.montant : es2.raisons})`)
+}
+
+console.log('\n\x1b[1m7. Options\x1b[0m')
+{
+  /* Wi-Fi 14 € × 1 jour ; car accessible 91 € × 1 jour ; parking « au réel » : une mention, aucun montant. */
+  const d = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [journee9h('2027-02-10')], options: [{ code: 'wifi' }, { code: 'pmr' }, { code: 'parking' }] })
+  verifier(d.ok && ligne(d, 0, 'option_wifi')?.montant === 14 && ligne(d, 0, 'option_pmr')?.montant === 91, 'Wi-Fi 14 € et car accessible 91 € pour une journée')
+  /* 1 255 + 14 + 91 = 1 360 € : déjà une dizaine ronde. */
+  verifier(d.ok && d.totalHt === 1360 && !ligne(d, 0, 'arrondi'), `total 1 360 € HT, sans arrondi (${d.totalHt})`)
+  verifier(d.ok && d.mentions.some((m: string) => /Stationnement payant : facturé au réel/.test(m)), 'parking : mention « au réel », aucun montant inventé')
+  const x = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [journee9h('2027-02-10')], options: [{ code: 'jacuzzi' }] })
+  verifier(!x.ok && x.raisons.some((m: string) => /jacuzzi/.test(m)), 'option inconnue → refusée')
+}
+
+console.log('\n\x1b[1m8. Garde-fous\x1b[0m')
+{
+  const base = { passagers: 50, jourDevis: '2026-12-01' }
+  const pb = (d: Demande, motif: RegExp, quoi: string, r = FIXE) => { const x = devis(d, r); verifier(!x.ok && x.raisons.some((m: string) => motif.test(m)), `${quoi} → refus${x.ok ? ' ATTENDU, devis établi à tort' : ''}`) }
+  pb({ ...base, jours: [{ date: '2027-02-10', heureDebut: H(8), segments: [route('x', 100, 75, { FR: 60 })] }] }, /km par pays/, 'km par pays incohérents')
+  pb({ ...base, jours: [{ date: '2027-02-10', heureDebut: H(8), segments: [route('x', 100, 75, { ZZ: 100 })] }] }, /pays ZZ/, 'pays inconnu')
+  pb({ ...base, jours: [{ date: '2027-02-10', heureDebut: H(8), segments: [route('x', 0, 75)] }] }, /non mesurée/, 'distance non mesurée')
+  pb({ ...base, jours: [{ date: '2027-02-10', heureDebut: NaN, segments: [route('x', 100, 75)] }] }, /heure/, 'heure de prise de service manquante')
+  pb({ ...base, jourDevis: '2027-03-01', jours: [journee9h('2027-02-10')] }, /passé/, 'départ déjà passé')
+  pb({ ...base, passagers: 501, jours: [journee9h('2027-02-10')] }, /500/, '501 passagers')
+  pb({ ...base, jours: [journee9h('2027-02-11'), journee9h('2027-02-10')] }, /ordre/, 'jours dans le désordre')
+  const r = copie(); r.categories[1].places_min = 21
+  pb({ ...base, jours: [journee9h('2027-02-10')] }, /réglages/, 'réglages incohérents (trou dans les tranches)', r)
+}
+
+console.log(`\n${ko === 0 ? '\x1b[32m' : '\x1b[31m'}\x1b[1m${ok} contrôle(s) réussi(s), ${ko} échec(s)\x1b[0m`)
+process.exit(ko === 0 ? 0 : 1)

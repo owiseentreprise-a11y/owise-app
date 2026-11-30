@@ -74,6 +74,8 @@ export type Parametres = {
   /** Facturation par tranche entamée (minutes). */
   depassement_pas_minutes: number
   nettoyage_exceptionnel_heure: number
+  /** Un voyage d'un jour dont l'amplitude ne dépasse pas ce seuil (min) paie le minimum court. */
+  duree_max_court_minutes: number
 }
 
 /** Un palier du barème d'annulation : de jours_min à jours_max jours avant le départ (null = sans limite). */
@@ -169,6 +171,7 @@ export function normaliserReglages(brut: {
       solde_jours_avant_depart: n(p.solde_jours_avant_depart), validite_devis_jours: n(p.validite_devis_jours),
       depassement_heure_jour: n(p.depassement_heure_jour), depassement_heure_nuit: n(p.depassement_heure_nuit),
       depassement_pas_minutes: n(p.depassement_pas_minutes), nettoyage_exceptionnel_heure: n(p.nettoyage_exceptionnel_heure),
+      duree_max_court_minutes: n(p.duree_max_court_minutes),
     },
   }
 }
