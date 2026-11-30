@@ -3,7 +3,7 @@
  *
  * Ce fichier ne ENVOIE rien : chaque jour, il dit quelles relances sont dues
  * pour un dossier (au client, ou une alerte à l'exploitant). L'envoi (e-mail,
- * WhatsApp, écran d'administration) appartient à l'appelant, qui note ensuite
+ * écran d'administration) appartient à l'appelant, qui note ensuite
  * le code de la relance dans le dossier pour ne jamais l'envoyer deux fois.
  *
  * Les délais vivent en base (autocar_relances) : l'exploitant les règle.
