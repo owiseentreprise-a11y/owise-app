@@ -76,6 +76,8 @@ export type Parametres = {
   nettoyage_exceptionnel_heure: number
   /** Un voyage d'un jour dont l'amplitude ne dépasse pas ce seuil (min) paie le minimum court. */
   duree_max_court_minutes: number
+  /** Attente prévue et chiffrée après l'arrivée d'un vol ou d'un train (min) ; au-delà, dépassement. */
+  attente_arrivee_minutes: number
 }
 
 /** Un palier du barème d'annulation : de jours_min à jours_max jours avant le départ (null = sans limite). */
@@ -237,6 +239,7 @@ export function normaliserReglages(brut: {
       depassement_heure_jour: n(p.depassement_heure_jour), depassement_heure_nuit: n(p.depassement_heure_nuit),
       depassement_pas_minutes: n(p.depassement_pas_minutes), nettoyage_exceptionnel_heure: n(p.nettoyage_exceptionnel_heure),
       duree_max_court_minutes: n(p.duree_max_court_minutes),
+      attente_arrivee_minutes: n(p.attente_arrivee_minutes),
     },
   }
 }

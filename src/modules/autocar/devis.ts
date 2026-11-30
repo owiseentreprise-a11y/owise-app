@@ -37,7 +37,9 @@ export type Trajet = {
 export type SegmentJour =
   | { type: 'route'; trajet: Trajet }
   /** Le groupe est sur place, le car l'attend — au lieu de stationnement `stationnement` (code) s'il est payant. */
-  | { type: 'attente'; minutes: number; libelle?: string; stationnement?: string | null }
+  | { type: 'attente'; minutes: number; libelle?: string; stationnement?: string | null
+      /** Le car attend l'arrivée d'un vol ou d'un train : la mention d'attente s'imprime au devis. */
+      arrivee?: boolean }
   /** Prise ou fin de service, préparation, nettoyage. */
   | { type: 'service'; minutes: number; libelle?: string }
 
@@ -373,6 +375,10 @@ export function calculerDevis(r: Reglages, d: DemandeDevis): Devis | Refus {
     if (def.unite === 'voyage' && def.prix_ht != null) lignesVoyage.push(ligne(`option_${def.code}`, def.nom, o.quantite ?? 1, 'voyage', def.prix_ht))
     if (def.unite === 'au_reel') mentions.push(`${def.nom} : facturé au réel, sur justificatif.`)
     if (def.unite === 'sur_devis') mentions.push(`${def.nom} : chiffré à part, sur demande.`)
+  }
+  /* Arrivée d'un vol ou d'un train : ce qui est compris, et ce qui ne l'est pas. */
+  if (d.jours.some(j => j.segments.some(s => s.type === 'attente' && s.arrivee))) {
+    mentions.push(`Arrivée d'un vol ou d'un train : ${r.parametres.attente_arrivee_minutes} minutes d'attente sont comprises après l'heure d'arrivée prévue, le temps de récupérer les bagages. Au-delà, l'attente est facturée au tarif du dépassement d'horaire. Merci de nous communiquer le numéro du vol ou du train.`)
   }
   /* Les lieux payants sans prix vérifié, et les réservations à faire. */
   const vus = new Set<string>()
