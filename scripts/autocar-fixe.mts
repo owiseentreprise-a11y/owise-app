@@ -63,6 +63,13 @@ export const FIXE = normaliserReglages({
     { code: 'chantilly_chateau', nom: 'Château de Chantilly', commune: 'Chantilly', code_postal: '60500', mode: 'gratuit', prix_ht: null, paliers: [], prix_haute_ht: null, mois_haute: [], plafond_jour_ht: null, reservation_obligatoire: false, source_url: 'https://chateaudechantilly.fr/en/frequently-asked-questions/', verifie_le: '2026-11-30', actif: true, note: null },
     { code: 'etretat', nom: 'Étretat (parking du Grand Val)', commune: 'Étretat', code_postal: '76790', mode: 'paliers', prix_ht: null, paliers: [{ heures: 0.5, prix_ht: '0' }, { heures: 5, prix_ht: '100' }, { heures: 10, prix_ht: '200' }, { heures: 10.5, prix_ht: '300' }], prix_haute_ht: null, mois_haute: [], plafond_jour_ht: null, reservation_obligatoire: false, source_url: 'https://etretat.fr/demarche/stationnement/', verifie_le: '2026-11-30', actif: true, note: null },
   ],
+  /* Recopiés de la migration 20261201000000. */
+  mentions: [
+    { code: 'responsabilite', texte: 'Le transporteur signataire du présent devis est seul responsable envers le client de la bonne exécution de l\'ensemble du transport, y compris lorsqu\'il en confie tout ou partie à un autre transporteur inscrit au registre des transporteurs.', ordre: 1, actif: true },
+    { code: 'carburant', texte: 'Le prix pourra être révisé, sur justification, en cas de variation significative des charges du transporteur entre la date du devis et celle du service, notamment du prix du carburant.', ordre: 2, actif: true },
+    { code: 'retard_paiement', texte: 'Tout retard de paiement entraîne de plein droit des pénalités égales à trois fois le taux d\'intérêt légal et, pour un client professionnel, une indemnité forfaitaire de 40 € pour frais de recouvrement (Code de commerce, art. L441-10 et D441-5).', ordre: 3, actif: true },
+  ],
+  joursInterditsEnfants: [{ jour: '2026-08-01', source_url: 'https://www.bison-fute.gouv.fr/' }],
   parametres: {
     repas_conducteur: '25', deuxieme_conducteur_minimum: '500', coef_temps_car: '1.150', stationnement_par_jour: '0',
     equipement_hiver_par_jour: '0', majoration_tardive_pct: '15',

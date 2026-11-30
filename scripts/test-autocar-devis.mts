@@ -277,5 +277,26 @@ console.log('\n\x1b[1m9. Stationnement aux lieux payants (lieux d’essai, pas l
   mauvais(r => { r.stationnements[iP(r)].paliers = [] }, /paliers/, 'le mode « paliers » sans paliers est signalé')
 }
 
+console.log('\n\x1b[1m10. Mentions du devis et transport d’enfants\x1b[0m')
+{
+  const d = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [journee9h('2027-02-10')], options: [{ code: 'parking' }] })
+  verifier(d.ok && /seul responsable envers le client/.test(d.mentions[0]), 'la responsabilité du transporteur est la PREMIÈRE mention du devis')
+  verifier(d.ok && d.mentions.some((m: string) => /prix du carburant/.test(m)) && d.mentions.some((m: string) => /trois fois le taux d.intérêt légal.*40 €/.test(m)), 'mentions carburant et retard de paiement présentes')
+  const r = copie(); r.mentions = r.mentions.filter(m => m.code !== 'responsabilite')
+  verifier(problemesReglages(r).some(p => /responsabilite/.test(p)), 'supprimer la mention de responsabilité est refusé par les réglages')
+  const r2 = copie(); r2.mentions.find(m => m.code === 'responsabilite')!.actif = false
+  verifier(problemesReglages(r2).some(p => /responsabilite/.test(p)), 'la désactiver aussi')
+  /* Samedi 1er août 2026 : groupe d'enfants refusé, sauf trajet local ; adultes acceptés. */
+  const ao = (enfants: boolean, local = false) => devis({ passagers: 50, enfants, jourDevis: '2026-06-01', jours: [{ ...journee9h('2026-08-01'), trajetLocal: local }] })
+  const e = ao(true)
+  verifier(!e.ok && e.raisons.some((m: string) => /transport d'enfants est interdit/.test(m)), 'enfants le samedi 1er août 2026 → refus')
+  verifier(ao(true, true).ok, 'enfants le 1er août, trajet dans le département ou un voisin → accepté')
+  verifier(ao(false).ok, 'adultes le 1er août → accepté')
+  verifier(devis({ passagers: 50, enfants: true, jourDevis: '2026-06-01', jours: [journee9h('2026-08-02')] }).ok, 'enfants le 2 août → accepté')
+  /* Voyage de deux jours dont le second est le jour interdit. */
+  const deux = devis({ passagers: 50, enfants: true, jourDevis: '2026-06-01', jours: [{ ...journee9h('2026-07-31'), nuit: { pays: 'FR', commune: 'Rouen' } }, journee9h('2026-08-01')] })
+  verifier(!deux.ok, 'voyage du 31 juillet au 1er août avec enfants → refus (le second jour est interdit)')
+}
+
 console.log(`\n${ko === 0 ? '\x1b[32m' : '\x1b[31m'}\x1b[1m${ok} contrôle(s) réussi(s), ${ko} échec(s)\x1b[0m`)
 process.exit(ko === 0 ? 0 : 1)

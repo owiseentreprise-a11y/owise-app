@@ -127,6 +127,12 @@ export type Stationnement = {
   note: string | null
 }
 
+/** Une mention imprimée sur chaque devis (responsabilité, carburant, retard de paiement…). */
+export type Mention = { code: string; texte: string; ordre: number; actif: boolean }
+
+/** Un jour où le transport d'enfants est interdit (arrêté annuel), AAAA-MM-JJ. */
+export type JourInterditEnfants = { jour: string; source_url: string }
+
 /** Une période qui revient chaque année (MM-JJ → MM-JJ, peut passer le 31 décembre). */
 export type Saison = {
   code: string
@@ -148,6 +154,8 @@ export type Reglages = {
   annulation: PalierAnnulation[]
   options: OptionDevis[]
   stationnements: Stationnement[]
+  mentions: Mention[]
+  joursInterditsEnfants: JourInterditEnfants[]
   parametres: Parametres
 }
 
@@ -162,6 +170,8 @@ export function normaliserReglages(brut: {
   annulation: Record<string, unknown>[]
   options: Record<string, unknown>[]
   stationnements: Record<string, unknown>[]
+  mentions: Record<string, unknown>[]
+  joursInterditsEnfants: Record<string, unknown>[]
   parametres: Record<string, unknown>
 }): Reglages {
   const p = brut.parametres
@@ -211,6 +221,10 @@ export function normaliserReglages(brut: {
       verifie_le: x.verifie_le == null ? null : String(x.verifie_le).slice(0, 10),
       actif: x.actif !== false, note: x.note == null ? null : String(x.note),
     })).sort((a, b) => a.code.localeCompare(b.code)),
+    mentions: brut.mentions.map(x => ({ code: String(x.code), texte: String(x.texte), ordre: n(x.ordre), actif: x.actif !== false }))
+      .sort((a, b) => a.ordre - b.ordre),
+    joursInterditsEnfants: brut.joursInterditsEnfants.map(x => ({ jour: String(x.jour).slice(0, 10), source_url: String(x.source_url) }))
+      .sort((a, b) => a.jour.localeCompare(b.jour)),
     parametres: {
       repas_conducteur: n(p.repas_conducteur), deuxieme_conducteur_minimum: n(p.deuxieme_conducteur_minimum),
       coef_temps_car: n(p.coef_temps_car), stationnement_par_jour: n(p.stationnement_par_jour),
@@ -305,6 +319,10 @@ export function problemesReglages(r: Reglages): string[] {
     /* Un prix sans source n'est pas un prix vérifié : il aurait été recopié de mémoire. */
     if (!sansPrix && (!s.source_url || !s.verifie_le)) pb.push(`${q} : prix sans source ni date de vérification`)
   }
+  /* La mention de responsabilité est exigée par l'exploitant : elle ne peut pas disparaître du devis. */
+  if (!r.mentions.some(m => m.code === 'responsabilite' && m.actif && m.texte.trim())) pb.push('mention « responsabilite » absente ou inactive : le devis doit dire que le transporteur reste seul responsable envers le client')
+  for (const m of r.mentions) if (!m.texte.trim()) pb.push(`mention ${m.code} : texte vide`)
+  for (const j of r.joursInterditsEnfants) if (!/^\d{4}-\d{2}-\d{2}$/.test(j.jour)) pb.push(`jour interdit aux enfants invalide : ${j.jour}`)
   const pa = r.parametres
   for (const [k, v] of Object.entries(pa)) {
     if (Array.isArray(v)) { if (v.some(m => !(m >= 1 && m <= 12))) pb.push(`paramètre ${k} : mois hors 1-12`) }

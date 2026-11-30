@@ -58,10 +58,14 @@ export type JourVoyage = {
   heureDebut: number
   segments: SegmentJour[]
   nuit?: NuitHorsDepot | null
+  /** Ce jour-là, le car reste dans le département de départ ou les départements voisins (mesuré par l'appelant). */
+  trajetLocal?: boolean
 }
 
 export type DemandeDevis = {
   passagers: number
+  /** Le groupe compte des passagers de moins de 18 ans. */
+  enfants?: boolean
   /** Jour où le devis est établi (AAAA-MM-JJ) : réservation tardive, validité, échéancier. */
   jourDevis: string
   jours: JourVoyage[]
@@ -183,6 +187,11 @@ function problemesDemande(r: Reglages, d: DemandeDevis): string[] {
     }
   })
   if (d.jours.length && DATE.test(d.jourDevis) && DATE.test(d.jours[0].date) && joursEntre(d.jourDevis, d.jours[0].date) < 0) pb.push('le départ est déjà passé')
+  /* Transport d'enfants interdit certains jours (arrêté annuel), sauf trajet local. */
+  if (d.enfants) for (const j of d.jours) {
+    const interdit = r.joursInterditsEnfants.find(x => x.jour === j.date)
+    if (interdit && !j.trajetLocal) pb.push(`le ${j.date}, le transport d'enfants est interdit de 0 h à 24 h, sauf dans le département de départ ou vers un département voisin (${interdit.source_url})`)
+  }
   for (const o of d.options ?? []) {
     const def = r.options.find(x => x.code === o.code && x.actif)
     if (!def) pb.push(`option ${o.code} inconnue ou désactivée`)
@@ -357,6 +366,8 @@ export function calculerDevis(r: Reglages, d: DemandeDevis): Devis | Refus {
 
   const lignesVoyage: Ligne[] = []
   const mentions: string[] = []
+  /* Les mentions des réglages d'abord : la responsabilité du transporteur ouvre toujours la liste. */
+  for (const m of r.mentions) if (m.actif) mentions.push(m.texte)
   for (const o of d.options ?? []) {
     const def = r.options.find(x => x.code === o.code)!
     if (def.unite === 'voyage' && def.prix_ht != null) lignesVoyage.push(ligne(`option_${def.code}`, def.nom, o.quantite ?? 1, 'voyage', def.prix_ht))
