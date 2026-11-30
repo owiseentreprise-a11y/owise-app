@@ -76,8 +76,13 @@ export const FIXE = normaliserReglages({
     { code: 'retard_paiement', texte: 'Tout retard de paiement entraîne de plein droit des pénalités égales à trois fois le taux d\'intérêt légal et, pour un client professionnel, une indemnité forfaitaire de 40 € pour frais de recouvrement (Code de commerce, art. L441-10 et D441-5).', ordre: 3, actif: true },
   ],
   joursInterditsEnfants: [{ jour: '2026-08-01', source_url: 'https://www.bison-fute.gouv.fr/' }],
-  /* Recopiés des migrations 20261201050000 et 20261201060000. */
+  /* Recopiés des migrations 20261201050000, 20261201060000 et 20261201070000. */
   liaisonsPeage: [
+    { code: 'paris_bordeaux', nom: 'Paris ↔ Bordeaux (A10, La Folie-Bessin → Virsac)', passages: [{"barriere": "asf-paris-la-folie-bessin-bordeaux-virsac"}], actif: true, note: null },
+    { code: 'paris_nantes', nom: 'Paris ↔ Nantes (A11, La Folie-Bessin → Nantes)', passages: [{"barriere": "asf-paris-la-folie-bessin-nantes"}], actif: true, note: null },
+    { code: 'paris_tours', nom: 'Paris ↔ Tours (A10, La Folie-Bessin → Tours centre)', passages: [{"barriere": "asf-paris-la-folie-bessin-tours-centre"}], actif: true, note: null },
+    { code: 'lyon_marseille', nom: 'Lyon ↔ Marseille (A7/A8)', passages: [{"barriere": "asf-lyon-marseille-aix"}], actif: true, note: null },
+    { code: 'lyon_montpellier', nom: 'Lyon ↔ Montpellier (A7/A9)', passages: [{"barriere": "asf-lyon-montpellier"}], actif: true, note: null },
     { code: 'paris_lyon', nom: 'Paris ↔ Lyon (A6, partie APRR : Fleury-en-Bière → Villefranche-Limas)', passages: [{"entree": "aprr-fleury-en-biere", "sortie": "aprr-villefranche-limas"}], actif: true, note: null },
     { code: 'paris_dijon', nom: 'Paris ↔ Dijon (A6, Fleury-en-Bière → Dijon Sud)', passages: [{"entree": "aprr-fleury-en-biere", "sortie": "aprr-dijon-sud"}], actif: true, note: null },
     { code: 'senlis_paris', nom: 'Senlis ↔ Paris (A1)', passages: [{"entree": "sanef-senlis-n8", "sortie": "sanef-paris-roissy-peage-de-chamant"}], actif: true, note: null },

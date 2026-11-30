@@ -333,6 +333,8 @@ console.log('\n\x1b[1m11. Péages réels (grilles Sanef et SAPN au 1er février 
   verifier(pp('aprr-fleury-en-biere', 'aprr-villefranche-limas', 2) === 10100 && pp('aprr-fleury-en-biere', 'aprr-villefranche-limas', 3) === 13910, `APRR, Paris → Lyon (Fleury → Villefranche-Limas) : 101,00 € / 139,10 € (obtenu ${pp('aprr-fleury-en-biere', 'aprr-villefranche-limas', 2)} / ${pp('aprr-fleury-en-biere', 'aprr-villefranche-limas', 3)})`)
   verifier(pp('aprr-villefranche-limas', 'aprr-fleury-en-biere', 3) === 13910, 'APRR : même prix dans l’autre sens')
   verifier(pp('area-aiguebelette', 'area-chambery-nord', 2) === 380 && pp('area-aiguebelette', 'area-chambery-nord', 3) === 510, 'AREA, Aiguebelette → Chambéry Nord : 3,80 € / 5,10 €')
+  verifier(prixPassage({ barriere: 'asf-paris-la-folie-bessin-bordeaux-virsac' }, 2) === 14610 && prixPassage({ barriere: 'asf-paris-la-folie-bessin-bordeaux-virsac' }, 3) === 18760, 'Vinci (ASF), Paris → Bordeaux : 146,10 € / 187,60 €')
+  verifier(prixPassage({ barriere: 'asf-lyon-marseille-aix' }, 2) === 6030 && prixPassage({ barriere: 'asf-lyon-marseille-aix' }, 3) === 8170, 'Vinci (ASF), Lyon → Marseille : 60,30 € / 81,70 €')
   verifier(prixPassage({ barriere: 'sapn-montesson' }, 2) === 4570, 'A14, Montesson : un car à 2 essieux paie la classe 4 (45,70 €)')
   verifier(pp(COUTEVROULT, 'sanef-coutevroult-n15', 2) === null, 'case grise de la grille → aucun prix (pas de devinette)')
   verifier(pp(CHAMANT, POISSY, 2) === null && pp('inconnue', FRESNES, 2) === null, 'gares de réseaux différents ou inconnues → aucun prix')
@@ -349,7 +351,7 @@ console.log('\n\x1b[1m11. Péages réels (grilles Sanef et SAPN au 1er février 
   verifier(!inconnu.ok && inconnu.raisons.some((m: string) => /trajet d'autoroute nulle_part inconnu/.test(m)), 'trajet d’autoroute inconnu → refus motivé')
   const rb = copie(); rb.liaisonsPeage[0].passages = [{ entree: 'sanef-coutevroult-n15', sortie: 'sanef-paris-noisy-le-grand-peage-de-coutevroult' }]
   verifier(problemesReglages(rb).some((m: string) => /absent des grilles/.test(m)), 'un trajet d’autoroute dont un passage n’est pas tarifé est signalé dans les réglages')
-  verifier(problemesReglages(FIXE).length === 0, `les 17 trajets d’autoroute de départ sont tous tarifés (${problemesReglages(FIXE).join(' | ') || 'aucun problème'})`)
+  verifier(problemesReglages(FIXE).length === 0, `les 22 trajets d’autoroute de départ sont tous tarifés (${problemesReglages(FIXE).join(' | ') || 'aucun problème'})`)
 }
 
 console.log(`\n${ko === 0 ? '\x1b[32m' : '\x1b[31m'}\x1b[1m${ok} contrôle(s) réussi(s), ${ko} échec(s)\x1b[0m`)
