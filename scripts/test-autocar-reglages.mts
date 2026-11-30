@@ -153,6 +153,7 @@ if (process.argv.includes('--base')) {
   verifier(sansTexte(reel.stationnements) === sansTexte(FIXE.stationnements), `les lieux de stationnement en base sont ceux de départ (${reel.stationnements.length} lieux)`)
   verifier(JSON.stringify(reel.mentions) === JSON.stringify(FIXE.mentions), `les mentions du devis en base sont celles de départ (${reel.mentions.length})`)
   verifier(JSON.stringify(reel.joursInterditsEnfants) === JSON.stringify(FIXE.joursInterditsEnfants), 'les jours interdits aux enfants en base sont ceux de départ')
+  verifier(JSON.stringify(reel.liaisonsPeage) === JSON.stringify(FIXE.liaisonsPeage), `les trajets d’autoroute en base sont ceux de départ (${reel.liaisonsPeage.length})`)
 }
 
 console.log(`\n${ko === 0 ? '\x1b[32m' : '\x1b[31m'}\x1b[1m${ok} contrôle(s) réussi(s), ${ko} échec(s)\x1b[0m`)

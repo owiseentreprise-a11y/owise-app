@@ -9,6 +9,7 @@
  *
  * Module détachable (AUTOCAR.md § 6) : ce dossier n'importe rien du reste du site.
  */
+import { prixPassage, type PassagePeage } from './peages'
 
 export type Categorie = {
   code: string
@@ -153,6 +154,9 @@ export type Saison = {
   note: string | null
 }
 
+/** Un trajet d'autoroute courant, avec ses passages exacts dans les grilles Sanef / SAPN (peages.ts). */
+export type LiaisonPeage = { code: string; nom: string; passages: PassagePeage[]; actif: boolean; note: string | null }
+
 export type Reglages = {
   categories: Categorie[]
   lieux: Lieu[]
@@ -163,6 +167,7 @@ export type Reglages = {
   stationnements: Stationnement[]
   mentions: Mention[]
   joursInterditsEnfants: JourInterditEnfants[]
+  liaisonsPeage: LiaisonPeage[]
   parametres: Parametres
 }
 
@@ -179,6 +184,7 @@ export function normaliserReglages(brut: {
   stationnements: Record<string, unknown>[]
   mentions: Record<string, unknown>[]
   joursInterditsEnfants: Record<string, unknown>[]
+  liaisonsPeage: Record<string, unknown>[]
   parametres: Record<string, unknown>
 }): Reglages {
   const p = brut.parametres
@@ -233,6 +239,10 @@ export function normaliserReglages(brut: {
       .sort((a, b) => a.ordre - b.ordre),
     joursInterditsEnfants: brut.joursInterditsEnfants.map(x => ({ jour: String(x.jour).slice(0, 10), source_url: String(x.source_url) }))
       .sort((a, b) => a.jour.localeCompare(b.jour)),
+    liaisonsPeage: brut.liaisonsPeage.map(x => ({
+      code: String(x.code), nom: String(x.nom), passages: ((x.passages as PassagePeage[] | null) ?? []),
+      actif: x.actif !== false, note: x.note == null ? null : String(x.note),
+    })).sort((a, b) => a.code.localeCompare(b.code)),
     parametres: {
       repas_conducteur: n(p.repas_conducteur), deuxieme_conducteur_minimum: n(p.deuxieme_conducteur_minimum),
       coef_temps_car: n(p.coef_temps_car), stationnement_par_jour: n(p.stationnement_par_jour),
@@ -332,6 +342,13 @@ export function problemesReglages(r: Reglages): string[] {
   /* La mention de responsabilité est exigée par l'exploitant : elle ne peut pas disparaître du devis. */
   if (!r.mentions.some(m => m.code === 'responsabilite' && m.actif && m.texte.trim())) pb.push('mention « responsabilite » absente ou inactive : le devis doit dire que le transporteur reste seul responsable envers le client')
   for (const m of r.mentions) if (!m.texte.trim()) pb.push(`mention ${m.code} : texte vide`)
+  /* Un trajet d'autoroute dont un passage n'est pas dans les grilles serait facturé à tort : refusé ici. */
+  for (const l of r.liaisonsPeage.filter(x => x.actif)) {
+    if (!l.passages.length) pb.push(`trajet d'autoroute ${l.code} : aucun passage`)
+    for (const p of l.passages) for (const e of [2, 3]) {
+      if (prixPassage(p, e) == null) pb.push(`trajet d'autoroute ${l.code} : passage ${JSON.stringify(p)} absent des grilles (car à ${e} essieux)`)
+    }
+  }
   for (const j of r.joursInterditsEnfants) if (!/^\d{4}-\d{2}-\d{2}$/.test(j.jour)) pb.push(`jour interdit aux enfants invalide : ${j.jour}`)
   const pa = r.parametres
   for (const [k, v] of Object.entries(pa)) {

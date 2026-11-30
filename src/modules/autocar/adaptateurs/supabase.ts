@@ -17,7 +17,7 @@ type ClientLecture = {
 }
 
 export async function lireReglagesAutocar(client: ClientLecture): Promise<Reglages> {
-  const [cat, lieux, pays, saisons, annulation, options, stationnements, mentions, joursEnfants, param] = await Promise.all([
+  const [cat, lieux, pays, saisons, annulation, options, stationnements, mentions, joursEnfants, liaisons, param] = await Promise.all([
     client.from('autocar_categories').select('*'),
     client.from('autocar_lieux').select('*'),
     client.from('autocar_pays').select('*'),
@@ -27,9 +27,10 @@ export async function lireReglagesAutocar(client: ClientLecture): Promise<Reglag
     client.from('autocar_stationnements').select('*'),
     client.from('autocar_mentions').select('*'),
     client.from('autocar_jours_interdits_enfants').select('*'),
+    client.from('autocar_liaisons_peage').select('*'),
     client.from('autocar_parametres').select('*').eq('id', 1).single(),
   ])
-  for (const [nom, r] of [['autocar_categories', cat], ['autocar_lieux', lieux], ['autocar_pays', pays], ['autocar_saisons', saisons], ['autocar_annulation', annulation], ['autocar_options', options], ['autocar_stationnements', stationnements], ['autocar_mentions', mentions], ['autocar_jours_interdits_enfants', joursEnfants], ['autocar_parametres', param]] as const) {
+  for (const [nom, r] of [['autocar_categories', cat], ['autocar_lieux', lieux], ['autocar_pays', pays], ['autocar_saisons', saisons], ['autocar_annulation', annulation], ['autocar_options', options], ['autocar_stationnements', stationnements], ['autocar_mentions', mentions], ['autocar_jours_interdits_enfants', joursEnfants], ['autocar_liaisons_peage', liaisons], ['autocar_parametres', param]] as const) {
     if (r.error) throw new Error(`lecture ${nom} : ${r.error.message}`)
   }
   return normaliserReglages({
@@ -42,6 +43,7 @@ export async function lireReglagesAutocar(client: ClientLecture): Promise<Reglag
     stationnements: stationnements.data as Record<string, unknown>[],
     mentions: mentions.data as Record<string, unknown>[],
     joursInterditsEnfants: joursEnfants.data as Record<string, unknown>[],
+    liaisonsPeage: liaisons.data as Record<string, unknown>[],
     parametres: param.data as Record<string, unknown>,
   })
 }

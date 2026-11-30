@@ -10,6 +10,7 @@
 const { calculerDevis } = await import('../src/modules/autocar/devis')
 const { problemesReglages, prixStationnement } = await import('../src/modules/autocar/reglages')
 const { FIXE } = await import('./autocar-fixe.mjs')
+const { prixPassage } = await import('../src/modules/autocar/peages')
 type Demande = Parameters<typeof calculerDevis>[1]
 type Jour = Demande['jours'][number]
 
@@ -316,6 +317,36 @@ console.log('\n\x1b[1m10. Mentions du devis et transport d’enfants\x1b[0m')
   /* Voyage de deux jours dont le second est le jour interdit. */
   const deux = devis({ passagers: 50, enfants: true, jourDevis: '2026-06-01', jours: [{ ...journee9h('2026-07-31'), nuit: { pays: 'FR', commune: 'Rouen' } }, journee9h('2026-08-01')] })
   verifier(!deux.ok, 'voyage du 31 juillet au 1er août avec enfants → refus (le second jour est interdit)')
+}
+
+console.log('\n\x1b[1m11. Péages réels (grilles Sanef et SAPN au 1er février 2026)\x1b[0m')
+{
+  /* Montants relus à la main dans les PDF officiels (dépôt privé, peages/2026/) : classe 3 / classe 4, TTC. */
+  const pp = (e: string, s: string, ess: number) => prixPassage({ entree: e, sortie: s }, ess)
+  const CHAMANT = 'sanef-paris-roissy-peage-de-chamant', FRESNES = 'sanef-lille-dourges-peage-de-fresnes', COUTEVROULT = 'sanef-paris-noisy-le-grand-peage-de-coutevroult', POISSY = 'sapn-poissy-orgeval-n7-a-mantes-sud-n12'
+  verifier(pp(CHAMANT, FRESNES, 2) === 3980 && pp(CHAMANT, FRESNES, 3) === 5530, `Chamant → Lille : 39,80 € (2 essieux), 55,30 € (3 essieux) (obtenu ${pp(CHAMANT, FRESNES, 2)} / ${pp(CHAMANT, FRESNES, 3)})`)
+  verifier(pp(FRESNES, CHAMANT, 2) === 3980, 'même prix dans l’autre sens')
+  verifier(pp('sanef-senlis-n8', CHAMANT, 2) === 550 && pp('sanef-senlis-n8', CHAMANT, 3) === 700, 'Senlis → Chamant : 5,50 € / 7,00 €')
+  verifier(pp(COUTEVROULT, 'sanef-strasbourg-peage-de-schwindratzheim', 2) === 10380 && pp(COUTEVROULT, 'sanef-strasbourg-peage-de-schwindratzheim', 3) === 13840, 'Paris → Strasbourg (A4) : 103,80 € / 138,40 €')
+  verifier(pp(POISSY, 'sapn-caen', 2) === 3800 && pp(POISSY, 'sapn-caen', 3) === 5810, 'Paris → Caen (A13) : 38,00 € / 58,10 €')
+  verifier(pp('sanef-beauvais-centre-n14', 'sanef-l-isle-adam-peage-d-amblainville', 2) === 1080 && pp('sanef-beauvais-centre-n14', 'sanef-l-isle-adam-peage-d-amblainville', 3) === 1370, 'Beauvais → L’Isle-Adam (A16) : 10,80 € / 13,70 €')
+  verifier(prixPassage({ barriere: 'sapn-montesson' }, 2) === 4570, 'A14, Montesson : un car à 2 essieux paie la classe 4 (45,70 €)')
+  verifier(pp(COUTEVROULT, 'sanef-coutevroult-n15', 2) === null, 'case grise de la grille → aucun prix (pas de devinette)')
+  verifier(pp(CHAMANT, POISSY, 2) === null && pp('inconnue', FRESNES, 2) === null, 'gares de réseaux différents ou inconnues → aucun prix')
+  /* Dans un devis : Paris → Lille 220 km avec le trajet d'autoroute « paris_lille ». */
+  const pl = (liaison: string | null, r = FIXE) => devis({ passagers: 50, jourDevis: '2026-12-01', jours: [{ date: '2027-02-10', heureDebut: H(8), segments: [service(30), { type: 'route' as const, trajet: { libelle: 'Paris → Lille', km: 220, minutesVoiture: 140, kmParPays: { FR: 220 }, peageVoiture: 20, liaisonPeage: liaison } }, attente(180), { type: 'route' as const, trajet: { libelle: 'Lille → Paris', km: 220, minutesVoiture: 140, kmParPays: { FR: 220 }, peageVoiture: 20, liaisonPeage: liaison } }, service(15)] }] }, r)
+  const avec = pl('paris_lille')
+  verifier(avec.ok && ligne(avec, 0, 'peages_reels')?.montant === 79.6 && !ligne(avec, 0, 'peages'), `aller-retour Paris ↔ Lille : 2 × 39,80 = 79,60 € de péages réels, plus d’estimation (obtenu ${avec.ok ? ligne(avec, 0, 'peages_reels')?.montant + ' / estimation ' + ligne(avec, 0, 'peages')?.montant : avec.raisons})`)
+  const sans = pl(null)
+  verifier(sans.ok && !ligne(sans, 0, 'peages_reels') && ligne(sans, 0, 'peages')?.montant > 0, 'sans trajet d’autoroute connu : l’estimation d’avant reste')
+  const r3 = copie(); r3.categories.forEach((c: { essieux: number }) => { c.essieux = 3 })
+  const trois = pl('paris_lille', r3)
+  verifier(trois.ok && ligne(trois, 0, 'peages_reels')?.montant === 110.6, `car à 3 essieux : 2 × 55,30 = 110,60 € (obtenu ${trois.ok ? ligne(trois, 0, 'peages_reels')?.montant : trois.raisons})`)
+  const inconnu = pl('nulle_part')
+  verifier(!inconnu.ok && inconnu.raisons.some((m: string) => /trajet d'autoroute nulle_part inconnu/.test(m)), 'trajet d’autoroute inconnu → refus motivé')
+  const rb = copie(); rb.liaisonsPeage[0].passages = [{ entree: 'sanef-coutevroult-n15', sortie: 'sanef-paris-noisy-le-grand-peage-de-coutevroult' }]
+  verifier(problemesReglages(rb).some((m: string) => /absent des grilles/.test(m)), 'un trajet d’autoroute dont un passage n’est pas tarifé est signalé dans les réglages')
+  verifier(problemesReglages(FIXE).length === 0, `les 15 trajets d’autoroute de départ sont tous tarifés (${problemesReglages(FIXE).join(' | ') || 'aucun problème'})`)
 }
 
 console.log(`\n${ko === 0 ? '\x1b[32m' : '\x1b[31m'}\x1b[1m${ok} contrôle(s) réussi(s), ${ko} échec(s)\x1b[0m`)

@@ -19,6 +19,7 @@ import {
   problemesReglages, lieuPour, saisonPour, joursEntre, echeancier, prixStationnement, type Reglages, type Categorie,
 } from './reglages'
 import { compositionFlotte, PASSAGERS_MAX_AUTO } from './flotte'
+import { prixPassage, PEAGES_TARIFS_DU } from './peages'
 
 /* ── Ce que l'appelant fournit ───────────────────────────────────────────── */
 
@@ -32,6 +33,11 @@ export type Trajet = {
   kmParPays: Record<string, number>
   /** Péage d'une voiture sur la part des pays au mode « coef_voiture » (€). */
   peageVoiture: number
+  /**
+   * Trajet d'autoroute connu (autocar_liaisons_peage) : les péages FRANÇAIS du trajet sont
+   * alors ceux des grilles officielles, au centime, et non plus estimés depuis la voiture.
+   */
+  liaisonPeage?: string | null
 }
 
 export type SegmentJour =
@@ -182,6 +188,7 @@ function problemesDemande(r: Reglages, d: DemandeDevis): string[] {
           else if (p.tva_pct == null && t.kmParPays[code] > 0) pb.push(`${q}, ${t.libelle} : TVA non vérifiée pour ${p.nom}`)
         }
         if (!(t.peageVoiture >= 0)) pb.push(`${q}, ${t.libelle} : péage voiture invalide`)
+        if (t.liaisonPeage && !r.liaisonsPeage.some(x => x.code === t.liaisonPeage && x.actif)) pb.push(`${q}, ${t.libelle} : trajet d'autoroute ${t.liaisonPeage} inconnu ou désactivé`)
       } else {
         if (!(s.minutes >= 0)) pb.push(`${q} : durée invalide`)
         if (s.type === 'attente' && s.stationnement && !r.stationnements.some(x => x.code === s.stationnement && x.actif)) pb.push(`${q} : lieu de stationnement ${s.stationnement} inconnu ou désactivé`)
@@ -301,15 +308,23 @@ export function chiffrerVehicule(r: Reglages, cat: Categorie, d: DemandeDevis): 
   if (raisons.length) return { ok: false, raisons }
 
   /* 7. Péages et taxes, pays par pays. Classe 3 = 2 essieux, classe 4 = 3 essieux. */
-  let peages = 0
+  let peages = 0, peagesReels = 0
+  const liaisonsVues: string[] = []
   for (const t of trajets) {
+    const liaison = t.liaisonPeage ? r.liaisonsPeage.find(x => x.code === t.liaisonPeage)! : null
+    if (liaison) {
+      for (const pa of liaison.passages) peagesReels += prixPassage(pa, cat.essieux)! / 100
+      liaisonsVues.push(liaison.nom)
+    }
     for (const [code, kmPays] of Object.entries(t.kmParPays)) {
+      if (liaison && code === 'FR') continue
       const p = r.pays.find(x => x.code === code)!
       const tarif = cat.essieux === 3 ? p.peage_classe4 : p.peage_classe3
       if (p.mode_peage === 'coef_voiture') peages += t.peageVoiture * tarif * (kmPays / Math.max(1, Object.entries(t.kmParPays).filter(([c]) => r.pays.find(x => x.code === c)?.mode_peage === 'coef_voiture').reduce((a, [, k]) => a + k, 0)))
       else if (p.mode_peage === 'par_km') peages += kmPays * tarif
     }
   }
+  if (peagesReels > 0) lignes.push(ligne('peages_reels', `Péages France, tarifs officiels ${PEAGES_TARIFS_DU.slice(0, 4)} classe ${cat.essieux >= 3 ? 4 : 3} (${liaisonsVues.join(' ; ')})`, 1, 'forfait', Math.round(peagesReels * 100) / 100))
   if (peages > 0) lignes.push(ligne('peages', `Péages (véhicule à ${cat.essieux} essieux)`, 1, 'forfait', peages))
   for (const p of r.pays.filter(x => x.taxe_par_jour > 0)) {
     const n = d.jours.filter(j => j.segments.some(s => s.type === 'route' && (s.trajet.kmParPays[p.code] ?? 0) > 0)).length
