@@ -58,8 +58,6 @@ export type Parametres = {
   coef_temps_car: number
   stationnement_par_jour: number
   equipement_hiver_par_jour: number
-  majoration_haute_saison_pct: number
-  mois_haute_saison: number[]
   majoration_tardive_pct: number
   delai_tardif_jours: number
   marge_pct: number
@@ -69,10 +67,24 @@ export type Parametres = {
   age_max_vehicule_ans: number
 }
 
+/** Une période qui revient chaque année (MM-JJ → MM-JJ, peut passer le 31 décembre). */
+export type Saison = {
+  code: string
+  nom: string
+  debut: string
+  fin: string
+  /** 1 = lundi … 7 = dimanche ; vide = tous les jours. */
+  jours_semaine: number[]
+  majoration_pct: number
+  actif: boolean
+  note: string | null
+}
+
 export type Reglages = {
   categories: Categorie[]
   lieux: Lieu[]
   pays: Pays[]
+  saisons: Saison[]
   parametres: Parametres
 }
 
@@ -83,6 +95,7 @@ export function normaliserReglages(brut: {
   categories: Record<string, unknown>[]
   lieux: Record<string, unknown>[]
   pays: Record<string, unknown>[]
+  saisons: Record<string, unknown>[]
   parametres: Record<string, unknown>
 }): Reglages {
   const p = brut.parametres
@@ -106,12 +119,15 @@ export function normaliserReglages(brut: {
       peage_classe3: n(x.peage_classe3), peage_classe4: n(x.peage_classe4), taxe_par_jour: n(x.taxe_par_jour),
       tva_pct: x.tva_pct == null ? null : n(x.tva_pct), note: x.note == null ? null : String(x.note),
     })),
+    saisons: brut.saisons.map(x => ({
+      code: String(x.code), nom: String(x.nom), debut: String(x.debut), fin: String(x.fin),
+      jours_semaine: ((x.jours_semaine as unknown[] | null) ?? []).map(n),
+      majoration_pct: n(x.majoration_pct), actif: x.actif !== false, note: x.note == null ? null : String(x.note),
+    })),
     parametres: {
       repas_conducteur: n(p.repas_conducteur), deuxieme_conducteur_minimum: n(p.deuxieme_conducteur_minimum),
       coef_temps_car: n(p.coef_temps_car), stationnement_par_jour: n(p.stationnement_par_jour),
       equipement_hiver_par_jour: n(p.equipement_hiver_par_jour),
-      majoration_haute_saison_pct: n(p.majoration_haute_saison_pct),
-      mois_haute_saison: ((p.mois_haute_saison as unknown[] | null) ?? []).map(n),
       majoration_tardive_pct: n(p.majoration_tardive_pct), delai_tardif_jours: n(p.delai_tardif_jours),
       marge_pct: n(p.marge_pct), arrondi_euros: n(p.arrondi_euros), acompte_pct: n(p.acompte_pct),
       acompte_total_si_moins_de_jours: n(p.acompte_total_si_moins_de_jours),
@@ -154,6 +170,12 @@ export function problemesReglages(r: Reglages): string[] {
       if (!Number.isFinite(p[k]) || p[k] < 0) pb.push(`pays ${p.code} : ${k} invalide`)
     }
   }
+  const MMJJ = /^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/
+  for (const x of r.saisons) {
+    if (!MMJJ.test(x.debut) || !MMJJ.test(x.fin)) pb.push(`saison ${x.code} : dates au format MM-JJ attendues (${x.debut} → ${x.fin})`)
+    if (!Number.isFinite(x.majoration_pct) || x.majoration_pct < -50 || x.majoration_pct > 200) pb.push(`saison ${x.code} : majoration invalide (${x.majoration_pct})`)
+    if (x.jours_semaine.some(j => !(j >= 1 && j <= 7))) pb.push(`saison ${x.code} : jour de semaine hors 1-7`)
+  }
   const pa = r.parametres
   for (const [k, v] of Object.entries(pa)) {
     if (Array.isArray(v)) { if (v.some(m => !(m >= 1 && m <= 12))) pb.push(`paramètre ${k} : mois hors 1-12`) }
@@ -191,4 +213,28 @@ export function lieuPour(r: Reglages, ou: { pays: string; codePostal?: string | 
     return l
   }
   return null
+}
+
+/**
+ * La saison du jour de départ : parmi les périodes actives qui couvrent ce jour
+ * (et ce jour de semaine), la PLUS FORTE majoration — jamais un cumul.
+ * `jour` est la date de départ au format AAAA-MM-JJ, lue à l'heure de Paris
+ * par l'appelant. null : aucune période ne s'applique (majoration 0 %).
+ */
+export function saisonPour(r: Reglages, jour: string): Saison | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(jour)
+  if (!m) throw new Error(`date de départ invalide : ${jour}`)
+  const mmjj = `${m[2]}-${m[3]}`
+  /* Jour de semaine calculé sur la date civile seule, sans fuseau : 1 = lundi. */
+  const js = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay()
+  const jourSemaine = js === 0 ? 7 : js
+  let retenue: Saison | null = null
+  for (const x of r.saisons) {
+    if (!x.actif) continue
+    const dedans = x.debut <= x.fin ? mmjj >= x.debut && mmjj <= x.fin : mmjj >= x.debut || mmjj <= x.fin
+    if (!dedans) continue
+    if (x.jours_semaine.length && !x.jours_semaine.includes(jourSemaine)) continue
+    if (!retenue || x.majoration_pct > retenue.majoration_pct) retenue = x
+  }
+  return retenue
 }

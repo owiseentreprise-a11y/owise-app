@@ -14,7 +14,8 @@
  * Lecture seule.
  */
 import { readFileSync } from 'fs'
-const { normaliserReglages, problemesReglages, categoriePour, lieuPour } = await import('../src/modules/autocar/reglages')
+const { normaliserReglages, problemesReglages, categoriePour, lieuPour, saisonPour } = await import('../src/modules/autocar/reglages')
+const { compositionFlotte, repartirPassagers } = await import('../src/modules/autocar/flotte')
 
 let ok = 0, ko = 0
 const verifier = (c: boolean, m: string) => { if (c) ok++; else ko++; console.log(`${c ? '\x1b[32m✓' : '\x1b[31m✗'}\x1b[0m ${m}`) }
@@ -42,9 +43,15 @@ const FIXE = normaliserReglages({
     { code: 'AT', nom: 'Autriche', mode_peage: 'par_km', peage_classe3: '0.2642', peage_classe4: '0.3680', taxe_par_jour: '0', tva_pct: null, note: null },
     { code: 'CH', nom: 'Suisse', mode_peage: 'aucun', peage_classe3: '0', peage_classe4: '0', taxe_par_jour: '0', tva_pct: null, note: null },
   ],
+  saisons: [
+    { code: 'printemps', nom: 'Printemps', debut: '04-01', fin: '06-30', jours_semaine: [], majoration_pct: '20', actif: true, note: null },
+    { code: 'ete', nom: 'Été', debut: '07-01', fin: '08-31', jours_semaine: [], majoration_pct: '10', actif: true, note: null },
+    { code: 'rentree', nom: 'Septembre-octobre', debut: '09-01', fin: '10-31', jours_semaine: [], majoration_pct: '10', actif: true, note: null },
+    { code: 'decembre', nom: 'Décembre', debut: '12-01', fin: '12-31', jours_semaine: [], majoration_pct: '20', actif: true, note: null },
+  ],
   parametres: {
     repas_conducteur: '25', deuxieme_conducteur_minimum: '500', coef_temps_car: '1.150', stationnement_par_jour: '0',
-    equipement_hiver_par_jour: '0', majoration_haute_saison_pct: '20', mois_haute_saison: [], majoration_tardive_pct: '15',
+    equipement_hiver_par_jour: '0', majoration_tardive_pct: '15',
     delai_tardif_jours: 28, marge_pct: '0', arrondi_euros: 10, acompte_pct: '30', acompte_total_si_moins_de_jours: 30, age_max_vehicule_ans: 6,
   },
 })
@@ -58,7 +65,8 @@ const copie = () => structuredClone(FIXE)
 { const r = copie(); r.categories[0].prix_km = NaN; verifier(problemesReglages(r).some(p => /prix_km/.test(p)), 'un prix vide est signalé') }
 { const r = copie(); r.lieux = r.lieux.filter(l => l.code !== 'defaut'); verifier(problemesReglages(r).some(p => /defaut/.test(p)), 'l’absence du lieu par défaut est signalée') }
 { const r = copie(); r.parametres.coef_temps_car = 0.9; verifier(problemesReglages(r).some(p => /coef_temps_car/.test(p)), 'un autocar plus rapide qu’une voiture est refusé') }
-{ const r = copie(); r.parametres.mois_haute_saison = [13]; verifier(problemesReglages(r).some(p => /mois/.test(p)), 'un mois 13 est refusé') }
+{ const r = copie(); r.saisons[0].debut = '13-01'; verifier(problemesReglages(r).some(p => /saison printemps/.test(p)), 'une saison au 13e mois est refusée') }
+{ const r = copie(); r.saisons[0].majoration_pct = 500; verifier(problemesReglages(r).some(p => /majoration/.test(p)), 'une majoration de 500 % est refusée') }
 
 console.log('\n\x1b[1m2. Le bon véhicule\x1b[0m')
 for (const [pax, attendu] of [[8, null], [9, 'minibus'], [19, 'minibus'], [20, 'midibus'], [35, 'midibus'], [36, 'standard'], [55, 'standard'], [56, 'grand_tourisme'], [63, 'grand_tourisme'], [64, null]] as const) {
@@ -87,8 +95,58 @@ for (const [nom, ou, attendu] of cas) {
   verifier(l?.code === attendu, `${nom} → ${l?.code ?? 'aucun'} (${l ? l.nuit_conducteur + ' €' : '—'}), attendu ${attendu}`)
 }
 
+console.log('\n\x1b[1m4. La saison du jour de départ\x1b[0m')
+for (const [jour, attendu, pct] of [
+  ['2027-03-31', null, 0], ['2027-04-01', 'printemps', 20], ['2027-06-30', 'printemps', 20], ['2027-07-01', 'ete', 10],
+  ['2027-10-31', 'rentree', 10], ['2027-11-15', null, 0], ['2026-12-24', 'decembre', 20], ['2027-01-02', null, 0],
+] as const) {
+  const x = saisonPour(FIXE, jour)
+  verifier((x?.code ?? null) === attendu && (x?.majoration_pct ?? 0) === pct, `départ le ${jour} → ${x?.nom ?? 'hors saison'} (+${x?.majoration_pct ?? 0} %)`)
+}
+{ const r = copie(); r.saisons.push({ code: 'fetes', nom: 'Fêtes', debut: '12-20', fin: '01-05', jours_semaine: [], majoration_pct: 30, actif: true, note: null })
+  verifier(saisonPour(r, '2027-01-03')?.code === 'fetes', 'une période qui passe le 31 décembre couvre le 3 janvier')
+  verifier(saisonPour(r, '2026-12-22')?.majoration_pct === 30, 'deux périodes le même jour : la plus forte (30 %), pas le cumul (50 %)') }
+{ const r = copie(); r.saisons.push({ code: 'samedis', nom: 'Samedis de juin', debut: '06-01', fin: '06-30', jours_semaine: [6], majoration_pct: 35, actif: true, note: null })
+  verifier(saisonPour(r, '2027-06-12')?.code === 'samedis', 'le samedi 12 juin 2027 prend la majoration des samedis')
+  verifier(saisonPour(r, '2027-06-14')?.code === 'printemps', 'le lundi 14 juin 2027 reste au printemps') }
+{ const r = copie(); r.saisons[0].actif = false; verifier(saisonPour(r, '2027-05-10') === null, 'une saison désactivée ne s’applique plus') }
+
+console.log('\n\x1b[1m5. Plusieurs véhicules pour un grand groupe\x1b[0m')
+/* Prix d'un véhicule pour un voyage donné : ici une journée de 200 km / 9 h
+   avec les réglages de départ (le vrai calcul viendra du moteur de devis). */
+const prixJour = (c: typeof FIXE.categories[number]) => Math.max(c.minimum_journee, c.prise_en_charge + 200 * c.prix_km + 9 * c.prix_heure)
+const desc = (comp: ReturnType<typeof compositionFlotte>) => comp ? comp.vehicules.map(v => `${v.categorie.code}(${v.passagers})`).join(' + ') + ` = ${Math.round(comp.total)} €` : 'aucune'
+for (const [pax, nbAttendu] of [[45, 1], [63, 1], [64, 2], [100, 2], [126, 2], [127, 3], [200, 4]] as const) {
+  const comp = compositionFlotte(pax, FIXE.categories, prixJour)
+  const places = comp ? comp.vehicules.reduce((a, v) => a + v.categorie.places_max, 0) : 0
+  const tous = comp ? comp.vehicules.reduce((a, v) => a + v.passagers, 0) : 0
+  const depasse = comp ? comp.vehicules.some(v => v.passagers > v.categorie.places_max) : true
+  verifier(!!comp && comp.vehicules.length === nbAttendu && tous === pax && places >= pax && !depasse, `${pax} personnes → ${desc(comp)} (attendu ${nbAttendu} véhicule(s), tout le monde assis)`)
+}
+{ /* La combinaison retenue est vraiment la moins chère : comparaison avec TOUTES les combinaisons de 1 à 4 véhicules. */
+  const cats = FIXE.categories
+  let pire = 0
+  for (let pax = 1; pax <= 200; pax++) {
+    let mini = Infinity
+    const essayer = (reste: number, depuis: number, cout: number, nb: number) => {
+      if (reste <= 0) { mini = Math.min(mini, cout); return }
+      if (nb === 4) return
+      for (let i = depuis; i < cats.length; i++) essayer(reste - cats[i].places_max, i, cout + prixJour(cats[i]), nb + 1)
+    }
+    essayer(pax, 0, 0, 0)
+    const comp = compositionFlotte(pax, cats, prixJour)
+    if (mini < Infinity && comp && comp.total > mini + 1e-6) pire++
+  }
+  verifier(pire === 0, `de 1 à 200 personnes, la combinaison retenue n’est jamais plus chère que la meilleure trouvée à la main (${pire} écart)`)
+}
+verifier(JSON.stringify(repartirPassagers(100, [55, 55])) === '[50,50]', '100 personnes dans 2 cars de 55 places → 50 + 50')
+verifier(JSON.stringify(repartirPassagers(100, [63, 55])) === '[53,47]', '100 personnes dans 63 + 55 places → 53 + 47 (au prorata)')
+verifier(repartirPassagers(118, [63, 55]).join('+') === '63+55', '118 personnes dans 63 + 55 places → complets')
+verifier(compositionFlotte(501, FIXE.categories, prixJour) === null, 'au-delà de 500 personnes : pas de prix automatique')
+verifier(compositionFlotte(40, FIXE.categories, () => null) === null, 'sans prix de véhicule : pas de composition inventée')
+
 if (process.argv.includes('--base')) {
-  console.log('\n\x1b[1m4. Réglages réels, lus en base\x1b[0m')
+  console.log('\n\x1b[1m6. Réglages réels, lus en base\x1b[0m')
   for (const l of readFileSync('.env.local', 'utf8').split('\n')) { const i = l.indexOf('='); if (i > 0 && !process.env[l.slice(0, i).trim()]) process.env[l.slice(0, i).trim()] = l.slice(i + 1).trim().replace(/^["'](.*)["']$/, '$1') }
   const { createClient } = await import('@supabase/supabase-js')
   const { lireReglagesAutocar } = await import('../src/modules/autocar/adaptateurs/supabase')
@@ -99,6 +157,10 @@ if (process.argv.includes('--base')) {
   const sansVehicule = Array.from({ length: 55 }, (_, i) => i + 9).filter(p => !categoriePour(reel, p))
   verifier(sansVehicule.length === 0, `de 9 à 63 passagers, chaque groupe a un véhicule${sansVehicule.length ? ' — sans : ' + sansVehicule.join(', ') : ''}`)
   verifier(JSON.stringify(reel.categories) === JSON.stringify(FIXE.categories), 'les catégories en base sont celles validées le 2026-11-30')
+  /* Ce qui fait le prix : dates, jours, majoration, activation — pas le libellé. */
+  const sansNote = (x: { code: string; debut: string; fin: string; jours_semaine: number[]; majoration_pct: number; actif: boolean }[]) =>
+    JSON.stringify([...x].map(y => [y.code, y.debut, y.fin, y.jours_semaine, y.majoration_pct, y.actif]).sort())
+  verifier(sansNote(reel.saisons) === sansNote(FIXE.saisons), 'les saisons en base sont celles de départ')
 }
 
 console.log(`\n${ko === 0 ? '\x1b[32m' : '\x1b[31m'}\x1b[1m${ok} contrôle(s) réussi(s), ${ko} échec(s)\x1b[0m`)
