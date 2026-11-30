@@ -8,6 +8,7 @@
  * aucun réseau.
  */
 const { calculerDevis } = await import('../src/modules/autocar/devis')
+const { problemesReglages } = await import('../src/modules/autocar/reglages')
 const { FIXE } = await import('./autocar-fixe.mjs')
 type Demande = Parameters<typeof calculerDevis>[1]
 type Jour = Demande['jours'][number]
@@ -182,6 +183,90 @@ console.log('\n\x1b[1m8. Garde-fous\x1b[0m')
   pb({ ...base, jours: [journee9h('2027-02-11'), journee9h('2027-02-10')] }, /ordre/, 'jours dans le désordre')
   const r = copie(); r.categories[1].places_min = 21
   pb({ ...base, jours: [journee9h('2027-02-10')] }, /réglages/, 'réglages incohérents (trou dans les tranches)', r)
+}
+
+console.log('\n\x1b[1m9. Stationnement aux lieux payants (lieux d’essai, pas les vrais tarifs)\x1b[0m')
+{
+  /* Des lieux d'essai, pour éprouver le CALCUL indépendamment des tarifs réels. */
+  const SRC = { paliers: [] as { heures: number; prix_ht: number }[], source_url: 'https://exemple.invalid/tarifs', verifie_le: '2026-11-30', actif: true, note: null, commune: 'Essai', code_postal: null, reservation_obligatoire: false, prix_haute_ht: null, mois_haute: [], plafond_jour_ht: null }
+  const avecLieux = () => {
+    const r = copie()
+    r.stationnements = [
+      { ...SRC, code: 'essai_passage', nom: 'Site au passage', mode: 'forfait_passage', prix_ht: 90, prix_haute_ht: 110, mois_haute: [7, 8] },
+      { ...SRC, code: 'essai_24h', nom: 'Site à la journée', mode: 'forfait_24h', prix_ht: 30 },
+      { ...SRC, code: 'essai_heure', nom: 'Ville à l’heure', mode: 'par_heure', prix_ht: 8, plafond_jour_ht: 40, reservation_obligatoire: true },
+      { ...SRC, code: 'essai_gratuit', nom: 'Parc gratuit', mode: 'gratuit', prix_ht: null, source_url: null, verifie_le: null },
+      { ...SRC, code: 'essai_reel', nom: 'Site au réel', mode: 'au_reel', prix_ht: null, source_url: null, verifie_le: null },
+      { ...SRC, code: 'essai_paliers', nom: 'Ville par tranches', mode: 'paliers', prix_ht: null, paliers: [{ heures: 2, prix_ht: 100 }, { heures: 6, prix_ht: 250 }] },
+      { ...SRC, code: 'essai_ferme', nom: 'Site désactivé', mode: 'forfait_passage', prix_ht: 50, actif: false },
+    ] as any
+    return r
+  }
+  const R = avecLieux()
+  verifier(problemesReglages(R).length === 0, `les lieux d’essai sont des réglages valides${problemesReglages(R).length ? ' : ' + problemesReglages(R).join(' | ') : ''}`)
+  /* La journée de calage, le groupe attend 321 min au lieu payant. */
+  const sur = (code: string | null, date = '2027-02-10', attenteMin = 321): Jour => ({ date, heureDebut: H(8), segments: [service(30), route('Dépôt → visite', 100, 75), { type: 'attente', minutes: attenteMin, stationnement: code }, route('Visite → dépôt', 100, 75), service(15)] })
+  const dv = (code: string | null, extra: Partial<Demande> = {}, date?: string, att?: number) => devis({ passagers: 50, jourDevis: '2026-12-01', jours: [sur(code, date, att)], ...extra }, R)
+
+  /* Forfait au passage, 90 € : 1 255 + 90 = 1 345 → 1 350 € HT. */
+  const a = dv('essai_passage')
+  verifier(a.ok && ligne(a, 0, 'stationnement_essai_passage')?.montant === 90 && a.totalHt === 1350, `forfait au passage : +90 €, 1 350 € HT (obtenu ${a.ok ? a.totalHt : a.raisons})`)
+  /* Deux cars : chacun paie sa place. 2 × 1 350 = 2 700 €. */
+  const a2 = dv('essai_passage', { passagers: 100 })
+  verifier(a2.ok && a2.vehicules.length === 2 && a2.vehicules.every((v: any) => v.lignes.some((l: any) => l.code === 'stationnement_essai_passage' && l.montant === 90)) && a2.totalHt === 2700, `100 passagers : chaque car paie 90 €, 2 700 € HT (obtenu ${a2.ok ? a2.totalHt : a2.raisons})`)
+  /* Haute saison (juillet) : 110 € au lieu de 90 €. */
+  const h = dv('essai_passage', {}, '2027-07-10')
+  verifier(h.ok && ligne(h, 0, 'stationnement_essai_passage')?.montant === 110, `haute saison : 110 € (obtenu ${h.ok ? ligne(h, 0, 'stationnement_essai_passage')?.montant : h.raisons})`)
+  /* Forfait 24 h : 321 min → une tranche de 30 €. */
+  const j = dv('essai_24h')
+  verifier(j.ok && ligne(j, 0, 'stationnement_essai_24h')?.quantite === 1 && ligne(j, 0, 'stationnement_essai_24h')?.montant === 30, 'forfait 24 h : 321 min → une tranche, 30 €')
+  /* À l'heure, 8 €/h plafonné à 40 €/jour : 321 min = 6 h entamées = 48 € → plafond 40 €. */
+  const p = dv('essai_heure')
+  verifier(p.ok && ligne(p, 0, 'stationnement_essai_heure')?.montant === 40, `à l’heure : 6 h × 8 € = 48 € plafonnés à 40 € (obtenu ${p.ok ? ligne(p, 0, 'stationnement_essai_heure')?.montant : p.raisons})`)
+  /* 2 h d'attente : 2 × 8 = 16 €, sous le plafond. Il faut rallonger la visite pour garder 9 h : on teste la ligne seule. */
+  const p2 = dv('essai_heure', {}, undefined, 120)
+  verifier(p2.ok && ligne(p2, 0, 'stationnement_essai_heure')?.montant === 16, `à l’heure : 2 h → 16 € (obtenu ${p2.ok ? ligne(p2, 0, 'stationnement_essai_heure')?.montant : p2.raisons})`)
+  /* 2 h 01 : 3 heures entamées → 24 €. */
+  const p3 = dv('essai_heure', {}, undefined, 121)
+  verifier(p3.ok && ligne(p3, 0, 'stationnement_essai_heure')?.montant === 24, `à l’heure : 2 h 01 → 3 heures entamées, 24 € (obtenu ${p3.ok ? ligne(p3, 0, 'stationnement_essai_heure')?.montant : p3.raisons})`)
+  verifier(p.ok && p.mentions.some((m: string) => /Ville à l’heure : réservation obligatoire/.test(m)), 'réservation obligatoire : dite dans le devis')
+  /* Dépose sans attente : rien à payer. */
+  const z = dv('essai_passage', {}, undefined, 0)
+  verifier(z.ok && !ligne(z, 0, 'stationnement_essai_passage'), 'dépose de 0 minute : aucun stationnement facturé')
+  /* Gratuit : aucune ligne, aucune mention. Au réel : aucune ligne, une mention. */
+  const g = dv('essai_gratuit')
+  verifier(g.ok && !g.vehicules[0].lignes.some((l: any) => l.code.startsWith('stationnement')) && !g.mentions.some((m: string) => /Parc gratuit/.test(m)) && g.totalHt === 1260, 'lieu gratuit : rien ajouté, 1 260 € HT')
+  const re = dv('essai_reel')
+  verifier(re.ok && !re.vehicules[0].lignes.some((l: any) => l.code.startsWith('stationnement')) && re.mentions.some((m: string) => /Site au réel : facturé au réel/.test(m)), 'lieu au réel : pas de montant inventé, une mention « au réel »')
+  /* Par tranches : 2 h → 100 € ; 2 h 01 → tranche « jusqu'à 6 h », 250 € ; 6 h 01 → 2 × 250 €. */
+  const tr = (att: number) => { const x = dv('essai_paliers', {}, undefined, att); return x.ok ? ligne(x, 0, 'stationnement_essai_paliers')?.montant : x.raisons }
+  verifier(tr(120) === 100, `par tranches : 2 h → 100 € (obtenu ${tr(120)})`)
+  verifier(tr(121) === 250, `par tranches : 2 h 01 → 250 € (obtenu ${tr(121)})`)
+  verifier(tr(361) === 500, `par tranches : 6 h 01 → 2 × 250 € (obtenu ${tr(361)})`)
+  /* Les VRAIS lieux de départ. Mont-Saint-Michel, 5 h 21 sur place : palier 1-24 h, 225 €. */
+  const reel = (code: string, att = 321) => devis({ passagers: 50, jourDevis: '2026-12-01', jours: [sur(code, '2027-02-10', att)] })
+  const msm = reel('mont_saint_michel')
+  verifier(msm.ok && ligne(msm, 0, 'stationnement_mont_saint_michel')?.montant === 225 && msm.mentions.some((m: string) => /Mont-Saint-Michel.*réservation obligatoire/.test(m)), `Mont-Saint-Michel : 225 € par car, réservation dite (obtenu ${msm.ok ? ligne(msm, 0, 'stationnement_mont_saint_michel')?.montant : msm.raisons})`)
+  const ast = reel('parc_asterix')
+  verifier(ast.ok && ast.totalHt === 1260, `Parc Astérix : gratuit, 1 260 € HT (obtenu ${ast.ok ? ast.totalHt : ast.raisons})`)
+  const par = reel('paris_centre')
+  verifier(par.ok && !par.vehicules[0].lignes.some((l: any) => l.code.startsWith('stationnement')) && par.mentions.some((m: string) => /Paris, zone centrale.*au réel/.test(m)), 'Paris centre : grille 2026 non lue → au réel, aucun montant inventé')
+  const ver = reel('versailles_place_armes')
+  verifier(ver.ok && ligne(ver, 0, 'stationnement_versailles_place_armes')?.montant === 60, 'Versailles, place d’Armes : 60 € par car')
+  /* Refus : lieu inconnu, lieu désactivé. */
+  const inc = dv('essai_inconnu')
+  verifier(!inc.ok && inc.raisons.some((m: string) => /essai_inconnu inconnu/.test(m)), 'lieu inconnu → refus')
+  const fe = dv('essai_ferme')
+  verifier(!fe.ok && fe.raisons.some((m: string) => /essai_ferme inconnu ou désactivé/.test(m)), 'lieu désactivé → refus')
+  /* Réglages : un prix sans source, un gratuit avec prix, un plafond sur un forfait. */
+  const mauvais = (f: (r: any) => void, motif: RegExp, quoi: string) => { const r = avecLieux(); f(r); verifier(problemesReglages(r).some(x => motif.test(x)), quoi) }
+  mauvais(r => { r.stationnements[0].source_url = null }, /sans source/, 'un prix sans source est signalé')
+  mauvais(r => { r.stationnements[3].prix_ht = 20 }, /gratuit/, 'un lieu gratuit avec un prix est signalé')
+  mauvais(r => { r.stationnements[1].plafond_jour_ht = 50 }, /plafond/, 'un plafond sur un forfait est signalé')
+  mauvais(r => { r.stationnements[0].mois_haute = [] }, /haute saison/, 'un prix de haute saison sans ses mois est signalé')
+  const iP = (r: any) => r.stationnements.findIndex((x: any) => x.code === 'essai_paliers')
+  mauvais(r => { r.stationnements[iP(r)].paliers[1].prix_ht = 80 }, /moins cher/, 'un palier plus long mais moins cher est signalé')
+  mauvais(r => { r.stationnements[iP(r)].paliers = [] }, /paliers/, 'le mode « paliers » sans paliers est signalé')
 }
 
 console.log(`\n${ko === 0 ? '\x1b[32m' : '\x1b[31m'}\x1b[1m${ok} contrôle(s) réussi(s), ${ko} échec(s)\x1b[0m`)

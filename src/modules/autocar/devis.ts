@@ -16,7 +16,7 @@
  */
 import { deciderJournee, verifierRepos, verifierDureeVoyage, LIMITES, type Segment, type EvenementPlanning } from './reglementation'
 import {
-  problemesReglages, lieuPour, saisonPour, joursEntre, echeancier, type Reglages, type Categorie,
+  problemesReglages, lieuPour, saisonPour, joursEntre, echeancier, prixStationnement, type Reglages, type Categorie,
 } from './reglages'
 import { compositionFlotte, PASSAGERS_MAX_AUTO } from './flotte'
 
@@ -36,8 +36,8 @@ export type Trajet = {
 
 export type SegmentJour =
   | { type: 'route'; trajet: Trajet }
-  /** Le groupe est sur place, le car l'attend. */
-  | { type: 'attente'; minutes: number; libelle?: string }
+  /** Le groupe est sur place, le car l'attend — au lieu de stationnement `stationnement` (code) s'il est payant. */
+  | { type: 'attente'; minutes: number; libelle?: string; stationnement?: string | null }
   /** Prise ou fin de service, préparation, nettoyage. */
   | { type: 'service'; minutes: number; libelle?: string }
 
@@ -176,7 +176,10 @@ function problemesDemande(r: Reglages, d: DemandeDevis): string[] {
           else if (p.tva_pct == null && t.kmParPays[code] > 0) pb.push(`${q}, ${t.libelle} : TVA non vérifiée pour ${p.nom}`)
         }
         if (!(t.peageVoiture >= 0)) pb.push(`${q}, ${t.libelle} : péage voiture invalide`)
-      } else if (!(s.minutes >= 0)) pb.push(`${q} : durée invalide`)
+      } else {
+        if (!(s.minutes >= 0)) pb.push(`${q} : durée invalide`)
+        if (s.type === 'attente' && s.stationnement && !r.stationnements.some(x => x.code === s.stationnement && x.actif)) pb.push(`${q} : lieu de stationnement ${s.stationnement} inconnu ou désactivé`)
+      }
     }
   })
   if (d.jours.length && DATE.test(d.jourDevis) && DATE.test(d.jours[0].date) && joursEntre(d.jourDevis, d.jours[0].date) < 0) pb.push('le départ est déjà passé')
@@ -301,6 +304,15 @@ export function chiffrerVehicule(r: Reglages, cat: Categorie, d: DemandeDevis): 
     const n = d.jours.filter(j => j.segments.some(s => s.type === 'route' && (s.trajet.kmParPays[p.code] ?? 0) > 0)).length
     if (n > 0) lignes.push(ligne(`taxe_${p.code}`, `Taxe de circulation, ${p.nom}`, n, 'jour', p.taxe_par_jour))
   }
+  /* Stationnement aux lieux payants connus : chaque car paie sa place. */
+  for (const j of d.jours) {
+    for (const s of j.segments) {
+      if (s.type !== 'attente' || !s.stationnement) continue
+      const st = r.stationnements.find(x => x.code === s.stationnement)!
+      const p = prixStationnement(st, s.minutes, +j.date.slice(5, 7))
+      if (p) lignes.push(ligne(`stationnement_${st.code}`, `Stationnement, ${st.nom}, ${j.date}`, p.quantite, p.unite, p.prixUnitaire))
+    }
+  }
   if (pa.stationnement_par_jour > 0) lignes.push(ligne('stationnement', 'Stationnement', joursService, 'jour', pa.stationnement_par_jour))
   if (pa.equipement_hiver_par_jour > 0 && joursMontagne > 0) lignes.push(ligne('hiver', 'Équipement d’hiver (montagne)', joursMontagne, 'jour', pa.equipement_hiver_par_jour))
 
@@ -350,6 +362,15 @@ export function calculerDevis(r: Reglages, d: DemandeDevis): Devis | Refus {
     if (def.unite === 'voyage' && def.prix_ht != null) lignesVoyage.push(ligne(`option_${def.code}`, def.nom, o.quantite ?? 1, 'voyage', def.prix_ht))
     if (def.unite === 'au_reel') mentions.push(`${def.nom} : facturé au réel, sur justificatif.`)
     if (def.unite === 'sur_devis') mentions.push(`${def.nom} : chiffré à part, sur demande.`)
+  }
+  /* Les lieux payants sans prix vérifié, et les réservations à faire. */
+  const vus = new Set<string>()
+  for (const j of d.jours) for (const s of j.segments) {
+    if (s.type !== 'attente' || !s.stationnement || vus.has(s.stationnement)) continue
+    vus.add(s.stationnement)
+    const st = r.stationnements.find(x => x.code === s.stationnement)!
+    if (st.mode === 'au_reel') mentions.push(`Stationnement, ${st.nom} : facturé au réel, sur justificatif.`)
+    if (st.reservation_obligatoire) mentions.push(`Stationnement, ${st.nom} : réservation obligatoire, faite par nos soins.`)
   }
   const totalHt = r2(vehicules.reduce((a, v) => a + v.totalHt, 0) + lignesVoyage.reduce((a, l) => a + l.montant, 0))
 

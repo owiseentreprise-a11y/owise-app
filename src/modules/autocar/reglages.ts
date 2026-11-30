@@ -92,6 +92,41 @@ export type OptionDevis = {
   note: string | null
 }
 
+/**
+ * Un lieu où un autocar paie pour stationner (site touristique, ville). Le prix
+ * est celui que PAIE UN CAR, relevé sur une source datée ; il est refacturé au
+ * client sur une ligne à part. Un lieu sans prix vérifié reste « au réel ».
+ */
+export type Stationnement = {
+  code: string
+  nom: string
+  commune: string
+  code_postal: string | null
+  /**
+   * forfait_passage : une fois par arrêt, quelle que soit sa durée ;
+   * forfait_24h     : par tranche de 24 h entamée ;
+   * par_heure       : par heure entamée, plafonnée par jour si plafond_jour_ht ;
+   * paliers         : forfait selon la durée (« jusqu'à 2 h », « jusqu'à 6 h »…) ;
+   * gratuit         : rien à payer (noté pour ne pas le chercher deux fois) ;
+   * au_reel         : prix inconnu ou variable, refacturé sur justificatif.
+   */
+  mode: 'forfait_passage' | 'forfait_24h' | 'par_heure' | 'paliers' | 'gratuit' | 'au_reel'
+  /** Par passage, par 24 h ou par heure selon le mode ; null pour paliers / gratuit / au_reel. */
+  prix_ht: number | null
+  /** Mode paliers : « jusqu'à `heures` h → `prix_ht` », durées croissantes. */
+  paliers: { heures: number; prix_ht: number }[]
+  /** Prix des mois de haute saison (mois_haute), si le lieu en a un. */
+  prix_haute_ht: number | null
+  mois_haute: number[]
+  plafond_jour_ht: number | null
+  reservation_obligatoire: boolean
+  source_url: string | null
+  /** AAAA-MM-JJ : jour où le prix a été lu sur la source. */
+  verifie_le: string | null
+  actif: boolean
+  note: string | null
+}
+
 /** Une période qui revient chaque année (MM-JJ → MM-JJ, peut passer le 31 décembre). */
 export type Saison = {
   code: string
@@ -112,6 +147,7 @@ export type Reglages = {
   saisons: Saison[]
   annulation: PalierAnnulation[]
   options: OptionDevis[]
+  stationnements: Stationnement[]
   parametres: Parametres
 }
 
@@ -125,6 +161,7 @@ export function normaliserReglages(brut: {
   saisons: Record<string, unknown>[]
   annulation: Record<string, unknown>[]
   options: Record<string, unknown>[]
+  stationnements: Record<string, unknown>[]
   parametres: Record<string, unknown>
 }): Reglages {
   const p = brut.parametres
@@ -160,6 +197,20 @@ export function normaliserReglages(brut: {
       code: String(x.code), nom: String(x.nom), prix_ht: x.prix_ht == null ? null : n(x.prix_ht),
       unite: x.unite as OptionDevis['unite'], actif: x.actif !== false, ordre: n(x.ordre), note: x.note == null ? null : String(x.note),
     })).sort((a, b) => a.ordre - b.ordre),
+    stationnements: brut.stationnements.map(x => ({
+      code: String(x.code), nom: String(x.nom), commune: String(x.commune),
+      code_postal: x.code_postal == null ? null : String(x.code_postal),
+      mode: x.mode as Stationnement['mode'],
+      prix_ht: x.prix_ht == null ? null : n(x.prix_ht),
+      paliers: ((x.paliers as { heures: unknown; prix_ht: unknown }[] | null) ?? []).map(p => ({ heures: n(p.heures), prix_ht: n(p.prix_ht) })),
+      prix_haute_ht: x.prix_haute_ht == null ? null : n(x.prix_haute_ht),
+      mois_haute: ((x.mois_haute as unknown[] | null) ?? []).map(n),
+      plafond_jour_ht: x.plafond_jour_ht == null ? null : n(x.plafond_jour_ht),
+      reservation_obligatoire: x.reservation_obligatoire === true,
+      source_url: x.source_url == null ? null : String(x.source_url),
+      verifie_le: x.verifie_le == null ? null : String(x.verifie_le).slice(0, 10),
+      actif: x.actif !== false, note: x.note == null ? null : String(x.note),
+    })).sort((a, b) => a.code.localeCompare(b.code)),
     parametres: {
       repas_conducteur: n(p.repas_conducteur), deuxieme_conducteur_minimum: n(p.deuxieme_conducteur_minimum),
       coef_temps_car: n(p.coef_temps_car), stationnement_par_jour: n(p.stationnement_par_jour),
@@ -232,6 +283,27 @@ export function problemesReglages(r: Reglages): string[] {
   for (const o of r.options) {
     if ((o.unite === 'au_reel' || o.unite === 'sur_devis') !== (o.prix_ht == null)) pb.push(`option ${o.code} : un prix fixe va avec une unité, « au réel » et « sur devis » vont sans prix`)
     if (o.prix_ht != null && (!Number.isFinite(o.prix_ht) || o.prix_ht < 0)) pb.push(`option ${o.code} : prix invalide`)
+  }
+  for (const s of r.stationnements) {
+    const q = `stationnement ${s.code}`
+    if (!['forfait_passage', 'forfait_24h', 'par_heure', 'paliers', 'gratuit', 'au_reel'].includes(s.mode)) pb.push(`${q} : mode inconnu (${s.mode})`)
+    const sansPrix = s.mode === 'gratuit' || s.mode === 'au_reel'
+    if ((sansPrix || s.mode === 'paliers') !== (s.prix_ht == null)) pb.push(`${q} : un prix va avec un forfait ou un tarif horaire ; paliers, « gratuit » et « au réel » vont sans prix_ht`)
+    if ((s.mode === 'paliers') !== (s.paliers.length > 0)) pb.push(`${q} : des paliers vont avec le mode « paliers », et lui seul`)
+    s.paliers.forEach((p, i) => {
+      if (!(p.heures > 0) || !(p.prix_ht >= 0)) pb.push(`${q} : palier ${i + 1} invalide`)
+      if (i > 0 && !(p.heures > s.paliers[i - 1].heures)) pb.push(`${q} : paliers pas rangés par durée croissante`)
+      if (i > 0 && p.prix_ht < s.paliers[i - 1].prix_ht) pb.push(`${q} : rester plus longtemps ne peut pas coûter moins cher (palier ${i + 1})`)
+    })
+    if (s.prix_haute_ht != null && s.mode === 'paliers') pb.push(`${q} : la haute saison ne s'applique pas aux paliers`)
+    for (const [k, v] of [['prix_ht', s.prix_ht], ['prix_haute_ht', s.prix_haute_ht], ['plafond_jour_ht', s.plafond_jour_ht]] as const) {
+      if (v != null && (!Number.isFinite(v) || v < 0)) pb.push(`${q} : ${k} invalide`)
+    }
+    if ((s.prix_haute_ht != null) !== (s.mois_haute.length > 0)) pb.push(`${q} : un prix de haute saison va avec ses mois, et inversement`)
+    if (s.mois_haute.some(m => !(m >= 1 && m <= 12))) pb.push(`${q} : mois hors 1-12`)
+    if (s.plafond_jour_ht != null && s.mode !== 'par_heure') pb.push(`${q} : un plafond journalier ne s'applique qu'à un tarif horaire`)
+    /* Un prix sans source n'est pas un prix vérifié : il aurait été recopié de mémoire. */
+    if (!sansPrix && (!s.source_url || !s.verifie_le)) pb.push(`${q} : prix sans source ni date de vérification`)
   }
   const pa = r.parametres
   for (const [k, v] of Object.entries(pa)) {
@@ -342,4 +414,27 @@ export function prixDepassementHeures(r: Reglages, minutes: number, debutMinutes
   const nuit = heure >= 21 * 60 || heure < 6 * 60
   const tarif = nuit ? pa.depassement_heure_nuit : pa.depassement_heure_jour
   return Math.round(tranches * (pa.depassement_pas_minutes / 60) * tarif * 100) / 100
+}
+
+/**
+ * Ce qu'un car paie pour stationner `minutes` à un lieu, le mois `mois` (1-12).
+ * null : rien à chiffrer (gratuit, au réel, ou arrêt de 0 minute — une dépose
+ * ou une reprise ne stationne pas).
+ */
+export function prixStationnement(s: Stationnement, minutes: number, mois: number): { quantite: number; unite: string; prixUnitaire: number } | null {
+  if (s.mode === 'gratuit' || s.mode === 'au_reel' || !(minutes > 0)) return null
+  if (s.mode === 'paliers') {
+    /* Le premier palier qui couvre la durée ; au-delà du dernier, on en reprend autant que nécessaire. */
+    const p = s.paliers.find(x => minutes <= x.heures * 60)
+    if (p) return { quantite: 1, unite: `jusqu'à ${p.heures} h`, prixUnitaire: p.prix_ht }
+    const dernier = s.paliers[s.paliers.length - 1]
+    return { quantite: Math.ceil(minutes / (dernier.heures * 60)), unite: `${dernier.heures} h`, prixUnitaire: dernier.prix_ht }
+  }
+  if (s.prix_ht == null) return null
+  const prix = s.prix_haute_ht != null && s.mois_haute.includes(mois) ? s.prix_haute_ht : s.prix_ht
+  if (s.mode === 'forfait_passage') return { quantite: 1, unite: 'passage', prixUnitaire: prix }
+  if (s.mode === 'forfait_24h') return { quantite: Math.ceil(minutes / 1440), unite: '24 h', prixUnitaire: prix }
+  const heures = Math.ceil(minutes / 60)
+  if (s.plafond_jour_ht != null && heures * prix > s.plafond_jour_ht) return { quantite: 1, unite: 'jour (plafond)', prixUnitaire: s.plafond_jour_ht }
+  return { quantite: heures, unite: 'heure', prixUnitaire: prix }
 }
