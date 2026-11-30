@@ -8,7 +8,7 @@
  * aucun réseau.
  */
 const { calculerDevis } = await import('../src/modules/autocar/devis')
-const { problemesReglages } = await import('../src/modules/autocar/reglages')
+const { problemesReglages, prixStationnement } = await import('../src/modules/autocar/reglages')
 const { FIXE } = await import('./autocar-fixe.mjs')
 type Demande = Parameters<typeof calculerDevis>[1]
 type Jour = Demande['jours'][number]
@@ -265,7 +265,11 @@ console.log('\n\x1b[1m9. Stationnement aux lieux payants (lieux d’essai, pas l
   verifier(st('cdg', 5) === 0 && st('cdg', 45) === 14 && st('cdg', 120) === 38 && st('cdg', 300) === 75, `CDG : 5 min 0 €, 45 min 14 €, 2 h 38 €, 5 h 75 € (obtenu ${st('cdg', 5)} / ${st('cdg', 45)} / ${st('cdg', 120)} / ${st('cdg', 300)})`)
   verifier(st('orly', 60) === 18 && st('orly', 61) === 28, `Orly : 1 h 18 €, 1 h 01 → 28 € (obtenu ${st('orly', 60)} / ${st('orly', 61)})`)
   const bva = reel('beauvais_aeroport', 50)
-  verifier(bva.ok && ligne(bva, 0, 'stationnement_beauvais_aeroport')?.montant === 19.9 && bva.mentions.some((m: string) => /Beauvais.*réservation obligatoire/.test(m)), 'Beauvais : 19,90 € le passage, convention à prévoir (dit au devis)')
+  verifier(bva.ok && ligne(bva, 0, 'stationnement_beauvais_aeroport')?.montant === 40, `Beauvais, parking dépose bus : 50 min → 40 € (obtenu ${bva.ok ? ligne(bva, 0, 'stationnement_beauvais_aeroport')?.montant : bva.raisons})`)
+  /* Paliers longs (car laissé sur place plusieurs jours) : lus directement, une journée de 24 h n'étant pas permise. */
+  const bvaSite = FIXE.stationnements.find((x: { code: string }) => x.code === 'beauvais_aeroport')!
+  const pbva = (min: number) => { const x = prixStationnement(bvaSite, min, 1); return x ? x.quantite * x.prixUnitaire : null }
+  verifier(pbva(240) === 40 && pbva(241) === 50 && pbva(1440) === 50 && pbva(1441) === 69 && pbva(7200) === 173 && pbva(7201) === 346, `Beauvais : 4 h 40 €, 4 h 01 → 50 €, 24 h 50 €, 24 h 01 → 69 €, 5 j 173 €, au-delà 346 € (obtenu ${[240, 241, 1440, 1441, 7200, 7201].map(pbva).join(' / ')})`)
   /* Arrivée d'un vol : la mention d'attente s'imprime ; sans arrivée, elle n'apparaît pas. */
   const vol = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [{ date: '2027-02-10', heureDebut: H(8), segments: [service(30), route('Dépôt → CDG', 100, 75), { type: 'attente', minutes: 60, stationnement: 'cdg', arrivee: true }, route('CDG → hôtel', 100, 75), service(15)] }] })
   verifier(vol.ok && vol.mentions.some((m: string) => /60 minutes d'attente sont comprises/.test(m)) && ligne(vol, 0, 'stationnement_cdg')?.montant === 18, `arrivée d’un vol à CDG : 60 min d’attente chiffrées (parking 18 €) et dites au devis (obtenu ${vol.ok ? ligne(vol, 0, 'stationnement_cdg')?.montant : vol.raisons})`)
