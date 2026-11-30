@@ -121,6 +121,11 @@ export type Stationnement = {
   prix_haute_ht: number | null
   mois_haute: number[]
   plafond_jour_ht: number | null
+  /**
+   * Montant facturé au moins à chaque passage, même pour une simple dépose (0 min) :
+   * décision de l'exploitant, pour ne jamais perdre d'argent quand le coût réel est incertain.
+   */
+  minimum_ht: number | null
   reservation_obligatoire: boolean
   source_url: string | null
   /** AAAA-MM-JJ : jour où le prix a été lu sur la source. */
@@ -218,6 +223,7 @@ export function normaliserReglages(brut: {
       prix_haute_ht: x.prix_haute_ht == null ? null : n(x.prix_haute_ht),
       mois_haute: ((x.mois_haute as unknown[] | null) ?? []).map(n),
       plafond_jour_ht: x.plafond_jour_ht == null ? null : n(x.plafond_jour_ht),
+      minimum_ht: x.minimum_ht == null ? null : n(x.minimum_ht),
       reservation_obligatoire: x.reservation_obligatoire === true,
       source_url: x.source_url == null ? null : String(x.source_url),
       verifie_le: x.verifie_le == null ? null : String(x.verifie_le).slice(0, 10),
@@ -313,11 +319,12 @@ export function problemesReglages(r: Reglages): string[] {
       if (i > 0 && p.prix_ht < s.paliers[i - 1].prix_ht) pb.push(`${q} : rester plus longtemps ne peut pas coûter moins cher (palier ${i + 1})`)
     })
     if (s.prix_haute_ht != null && s.mode === 'paliers') pb.push(`${q} : la haute saison ne s'applique pas aux paliers`)
-    for (const [k, v] of [['prix_ht', s.prix_ht], ['prix_haute_ht', s.prix_haute_ht], ['plafond_jour_ht', s.plafond_jour_ht]] as const) {
+    for (const [k, v] of [['prix_ht', s.prix_ht], ['prix_haute_ht', s.prix_haute_ht], ['plafond_jour_ht', s.plafond_jour_ht], ['minimum_ht', s.minimum_ht]] as const) {
       if (v != null && (!Number.isFinite(v) || v < 0)) pb.push(`${q} : ${k} invalide`)
     }
     if ((s.prix_haute_ht != null) !== (s.mois_haute.length > 0)) pb.push(`${q} : un prix de haute saison va avec ses mois, et inversement`)
     if (s.mois_haute.some(m => !(m >= 1 && m <= 12))) pb.push(`${q} : mois hors 1-12`)
+    if (s.minimum_ht != null && s.mode === 'au_reel') pb.push(`${q} : un minimum ne s'applique pas à un prix refacturé au réel`)
     if (s.plafond_jour_ht != null && s.mode !== 'par_heure') pb.push(`${q} : un plafond journalier ne s'applique qu'à un tarif horaire`)
     /* Un prix sans source n'est pas un prix vérifié : il aurait été recopié de mémoire. */
     if (!sansPrix && (!s.source_url || !s.verifie_le)) pb.push(`${q} : prix sans source ni date de vérification`)
@@ -443,6 +450,14 @@ export function prixDepassementHeures(r: Reglages, minutes: number, debutMinutes
  * ou une reprise ne stationne pas).
  */
 export function prixStationnement(s: Stationnement, minutes: number, mois: number): { quantite: number; unite: string; prixUnitaire: number } | null {
+  const p = prixSelonGrille(s, minutes, mois)
+  /* Le minimum de l'exploitant : facturé dès qu'on passe, même pour une dépose sans attente. */
+  if (s.minimum_ht == null || s.mode === 'au_reel') return p
+  if (p && p.quantite * p.prixUnitaire >= s.minimum_ht) return p
+  return { quantite: 1, unite: 'passage (minimum)', prixUnitaire: s.minimum_ht }
+}
+
+function prixSelonGrille(s: Stationnement, minutes: number, mois: number): { quantite: number; unite: string; prixUnitaire: number } | null {
   if (s.mode === 'gratuit' || s.mode === 'au_reel' || !(minutes > 0)) return null
   if (s.mode === 'paliers') {
     /* Le premier palier qui couvre la durée ; au-delà du dernier, on en reprend autant que nécessaire. */

@@ -261,9 +261,16 @@ console.log('\n\x1b[1m9. Stationnement aux lieux payants (lieux d’essai, pas l
   verifier(tous.ok && !tous.mentions.some((m: string) => /Paris.*au réel/.test(m)), 'Paris : plus de mention « au réel »')
   const ver = reel('versailles_place_armes')
   verifier(ver.ok && ligne(ver, 0, 'stationnement_versailles_place_armes')?.montant === 60, 'Versailles, place d’Armes : 60 € par car')
-  /* Aéroports (grille ADP au ticket) : dépose de 5 min gratuite ; 45 min → 14 € ; 2 h → 38 € ; 5 h → 75 €. */
-  verifier(st('cdg', 5) === 0 && st('cdg', 45) === 14 && st('cdg', 120) === 38 && st('cdg', 300) === 75, `CDG : 5 min 0 €, 45 min 14 €, 2 h 38 €, 5 h 75 € (obtenu ${st('cdg', 5)} / ${st('cdg', 45)} / ${st('cdg', 120)} / ${st('cdg', 300)})`)
-  verifier(st('orly', 60) === 18 && st('orly', 61) === 28, `Orly : 1 h 18 €, 1 h 01 → 28 € (obtenu ${st('orly', 60)} / ${st('orly', 61)})`)
+  /* Aéroports : minimum de l'exploitant (60 € à CDG et Orly), même pour une dépose de 0 min ; la grille ADP
+     reprend la main quand elle est plus chère (5 h → 75 €). Sans le minimum : 0 / 14 / 38 / 58 €. */
+  verifier(st('cdg', 0) === 60 && st('cdg', 5) === 60 && st('cdg', 45) === 60 && st('cdg', 120) === 60 && st('cdg', 180) === 60 && st('cdg', 300) === 75, `CDG : dépose 60 €, 45 min 60 €, 3 h 60 €, 5 h 75 € (obtenu ${[0, 5, 45, 120, 180, 300].map(m => st('cdg', m)).join(' / ')})`)
+  verifier(st('orly', 0) === 60 && st('orly', 181) === 75, `Orly : dépose 60 €, 3 h 01 → 75 € (obtenu ${st('orly', 0)} / ${st('orly', 181)})`)
+  verifier(st('beauvais_aeroport', 0) === 40 && st('lyon_saint_exupery', 0) === 60 && st('bruxelles_zaventem', 60) === 60 && st('schiphol', 0) === 60, `Beauvais 40 €, Lyon, Bruxelles et Schiphol 60 € au minimum (obtenu ${st('beauvais_aeroport', 0)} / ${st('lyon_saint_exupery', 0)} / ${st('bruxelles_zaventem', 60)} / ${st('schiphol', 0)})`)
+  verifier(st('etretat', 0) === 0 && st('paris_centre', 0) === 0, 'sans minimum, un arrêt de 0 min ne coûte rien (Étretat, Paris)')
+  {
+    const r = copie(); r.stationnements.find((x: { code: string }) => x.code === 'cdg')!.mode = 'au_reel'
+    verifier(problemesReglages(r).some((m: string) => /minimum ne s'applique pas/.test(m)), 'un minimum sur un prix « au réel » est signalé')
+  }
   const bva = reel('beauvais_aeroport', 50)
   verifier(bva.ok && ligne(bva, 0, 'stationnement_beauvais_aeroport')?.montant === 40, `Beauvais, parking dépose bus : 50 min → 40 € (obtenu ${bva.ok ? ligne(bva, 0, 'stationnement_beauvais_aeroport')?.montant : bva.raisons})`)
   /* Paliers longs (car laissé sur place plusieurs jours) : lus directement, une journée de 24 h n'étant pas permise. */
@@ -272,7 +279,7 @@ console.log('\n\x1b[1m9. Stationnement aux lieux payants (lieux d’essai, pas l
   verifier(pbva(240) === 40 && pbva(241) === 50 && pbva(1440) === 50 && pbva(1441) === 69 && pbva(7200) === 173 && pbva(7201) === 346, `Beauvais : 4 h 40 €, 4 h 01 → 50 €, 24 h 50 €, 24 h 01 → 69 €, 5 j 173 €, au-delà 346 € (obtenu ${[240, 241, 1440, 1441, 7200, 7201].map(pbva).join(' / ')})`)
   /* Arrivée d'un vol : la mention d'attente s'imprime ; sans arrivée, elle n'apparaît pas. */
   const vol = devis({ passagers: 50, jourDevis: '2026-12-01', jours: [{ date: '2027-02-10', heureDebut: H(8), segments: [service(30), route('Dépôt → CDG', 100, 75), { type: 'attente', minutes: 60, stationnement: 'cdg', arrivee: true }, route('CDG → hôtel', 100, 75), service(15)] }] })
-  verifier(vol.ok && vol.mentions.some((m: string) => /60 minutes d'attente sont comprises/.test(m)) && ligne(vol, 0, 'stationnement_cdg')?.montant === 18, `arrivée d’un vol à CDG : 60 min d’attente chiffrées (parking 18 €) et dites au devis (obtenu ${vol.ok ? ligne(vol, 0, 'stationnement_cdg')?.montant : vol.raisons})`)
+  verifier(vol.ok && vol.mentions.some((m: string) => /60 minutes d'attente sont comprises/.test(m)) && ligne(vol, 0, 'stationnement_cdg')?.montant === 60, `arrivée d’un vol à CDG : 60 min d’attente chiffrées (parking 60 € au minimum) et dites au devis (obtenu ${vol.ok ? ligne(vol, 0, 'stationnement_cdg')?.montant : vol.raisons})`)
   verifier(!reel('cdg', 60).mentions?.some((m: string) => /minutes d'attente sont comprises/.test(m)), 'sans arrivée de vol, pas de mention d’attente')
   /* Refus : lieu inconnu, lieu désactivé. */
   const inc = dv('essai_inconnu')
