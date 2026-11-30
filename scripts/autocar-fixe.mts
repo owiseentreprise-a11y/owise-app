@@ -76,8 +76,10 @@ export const FIXE = normaliserReglages({
     { code: 'retard_paiement', texte: 'Tout retard de paiement entraîne de plein droit des pénalités égales à trois fois le taux d\'intérêt légal et, pour un client professionnel, une indemnité forfaitaire de 40 € pour frais de recouvrement (Code de commerce, art. L441-10 et D441-5).', ordre: 3, actif: true },
   ],
   joursInterditsEnfants: [{ jour: '2026-08-01', source_url: 'https://www.bison-fute.gouv.fr/' }],
-  /* Recopiés de la migration 20261201050000. */
+  /* Recopiés des migrations 20261201050000 et 20261201060000. */
   liaisonsPeage: [
+    { code: 'paris_lyon', nom: 'Paris ↔ Lyon (A6, partie APRR : Fleury-en-Bière → Villefranche-Limas)', passages: [{"entree": "aprr-fleury-en-biere", "sortie": "aprr-villefranche-limas"}], actif: true, note: null },
+    { code: 'paris_dijon', nom: 'Paris ↔ Dijon (A6, Fleury-en-Bière → Dijon Sud)', passages: [{"entree": "aprr-fleury-en-biere", "sortie": "aprr-dijon-sud"}], actif: true, note: null },
     { code: 'senlis_paris', nom: 'Senlis ↔ Paris (A1)', passages: [{"entree": "sanef-senlis-n8", "sortie": "sanef-paris-roissy-peage-de-chamant"}], actif: true, note: null },
     { code: 'senlis_lille', nom: 'Senlis ↔ Lille (A1)', passages: [{"entree": "sanef-senlis-n8", "sortie": "sanef-lille-dourges-peage-de-fresnes"}], actif: true, note: null },
     { code: 'paris_lille', nom: 'Paris ↔ Lille (A1)', passages: [{"entree": "sanef-paris-roissy-peage-de-chamant", "sortie": "sanef-lille-dourges-peage-de-fresnes"}], actif: true, note: null },
