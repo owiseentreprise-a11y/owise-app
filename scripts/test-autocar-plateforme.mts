@@ -22,7 +22,7 @@ const BRUT = {
     documents_obligatoires: ['registre', 'licence', 'assurance_rc', 'urssaf', 'kbis'],
     estimation_ecart_bas_pourcent: 20, anti_contournement_mois: 12,
     mode: 'lancement', delai_reponse_circuit_heures: 48, carte_obligatoire: false,
-    pieces_avant_signature: ['assurance_rc'], commission_delai_paiement_jours: 30,
+    pieces_avant_signature: ['assurance_rc'], commission_delai_paiement_jours: 30, peage_voiture_km: 0.11,
   },
   taux: [] as Record<string, unknown>[],
 }

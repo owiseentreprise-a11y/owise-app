@@ -61,6 +61,13 @@ export type ReglagesPlateforme = {
   pieces_avant_signature: TypeDocument[]
   /** Délai de paiement d'une commission facturée, en jours. */
   commission_delai_paiement_jours: number
+  /**
+   * Estimation : péage d'une VOITURE par km de route à péage (€). Le moteur le convertit en
+   * tarif autocar (coefficients classes 3 et 4 du pays). 0,11 €/km × 2,5 ≈ 0,27 €/km en classe 3,
+   * × 3,4 ≈ 0,37 €/km en classe 4 : ce que donnent les grilles officielles 2026 (Chamant → Lille,
+   * Fleury → Villefranche), arrondi au-dessus.
+   */
+  peage_voiture_km: number
 }
 
 export type TypePrestation = 'aller_simple' | 'aller_retour' | 'circuit' | 'transfert' | 'mise_a_disposition'
@@ -102,6 +109,7 @@ export function problemesPlateforme(r: ReglagesPlateforme): string[] {
   if (r.delai_reponse_circuit_heures < r.delai_reponse_heures) p.push("le délai annoncé pour un circuit ne peut pas être plus court que celui d'un trajet simple")
   entier(r.commission_delai_paiement_jours, 1, 'délai de paiement des commissions')
   if (r.commission_delai_paiement_jours > 60) p.push('délai de paiement des commissions : 60 jours au plus (art. L.441-10 du Code de commerce)')
+  if (!(r.peage_voiture_km > 0 && r.peage_voiture_km < 1)) p.push(`péage voiture au km : ${r.peage_voiture_km} € — attendu entre 0 et 1 €`)
   if (!r.pieces_avant_signature.includes('assurance_rc')) p.push("l'assurance doit être exigée avant la signature du client")
   for (const d of r.pieces_avant_signature) if (!TYPES_DOCUMENT.includes(d)) p.push(`pièce avant signature inconnue « ${d} »`)
   for (const d of r.documents_obligatoires) if (!TYPES_DOCUMENT.includes(d)) p.push(`document obligatoire inconnu « ${d} »`)
@@ -135,6 +143,7 @@ export function normaliserPlateforme(brut: { parametres: Record<string, unknown>
     carte_obligatoire: p.carte_obligatoire === true,
     pieces_avant_signature: (p.pieces_avant_signature as TypeDocument[]) ?? [],
     commission_delai_paiement_jours: n('commission_delai_paiement_jours'),
+    peage_voiture_km: n('peage_voiture_km'),
   }
 }
 
