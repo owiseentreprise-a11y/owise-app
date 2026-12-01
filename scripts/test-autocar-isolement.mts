@@ -53,7 +53,11 @@ for (const m of migrations) {
      (commentaires « comment on table … is '…' », valeurs insérées) est retiré. */
   const sansTextes = sql.replace(/'(?:[^']|'')*'/g, "''")
   const tables = [...sansTextes.matchAll(/\b(?:create\s+table|alter\s+table|insert\s+into|update|references|comment\s+on\s+table|drop\s+table)\s+(?:if\s+(?:not\s+)?exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)/gi)].map(x => x[1].toLowerCase())
-  const etrangeres = [...new Set(tables.filter(t => !t.startsWith('autocar_')))]
+  /* Seule exception : créer le bucket de fichiers du module, qui doit s'appeler « autocar-… »
+     (storage.buckets est la table de Supabase où l'on déclare un bucket). */
+  const bucketsAutocar = [...sql.matchAll(/insert\s+into\s+storage\.buckets[^;]*?values\s*\(\s*'([^']*)'/gi)].map(x => x[1])
+  const bucketsOk = bucketsAutocar.length > 0 && bucketsAutocar.every(b => b.startsWith('autocar-'))
+  const etrangeres = [...new Set(tables.filter(t => !t.startsWith('autocar_') && !(t === 'storage' && bucketsOk)))]
   verifier(etrangeres.length === 0, `${m} : ${etrangeres.length ? 'touche des tables hors module → ' + etrangeres.join(', ') : 'tables autocar_ seulement'}`)
 }
 
