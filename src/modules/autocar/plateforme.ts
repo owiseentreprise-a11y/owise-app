@@ -145,9 +145,11 @@ export type Transporteur = {
   cgu_version: string | null
   /** Départements desservis au départ. */
   departements: string[]
-  /** Places du plus grand véhicule et nombre de véhicules. */
+  /** Places du plus grand véhicule et nombre de véhicules déclarés. */
   places_max: number
   nb_vehicules: number
+  /** Copies conformes valides de la licence communautaire (registre) : le nombre de cars qu'il peut faire rouler en même temps. */
+  copies_lc: number
   documents: { type: TypeDocument; expire_le: string | null; valide: boolean }[]
   /** Carte enregistrée pour le prélèvement des commissions. */
   moyen_paiement_ok: boolean
@@ -183,7 +185,9 @@ export function raisonsInadmissible(r: ReglagesPlateforme, t: Transporteur, d: D
     else if (doc.expire_le && doc.expire_le < d.jour_retour) p.push(`pièce expirée avant la fin du voyage : ${type} (${doc.expire_le})`)
   }
   if (!t.departements.includes(d.departement_depart)) p.push(`ne dessert pas le département ${d.departement_depart}`)
-  if (t.places_max * t.nb_vehicules < d.passagers) p.push(`capacité ${t.places_max * t.nb_vehicules} places < ${d.passagers} passagers`)
+  /* Il ne peut pas aligner plus de cars qu'il n'a de copies de licence, quoi qu'il déclare. */
+  const cars = Math.min(t.nb_vehicules, t.copies_lc)
+  if (t.places_max * cars < d.passagers) p.push(`capacité ${t.places_max * cars} places (${cars} car(s) autorisé(s)) < ${d.passagers} passagers`)
   if (d.jour_depart < aujourdhui) p.push('voyage déjà commencé')
   return p
 }

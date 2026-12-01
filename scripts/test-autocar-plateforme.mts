@@ -56,7 +56,7 @@ const AUJ = '2026-12-01'
 const docs = (expire: string | null = '2027-12-31') => (['registre', 'licence', 'assurance_rc', 'urssaf', 'kbis'] as const).map(type => ({ type, expire_le: expire, valide: true }))
 const bon: T = {
   id: 't1', raison_sociale: 'Cars Test', statut: 'verifie', au_registre: true, registre_lu_le: '2026-11-30',
-  cgu_version: '2026-12-01', departements: ['60', '95'], places_max: 57, nb_vehicules: 2, documents: docs(), moyen_paiement_ok: true,
+  cgu_version: '2026-12-01', departements: ['60', '95'], places_max: 57, nb_vehicules: 2, copies_lc: 5, documents: docs(), moyen_paiement_ok: true,
 }
 const dem = { id: 'd1', type_prestation: 'aller_retour' as const, departement_depart: '60', passagers: 50, jour_depart: '2027-03-10', jour_retour: '2027-03-12' }
 verifier(P.raisonsInadmissible(R, bon, dem, AUJ).length === 0, `autocariste en règle de l'Oise : reçoit la demande (${P.raisonsInadmissible(R, bon, dem, AUJ).join(' ; ') || 'rien à redire'})`)
@@ -75,6 +75,7 @@ verifier(raison({ documents: docs().map(x => x.type === 'assurance_rc' ? { ...x,
 verifier(raison({ departements: ['80'] }).includes('département 60'), 'ne dessert pas l\'Oise : écarté')
 verifier(raison({ places_max: 57, nb_vehicules: 1 }, { ...dem, passagers: 90 }).includes('capacité'), '90 passagers, un seul car de 57 places : écarté')
 verifier(raison({}, { ...dem, passagers: 114 }) === '', '114 passagers, 2 cars de 57 places : accepté')
+verifier(raison({ nb_vehicules: 3, copies_lc: 1 }, { ...dem, passagers: 100 }).includes('capacité'), '3 cars déclarés mais 1 seule copie de licence : il ne peut en aligner qu\'un, 100 passagers refusés')
 verifier(raison({}, { ...dem, jour_depart: '2026-11-30' }).includes('commencé'), 'voyage déjà parti : personne ne le reçoit')
 verifier(P.destinataires(R, [bon, { ...bon, id: 't2', statut: 'exclu' }, { ...bon, id: 't3', departements: ['75'] }], dem, AUJ).map(t => t.id).join() === 't1', 'sur 3 autocaristes, seul celui en règle et de la bonne zone reçoit')
 
