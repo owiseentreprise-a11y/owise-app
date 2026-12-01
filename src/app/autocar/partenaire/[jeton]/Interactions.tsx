@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import ChampsOffre, { lireConditionsOffre } from '../../ChampsOffre'
 import {
   accepterConditionsAction, lancerEnregistrementCarteAction, deposerDocumentAction, deposerOffreAction,
   retirerOffreAction, declarerVoyageAction,
@@ -48,20 +49,19 @@ export function FormulaireDocument({ jeton, types }: { jeton: string; types: { c
   )
 }
 
-export function FormulaireOffre({ jeton, demandeId, jourDepart, demain }: { jeton: string; demandeId: string; jourDepart: string; demain: string }) {
+export function FormulaireOffre({ jeton, demandeId, jourDepart, demain, horsFrance }: { jeton: string; demandeId: string; jourDepart: string; demain: string; horsFrance: boolean }) {
   const [e, setE] = useState<string[]>([]); const [en, setEn] = useState(false); const router = useRouter()
   return (
     <form className="ac-champs" style={{ marginTop: 12 }} onSubmit={async ev => {
       ev.preventDefault(); const fd = new FormData(ev.currentTarget); setEn(true); setE([])
-      const r = await deposerOffreAction(jeton, demandeId, { prix_ttc_euros: String(fd.get('prix')), valable_jusqu_au: String(fd.get('validite')), message: String(fd.get('message') ?? '') })
+      const r = await deposerOffreAction(jeton, demandeId, { prix_ttc_euros: String(fd.get('prix')), valable_jusqu_au: String(fd.get('validite')), ...lireConditionsOffre(fd) })
       setEn(false); if (r.ok) router.refresh(); else setE(r.erreurs)
     }}>
       <div className="ac-champs ac-champs-2">
         <label>Votre prix TTC (€), tout compris<input name="prix" inputMode="decimal" placeholder="1 850" required /></label>
         <label>Offre valable jusqu&apos;au<input name="validite" type="date" min={demain} max={jourDepart} required /></label>
       </div>
-      <label>Ce que comprend votre prix (car, conducteurs, péages, parkings, frais du conducteur…)<textarea name="message" maxLength={2000} placeholder="Car de 2024, 2 conducteurs, péages et parkings compris, hôtel du conducteur à notre charge." /></label>
-      <p className="ac-petit" style={{ margin: 0 }}>Pas de coordonnées ici : elles sont échangées quand le client vous choisit.</p>
+      <ChampsOffre horsFrance={horsFrance} />
       <div><button type="submit" className="ac-btn ac-btn-or" disabled={en}>{en ? "Envoi…" : "Envoyer mon offre"}</button></div>
       <Erreurs e={e} />
     </form>

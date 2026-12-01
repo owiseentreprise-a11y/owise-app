@@ -164,7 +164,7 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
                           <summary className="ac-note" style={{ cursor: 'pointer' }}>Solliciter ou saisir un prix reçu</summary>
                           <div className="ac-grille ac-grille-2" style={{ marginTop: 10 }}>
                             <Solliciter demandeId={demande.id} siren={c.siren} />
-                            <SaisirPrix demandeId={demande.id} siren={c.siren} jourDepart={demande.jour_depart} />
+                            <SaisirPrix demandeId={demande.id} siren={c.siren} jourDepart={demande.jour_depart} horsFrance={versDemande(demande).hors_france === true} />
                           </div>
                         </details>
                       )}
@@ -218,7 +218,7 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
               {(partenaires ?? []).map(t => (
                 <li key={t.id} className="ac-ligne" style={{ display: 'block' }}>
                   <span><b>{t.raison_sociale}</b> <span className="ac-petit">· SIREN {t.siren} · {t.origine === 'invitation' ? 'sollicité' : 'inscrit'}</span></span>{' '}
-                  <span className={`ac-pastille ${t.statut === 'verifie' ? 'ac-p-vert' : t.statut === 'en_attente' ? 'ac-p-ambre' : 'ac-p-rouge'}`}>{String(t.statut).replace('_', ' ')}</span>
+                  <span className={`ac-pastille ${t.statut === 'verifie' ? 'ac-p-vert' : t.statut === 'en_attente' ? 'ac-p-ambre' : 'ac-p-rouge'}`}>{({ en_attente: 'en attente', verifie: 'vérifié', suspendu: 'suspendu', exclu: 'exclu' } as Record<string, string>)[t.statut] ?? t.statut}</span>
                   {t.fin_participation_le && <span className="ac-pastille ac-p-rouge" style={{ marginLeft: 6 }}>fin le {String(t.fin_participation_le).split('-').reverse().join('/')}</span>}
                   {t.motif_statut && <p className="ac-petit" style={{ margin: '6px 0 0' }}>Motif : {t.motif_statut}</p>}
                   <Decision transporteurId={t.id} statut={t.statut} />

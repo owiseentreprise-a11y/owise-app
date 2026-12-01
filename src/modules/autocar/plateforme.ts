@@ -197,6 +197,8 @@ export type DemandePlateforme = {
   /** Premier et dernier jour du voyage (AAAA-MM-JJ). */
   jour_depart: string
   jour_retour: string
+  /** Le trajet sort de France : le contrat type ne s'applique pas, l'autocariste doit écrire ses conditions d'annulation. */
+  hors_france?: boolean
 }
 
 const jours = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86_400_000)
@@ -400,7 +402,22 @@ export function erreursInscription(f: Inscription): string[] {
   return e
 }
 
-export type SaisieOffre = { prix_ttc_centimes: number; valable_jusqu_au: string; message: string }
+/**
+ * Ce que l'autocariste écrit dans son offre. `inclus`, `paiement` et `annulation`
+ * sont montrés au client AVANT le bouton « commande avec obligation de paiement »
+ * (L.221-14 C. conso ; conditions clients art. 5 et 7, autocaristes art. 5).
+ * `annulation` vide = conditions du contrat type, pour un voyage en France seulement.
+ */
+export type SaisieOffre = { prix_ttc_centimes: number; valable_jusqu_au: string; message: string; inclus: string; paiement: string; annulation: string }
+
+/**
+ * Conditions d'annulation du contrat type des services occasionnels (annexe I à
+ * l'article D.3112-3 du Code des transports, art. 11), montrées quand l'autocariste
+ * n'écrit pas les siennes.
+ */
+export const ANNULATION_CONTRAT_TYPE = 'Conditions du contrat type des services occasionnels (Code des transports, annexe I à l’article D.3112-3, art. 11). Annulation de votre fait, par lettre recommandée avec avis de réception : 30 % du prix dus entre 30 et 21 jours avant le départ, 50 % entre 20 et 8 jours, 75 % entre 7 et 3 jours, 90 % de 2 jours à la veille, 100 % le jour du départ.'
+
+const COORDONNEES = /@|https?:\/\/|www\.|(?:\d[\s.-]?){9,}/i
 
 /** Les erreurs d'une offre — vide si elle est correcte. Une offre doit rester valable au moins jusqu'à demain, et jamais après le départ. */
 export function erreursOffre(o: SaisieOffre, d: DemandePlateforme, aujourdhui: string): string[] {
@@ -413,8 +430,16 @@ export function erreursOffre(o: SaisieOffre, d: DemandePlateforme, aujourdhui: s
     if (o.valable_jusqu_au > d.jour_depart) e.push('L\'offre ne peut pas rester valable après le départ.')
   }
   if (o.message.length > 2000) e.push('Message trop long (2 000 caractères au plus).')
-  /* Anti-contournement : pas de coordonnées dans le message avant l'acceptation. */
-  if (/@|https?:\/\/|www\.|(?:\d[\s.-]?){9,}/i.test(o.message)) e.push('Pas d\'adresse e-mail, de site ni de téléphone dans le message : les coordonnées sont échangées après l\'acceptation.')
+  const inclus = o.inclus.trim(), paiement = o.paiement.trim(), annulation = o.annulation.trim()
+  if (inclus.length < 10) e.push('Indiquez ce que le prix comprend et ne comprend pas (10 caractères au moins).')
+  if (inclus.length > 1500) e.push('« Ce que comprend le prix » : 1 500 caractères au plus.')
+  if (paiement.length < 10) e.push('Indiquez les modalités de paiement : acompte, solde, moyens acceptés (10 caractères au moins).')
+  if (paiement.length > 1000) e.push('Modalités de paiement : 1 000 caractères au plus.')
+  if (annulation.length > 1500) e.push('Conditions d\'annulation : 1 500 caractères au plus.')
+  if (annulation.length > 0 && annulation.length < 10) e.push('Conditions d\'annulation trop courtes : écrivez-les, ou laissez vide pour appliquer le contrat type.')
+  if (!annulation && d.hors_france) e.push('Voyage hors de France : le contrat type ne s\'applique pas, indiquez vos conditions d\'annulation.')
+  /* Anti-contournement : pas de coordonnées avant l'acceptation, dans AUCUN texte de l'offre. */
+  if ([o.message, inclus, paiement, annulation].some(t => COORDONNEES.test(t))) e.push('Pas d\'adresse e-mail, de site ni de téléphone dans l\'offre : les coordonnées sont échangées après l\'acceptation.')
   return e
 }
 

@@ -146,7 +146,7 @@ verifier(P.erreursInscription({ ...insc, departements: ['60', '99'] }).some(x =>
 verifier(P.erreursInscription({ ...insc, email: 'contact@' }).length === 1, 'e-mail incomplet : refusé')
 
 console.log('\n— Offre d\'un autocariste')
-const so = { prix_ttc_centimes: 185000, valable_jusqu_au: '2026-12-15', message: 'Car de 2024, Wi-Fi, prises USB.' }
+const so = { prix_ttc_centimes: 185000, valable_jusqu_au: '2026-12-15', message: 'Car de 2024, Wi-Fi, prises USB.', inclus: 'Conducteurs, carburant, péages ; hors heures en plus (90 €/h)', paiement: '30 % à la commande, solde 8 jours avant, par virement', annulation: '' }
 verifier(P.erreursOffre(so, dem, AUJ).length === 0, `offre correcte acceptée (${P.erreursOffre(so, dem, AUJ).join(' ') || 'rien'})`)
 verifier(P.erreursOffre({ ...so, valable_jusqu_au: AUJ }, dem, AUJ).length === 1, 'offre valable seulement aujourd\'hui : refusée')
 verifier(P.erreursOffre({ ...so, valable_jusqu_au: '2027-03-11' }, dem, AUJ).length === 1, 'offre valable après le départ (10 mars) : refusée')
@@ -155,6 +155,13 @@ verifier(P.erreursOffre({ ...so, message: 'Appelez-moi au 06 12 34 56 78' }, dem
 verifier(P.erreursOffre({ ...so, message: 'Écrivez à resa@cars.fr' }, dem, AUJ).some(x => x.includes('coordonnées')), 'e-mail dans le message : refusé')
 verifier(P.erreursOffre({ ...so, message: 'Voir www.cars-test.fr' }, dem, AUJ).some(x => x.includes('coordonnées')), 'site internet dans le message : refusé')
 verifier(P.erreursOffre({ ...so, message: 'Car de 57 places, 2 conducteurs, départ 7 h 30' }, dem, AUJ).length === 0, 'chiffres ordinaires (places, heures) : acceptés')
+verifier(P.erreursOffre({ ...so, inclus: '' }, dem, AUJ).some(x => x.includes('comprend')), 'sans « ce que comprend le prix » : refusée')
+verifier(P.erreursOffre({ ...so, paiement: 'virement' }, dem, AUJ).some(x => x.includes('paiement')), 'modalités de paiement trop vagues : refusée')
+verifier(P.erreursOffre({ ...so, annulation: '' }, { ...dem, hors_france: true }, AUJ).some(x => x.includes('hors de France')), 'voyage hors de France sans conditions d’annulation : refusée (le contrat type ne s’applique pas)')
+verifier(P.erreursOffre({ ...so, annulation: 'Gratuite jusqu’à 15 jours, puis 50 %' }, { ...dem, hors_france: true }, AUJ).length === 0, 'hors de France avec ses conditions : acceptée')
+verifier(P.erreursOffre({ ...so, annulation: '' }, dem, AUJ).length === 0, 'en France sans conditions : acceptée (contrat type)')
+verifier(P.erreursOffre({ ...so, paiement: 'Acompte par virement, IBAN sur demande à resa@cars.fr' }, dem, AUJ).some(x => x.includes('coordonnées')), 'coordonnées cachées dans les modalités de paiement : refusée')
+verifier(P.ANNULATION_CONTRAT_TYPE.includes('30 %') && P.ANNULATION_CONTRAT_TYPE.includes('100 % le jour du départ') && P.ANNULATION_CONTRAT_TYPE.includes('recommandée'), 'barème du contrat type cité complet (art. 11)')
 
 console.log('\n— Phase de lancement')
 verifier(P.delaiAnnonceHeures(R, dem) === 48, 'voyage de 3 jours : offres annoncées sous 48 h')

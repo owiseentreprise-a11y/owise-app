@@ -157,7 +157,7 @@ export async function confirmerCarte(jeton: string, sessionId: string): Promise<
 
 /* ───── Offres ───── */
 
-export async function deposerOffreAction(jeton: string, demandeId: string, saisie: { prix_ttc_euros: string; valable_jusqu_au: string; message: string }): Promise<Resultat> {
+export async function deposerOffreAction(jeton: string, demandeId: string, saisie: { prix_ttc_euros: string; valable_jusqu_au: string; message: string; inclus: string; paiement: string; annulation: string }): Promise<Resultat> {
   const t = await transporteurParJeton(jeton)
   if (!t) return { ok: false, erreurs: ['Lien invalide.'] }
   const db = admin()
@@ -172,7 +172,7 @@ export async function deposerOffreAction(jeton: string, demandeId: string, saisi
   if (inadmissible.length) return { ok: false, erreurs: ['Vous ne pouvez pas répondre à cette demande : ' + inadmissible.join(', ') + '.'] }
 
   const prix = Math.round(Number(saisie.prix_ttc_euros.replace(/\s/g, '').replace(',', '.')) * 100)
-  const offre = { prix_ttc_centimes: prix, valable_jusqu_au: saisie.valable_jusqu_au, message: saisie.message.trim() }
+  const offre = { prix_ttc_centimes: prix, valable_jusqu_au: saisie.valable_jusqu_au, message: saisie.message.trim(), inclus: saisie.inclus.trim(), paiement: saisie.paiement.trim(), annulation: saisie.annulation.trim() }
   const erreurs = erreursOffre(offre, versDemande(demande), jour)
   if (erreurs.length) return { ok: false, erreurs }
 
@@ -180,7 +180,7 @@ export async function deposerOffreAction(jeton: string, demandeId: string, saisi
   const possible = peutDeposerOffre(r, ((existantes ?? []) as Offre[]).map(o => ({ ...o, note: null, nb_avis: 0 })), t.id)
   if (!possible.ok) return { ok: false, erreurs: [possible.raison] }
 
-  const { error } = await db.from('autocar_offres').insert({ demande_id: demandeId, transporteur_id: t.id, ...offre, message: offre.message || null })
+  const { error } = await db.from('autocar_offres').insert({ demande_id: demandeId, transporteur_id: t.id, ...offre, message: offre.message || null, annulation: offre.annulation || null })
   if (error) return { ok: false, erreurs: ['Offre impossible à enregistrer. Réessayez.'] }
   await envoyerOffreRecueClient({
     email: demande.client_email, reference: demande.reference,

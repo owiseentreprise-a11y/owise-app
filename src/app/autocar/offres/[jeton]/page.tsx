@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { aujourdhuiParis } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
-import { classerOffres, offreVisibleClient, CRITERES_CLASSEMENT, delaiAnnonceHeures, type Offre, type OrigineOffre } from '@/modules/autocar/plateforme'
+import { classerOffres, offreVisibleClient, CRITERES_CLASSEMENT, delaiAnnonceHeures, type Offre, type OrigineOffre, ANNULATION_CONTRAT_TYPE } from '@/modules/autocar/plateforme'
 import { admin, reglagesPlateforme, versDemande, LIBELLE_PRESTATION, type LigneDemande } from '../../serveur'
 import AccepterOffre from './AccepterOffre'
 
@@ -21,7 +21,7 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
   const rp = await reglagesPlateforme()
 
   const { data: brutes } = await db.from('autocar_offres').select('*, transporteur:autocar_transporteurs(raison_sociale, siren, copies_lc, numero_registre)').eq('demande_id', demande.id)
-  type O = Offre & { origine: OrigineOffre; confirmee_le: string | null; message: string | null; transporteur: { raison_sociale: string; siren: string; copies_lc: number; numero_registre: string | null } }
+  type O = Offre & { origine: OrigineOffre; confirmee_le: string | null; message: string | null; inclus: string | null; paiement: string | null; annulation: string | null; transporteur: { raison_sociale: string; siren: string; copies_lc: number; numero_registre: string | null } }
   const toutes = ((brutes ?? []) as O[]).map(o => ({ ...o, note: null, nb_avis: 0 }))
   const visibles = toutes.filter(o => offreVisibleClient(o, jour))
   const classees = classerOffres(visibles, jour) as O[]
@@ -48,7 +48,7 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
             </div>
           )}
           {!acceptee && classees.length === 0 && (
-            <p className="ac-note">Nous sollicitons les autocaristes. Leurs offres arrivent ici et par e-mail, sous {delaiAnnonceHeures(rp, versDemande(demande))} h ouvrées.</p>
+            <p className="ac-note">Nous sollicitons les autocaristes. Ils sont invités à répondre sous {delaiAnnonceHeures(rp, versDemande(demande))} h ; leurs offres arrivent ici et par e-mail.</p>
           )}
           {!acceptee && classees.length > 0 && (
             <>
@@ -61,7 +61,13 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
                       <span className="ac-chiffre" style={{ fontSize: 24, color: i === 0 ? 'var(--gold, #C9A84C)' : 'var(--text, #EDE8DF)' }}>{formaterMontant(o.prix_ttc_centimes / 100)} <span className="ac-note">TTC</span></span>
                     </div>
                     <p className="ac-petit" style={{ margin: '2px 0 8px' }}>SIREN {o.transporteur.siren} · licence communautaire {o.transporteur.numero_registre ?? 'vérifiée'} · offre valable jusqu&apos;au {o.valable_jusqu_au.split('-').reverse().join('/')}</p>
-                    {o.message && <p className="ac-note" style={{ margin: '0 0 10px' }}>{o.message}</p>}
+                    {/* Ses conditions, AVANT le bouton : elles font partie du contrat (L.221-14 ; conditions clients art. 5 et 7). */}
+                    <dl className="ac-kv" style={{ margin: '0 0 10px' }}>
+                      <dt>Ce que comprend le prix</dt><dd>{o.inclus ?? '—'}</dd>
+                      <dt>Paiement</dt><dd>{o.paiement ?? '—'}</dd>
+                      <dt>Annulation</dt><dd>{o.annulation || ANNULATION_CONTRAT_TYPE}</dd>
+                      {o.message && <><dt>À savoir</dt><dd>{o.message}</dd></>}
+                    </dl>
                     <AccepterOffre jeton={jeton} offreId={o.id} autocariste={o.transporteur.raison_sociale} />
                   </li>
                 ))}

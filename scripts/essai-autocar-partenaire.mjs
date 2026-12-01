@@ -126,6 +126,8 @@ try {
   await page.type('input[name=prix]', '1 850')
   await page.evaluate(() => { const d = document.querySelector('input[name=validite]'); const s = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; s.call(d, '2026-12-20'); d.dispatchEvent(new Event('input', { bubbles: true })) })
   await page.type('textarea[name=message]', 'Appelez au 06 12 34 56 78')
+  await page.type('textarea[name=inclus]', 'Deux conducteurs, péages, parkings et hôtel des conducteurs compris.')
+  await page.type('textarea[name=paiement]', '30 % à la commande, solde 8 jours avant le départ, par virement.')
   await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Envoyer mon offre')).click())
   await page.waitForFunction(() => document.body.innerText.includes('Pas d\'adresse e-mail, de site ni de téléphone'), { timeout: 30000 })
   verifier(true, 'téléphone glissé dans le message : offre refusée (contournement)')

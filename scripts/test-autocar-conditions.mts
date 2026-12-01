@@ -60,11 +60,35 @@ verifier(A.includes('attestation d’assurance de responsabilité civile valable
 verifier(!r.carte_obligatoire || A.includes('carte'), 'si la carte devient obligatoire, les conditions doivent le dire')
 verifier(r.carte_obligatoire || !/carte bancaire|prélèvement/i.test(A), 'carte non obligatoire : les conditions n’annoncent ni carte ni prélèvement')
 verifier(C.includes('prix toutes taxes comprises croissant') && C.includes('note moyenne') && C.includes('ordre d’arrivée'), 'clients : les trois critères de classement, dans l’ordre du logiciel')
-verifier(C.includes('Avant d’accepter, vous voyez le récapitulatif') && readFileSync('src/app/autocar/offres/[jeton]/page.tsx', 'utf8').includes('o.message &&'), 'le message de l’autocariste (ses conditions) est affiché avant le bouton')
+{
+  /* Ce que les conditions promettent de montrer AVANT le bouton est bien rendu, AVANT le bouton. */
+  const page = readFileSync('src/app/autocar/offres/[jeton]/page.tsx', 'utf8')
+  const bouton = page.indexOf('<AccepterOffre')
+  for (const [champ, mot] of [['o.inclus', 'ce qu’il comprend'], ['o.paiement', 'modalités et moyens de paiement'], ['o.annulation || ANNULATION_CONTRAT_TYPE', 'conditions d’annulation']] as const) {
+    verifier(article(CONDITIONS_CLIENTS, 7).includes(mot) && page.indexOf(champ) > 0 && page.indexOf(champ) < bouton, `récapitulatif avant le bouton : ${mot}`)
+  }
+  const mail = readFileSync('src/lib/email.ts', 'utf8')
+  verifier(/envoyerOffreAccepteeClient[\s\S]{0,2500}row\('Paiement'[\s\S]{0,200}row\('Annulation'/.test(mail), 'l’e-mail de confirmation au client reprend paiement et annulation')
+  const champs = readFileSync('src/app/autocar/ChampsOffre.tsx', 'utf8')
+  for (const f of ['src/app/autocar/partenaire/[jeton]/Interactions.tsx', 'src/app/autocar/repondre/[jeton]/FormulaireReponse.tsx', 'src/app/autocar/confirmer/[jeton]/FormulaireConfirmation.tsx', 'src/app/admin/autocar/Pilotage.tsx']) {
+    verifier(readFileSync(f, 'utf8').includes('<ChampsOffre') && readFileSync(f, 'utf8').includes('lireConditionsOffre(fd)'), `les conditions de l’offre se saisissent dans ${f.split('/').slice(-2).join('/')}`)
+  }
+  verifier(champs.includes('name="inclus" required') && champs.includes('name="paiement" required') && champs.includes('required={horsFrance}'), 'champs obligatoires : comprend, paiement ; annulation hors de France')
+}
 verifier(A.includes('prix toutes taxes comprises croissant') && A.includes('note moyenne') && A.includes('ordre d’arrivée'), 'autocaristes : les mêmes critères')
 verifier(C.includes('Accepter l’offre de [nom de l’autocariste] — commande avec obligation de paiement'), 'clients : le libellé du bouton est cité')
 const bouton = readFileSync('src/app/autocar/offres/[jeton]/AccepterOffre.tsx', 'utf8')
 verifier(bouton.includes('commande avec obligation de paiement'), 'le bouton réel porte bien « commande avec obligation de paiement »')
+
+/* Durées de conservation : ce que le texte promet est ce que le cron applique. */
+{
+  const { CONSERVATION_SANS_SUITE_ANS, CONSERVATION_ABOUTIE_ANS, CONSERVATION_AUTOCARISTE_ANS } = await import('../src/modules/autocar/conservation')
+  const ANS: Record<number, string> = { 3: 'trois ans', 5: 'cinq ans' }
+  verifier(article(CONDITIONS_CLIENTS, 12).includes(`Les demandes restées sans suite sont conservées ${ANS[CONSERVATION_SANS_SUITE_ANS]}`), `clients : sans suite ${CONSERVATION_SANS_SUITE_ANS} ans`)
+  verifier(article(CONDITIONS_CLIENTS, 12).includes(`sont conservés ${ANS[CONSERVATION_ABOUTIE_ANS]} après le voyage`), `clients : aboutie ${CONSERVATION_ABOUTIE_ANS} ans`)
+  verifier(article(CONDITIONS_AUTOCARISTES, 11).includes(`pendant la participation, puis ${ANS[CONSERVATION_AUTOCARISTE_ANS]}`), `autocaristes : ${CONSERVATION_AUTOCARISTE_ANS} ans`)
+  verifier(readFileSync('src/app/api/cron/autocar-relances/route.ts', 'utf8').includes('appliquerConservation(jour)'), 'le cron quotidien applique les durées')
+}
 
 /* Pénalités de retard : un seul taux, partout. */
 const BCE = /Banque centrale européenne|BCE/

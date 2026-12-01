@@ -19,6 +19,7 @@ import {
 import { relancesDues, type Relance } from '@/modules/autocar/relances-plateforme'
 import { joursEntre } from '@/modules/autocar/reglages'
 import { delaiAnnonceHeures, offreVisibleClient, type Offre, type OrigineOffre } from '@/modules/autocar/plateforme'
+import { appliquerConservation } from '@/app/autocar/conservation-serveur'
 import { admin, SITE, nouveauJeton, reglagesPlateforme, versDemande, lignesDemande, type LigneDemande } from '@/app/autocar/serveur'
 
 export const dynamic = 'force-dynamic'
@@ -146,5 +147,16 @@ export async function GET(req: Request) {
     resultats.push({ cle: r.cle, envoye })
   }
 
-  return NextResponse.json({ jour, finsDeParticipation: fins?.length ?? 0, dues: dues.length, envoyees: resultats.filter(r => r.envoye).length, resultats })
+  /* 3. Durées de conservation promises par les conditions (clients art. 12, autocaristes art. 11). */
+  const conservation = await appliquerConservation(jour)
+  if (conservation.erreurs.length) console.error('[AUTOCAR CONSERVATION]', conservation.erreurs.join(' | '))
+
+  return NextResponse.json({
+    jour, finsDeParticipation: fins?.length ?? 0, dues: dues.length, envoyees: resultats.filter(r => r.envoye).length, resultats,
+    conservation: {
+      demandesSupprimees: conservation.demandesASupprimer.length, demandesEffacees: conservation.demandesAEffacer.length,
+      autocaristesEffaces: conservation.transporteursAEffacer.length, autocaristesSupprimes: conservation.transporteursASupprimer.length,
+      erreurs: conservation.erreurs,
+    },
+  })
 }

@@ -1543,7 +1543,7 @@ export async function envoyerAdminNouvelleDemandeAutocar(p: { reference: string;
 }
 
 /** Le client a choisi une offre : les coordonnées de SON autocariste, qui est son seul vendeur. */
-export async function envoyerOffreAccepteeClient(p: { email: string; reference: string; autocariste: string; siren: string; telephone: string | null; emailAutocariste: string; prix: string }): Promise<boolean> {
+export async function envoyerOffreAccepteeClient(p: { email: string; reference: string; autocariste: string; siren: string; telephone: string | null; emailAutocariste: string; prix: string; voyage: [string, string][]; inclus: string; paiement: string; annulation: string; message: string | null }): Promise<boolean> {
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Vous avez choisi ${esc(p.autocariste)}</h2>
     <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Le contrat de transport est conclu avec l'autocariste aux conditions de son offre. Il vous contacte pour organiser le voyage et vous facturer directement. Vous pouvez aussi le joindre :</p>
@@ -1552,19 +1552,23 @@ export async function envoyerOffreAccepteeClient(p: { email: string; reference: 
         ${row('Autocariste', esc(p.autocariste))}${row('SIREN', p.siren)}${row('E-mail', esc(p.emailAutocariste))}${p.telephone ? row('Téléphone', esc(p.telephone)) : ''}${row('Prix de son offre', `${p.prix} TTC`)}${row('Référence', p.reference)}
       </table>
     </div>
+    <h3 style="margin:0 0 8px;font-size:15px;color:#09091A;">L'offre que vous avez acceptée</h3>
+    <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
+      <table width="100%" cellpadding="0" cellspacing="0">${p.voyage.map(([k, v]) => row(esc(k), esc(v))).join('')}${row('Ce que comprend le prix', esc(p.inclus))}${row('Paiement', esc(p.paiement))}${row('Annulation', esc(p.annulation))}${p.message ? row('À savoir', esc(p.message)) : ''}</table>
+    </div>
     <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">${MENTION_INTERMEDIAIRE_AUTOCAR} Vous payez l'autocariste directement, selon son offre : Owise ne vous demandera jamais de paiement.</p>
   `)
   return send(p.email, `Votre autocariste pour ${p.reference} : ${p.autocariste}`, html)
 }
 
 /** L'autocariste est choisi : coordonnées du client, et rappel de la commission. */
-export async function envoyerOffreAccepteeAutocariste(p: { email: string; raisonSociale: string; reference: string; client: string; emailClient: string; telephoneClient: string | null; prix: string; commission: string; lignes: [string, string][] }): Promise<boolean> {
+export async function envoyerOffreAccepteeAutocariste(p: { email: string; raisonSociale: string; reference: string; client: string; emailClient: string; telephoneClient: string | null; prix: string; commission: string; lignes: [string, string][]; inclus: string; paiement: string; annulation: string }): Promise<boolean> {
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Le client vous a choisi</h2>
     <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, le contrat de transport est conclu aux conditions de votre offre. Contactez le client pour organiser le voyage et lui adresser votre facture ou votre demande d'acompte. Vous êtes son seul transporteur et vendeur.</p>
     <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
       <table width="100%" cellpadding="0" cellspacing="0">
-        ${row('Référence', p.reference)}${row('Client', esc(p.client))}${row('E-mail', esc(p.emailClient))}${p.telephoneClient ? row('Téléphone', esc(p.telephoneClient)) : ''}${p.lignes.map(([k, v]) => row(esc(k), esc(v))).join('')}${row('Votre prix', `${p.prix} TTC`)}${row('Commission due si le voyage a lieu', p.commission)}
+        ${row('Référence', p.reference)}${row('Client', esc(p.client))}${row('E-mail', esc(p.emailClient))}${p.telephoneClient ? row('Téléphone', esc(p.telephoneClient)) : ''}${p.lignes.map(([k, v]) => row(esc(k), esc(v))).join('')}${row('Votre prix', `${p.prix} TTC`)}${row('Ce que comprend le prix', esc(p.inclus))}${row('Paiement', esc(p.paiement))}${row('Annulation', esc(p.annulation))}${row('Commission due si le voyage a lieu', p.commission)}
       </table>
     </div>
     <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Client présenté par la plateforme : conclure ce voyage en dehors de la plateforme reste soumis à la commission (article 10 de vos conditions).</p>
@@ -1713,4 +1717,14 @@ export async function envoyerOffreNonRetenue(p: { email: string; raisonSociale: 
     <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, le client de la demande ${p.reference} a choisi une autre offre. Votre offre n'est plus disponible. Merci d'avoir répondu : votre classement et les demandes que vous recevrez n'en dépendent pas.</p>
   `)
   return send(p.email, `[OWISE Autocar] ${p.reference} : offre non retenue`, html)
+}
+
+/** Alerte à l'exploitant : le registre national n'a pas pu être relu. Rien n'a été modifié. */
+export async function envoyerAdminRegistreIllisible(p: { raison: string }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#D95454;font-weight:600;">Registre des transporteurs illisible</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">La relecture automatique du registre national a échoué. Aucun statut d'autocariste n'a été modifié. Au-delà de 7 jours sans lecture réussie, plus aucune demande ne doit leur être transmise (article 6 des conditions clients).</p>
+    <div style="background:#F8F6F1;border-radius:10px;padding:16px 20px;font-size:13px;color:#09091A;">${esc(p.raison)}</div>
+  `)
+  return send(ADMIN_EMAIL, '[OWISE Autocar] Registre des transporteurs : lecture impossible', html)
 }

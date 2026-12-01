@@ -41,7 +41,7 @@ export default async function PageRepondre({ params }: { params: Promise<{ jeton
       <section className="ac-carte">
         {d.etat !== 'ouverte' ? <p className="ac-note">Le client a déjà choisi : cette demande est close. Merci pour votre réactivité.</p>
           : deja ? <div className="ac-ok">Votre offre est enregistrée et présentée au client. Vous serez prévenu s&apos;il la choisit.</div>
-          : <FormulaireReponse jeton={jeton} demain={decalerJour(jour, 1)} jourDepart={d.jour_depart} />}
+          : <FormulaireReponse jeton={jeton} demain={decalerJour(jour, 1)} jourDepart={d.jour_depart} horsFrance={versDemande(d).hors_france === true} />}
       </section>
     </main>
   )

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { aujourdhuiParis, decalerJour } from '@/lib/heure'
-import { admin, empreinte, LIBELLE_PRESTATION, type LigneDemande } from '../../serveur'
+import { admin, empreinte, versDemande, LIBELLE_PRESTATION, type LigneDemande } from '../../serveur'
 import FormulaireConfirmation from './FormulaireConfirmation'
 
 export const metadata: Metadata = { title: 'Confirmer votre prix | Owise Autocar', robots: { index: false, follow: false } }
@@ -19,13 +19,14 @@ export default async function PageConfirmer({ params }: { params: Promise<{ jeto
     <main className="ac-pile" style={{ maxWidth: 720 }}>
       <div>
         <p className="ac-sur">Demande {d.reference} · {(o.transporteur as { raison_sociale: string }).raison_sociale}</p>
-        <h1 style={{ fontSize: 'clamp(28px,4vw,40px)' }}>Confirmez votre prix</h1>
+        <h1 style={{ fontSize: 'clamp(28px,4vw,40px)' }}>Confirmez votre prix et vos conditions</h1>
         <p className="ac-note">{LIBELLE_PRESTATION[d.type_prestation]}, {d.passagers} passagers · {p.depart} → {p.arrivee} · {d.jour_depart.split('-').reverse().join('/')}</p>
       </div>
       <section className="ac-carte">
         {o.confirmee_le ? <div className="ac-ok">Prix confirmé : il est présenté au client.</div>
           : d.etat !== 'ouverte' ? <p className="ac-note">Le client a déjà choisi : cette demande est close.</p>
-          : <FormulaireConfirmation jeton={jeton} prix={(o.prix_ttc_centimes / 100).toFixed(2).replace('.', ',')} validite={o.valable_jusqu_au} demain={decalerJour(aujourdhuiParis(), 1)} jourDepart={d.jour_depart} />}
+          : <FormulaireConfirmation jeton={jeton} prix={(o.prix_ttc_centimes / 100).toFixed(2).replace('.', ',')} validite={o.valable_jusqu_au} demain={decalerJour(aujourdhuiParis(), 1)} jourDepart={d.jour_depart} horsFrance={versDemande(d).hors_france === true}
+              conditions={{ inclus: o.inclus ?? '', paiement: o.paiement ?? '', annulation: o.annulation ?? '', message: o.message ?? '' }} />}
         <p className="ac-petit" style={{ marginTop: 14 }}>Vous restez libre de corriger ce prix avant de le confirmer. <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>Conditions des autocaristes</Link></p>
       </section>
     </main>

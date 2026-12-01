@@ -6,6 +6,7 @@ import {
   fermerDemandeAction, facturerCommissionAction, envoyerFactureCommissionAction, marquerCommissionPayeeAction,
   noterVoyageAction, adresseSiegeAction, changerStatutAutocaristeAction,
 } from './actions'
+import ChampsOffre, { lireConditionsOffre } from '../../autocar/ChampsOffre'
 
 type R = { ok: true; message?: string } | { ok: false; erreurs: string[] }
 function Retour({ r }: { r: R | null }) {
@@ -30,12 +31,12 @@ export function Solliciter({ demandeId, siren }: { demandeId: string; siren: str
   )
 }
 
-export function SaisirPrix({ demandeId, siren, jourDepart }: { demandeId: string; siren: string; jourDepart: string }) {
+export function SaisirPrix({ demandeId, siren, jourDepart, horsFrance }: { demandeId: string; siren: string; jourDepart: string; horsFrance: boolean }) {
   const router = useRouter(); const [r, setR] = useState<R | null>(null); const [en, setEn] = useState(false)
   return (
     <form className="ac-champs" onSubmit={async ev => {
       ev.preventDefault(); const fd = new FormData(ev.currentTarget); setEn(true)
-      const res = await saisirPrixRecuAction(demandeId, siren, String(fd.get('email')), String(fd.get('tel') ?? ''), String(fd.get('prix')), String(fd.get('validite')), String(fd.get('message') ?? ''))
+      const res = await saisirPrixRecuAction(demandeId, siren, String(fd.get('email')), String(fd.get('tel') ?? ''), String(fd.get('prix')), String(fd.get('validite')), String(fd.get('message') ?? ''), lireConditionsOffre(fd))
       setEn(false); setR(res); if (res.ok) router.refresh()
     }}>
       <h3>Prix reçu par téléphone</h3>
@@ -43,8 +44,8 @@ export function SaisirPrix({ demandeId, siren, jourDepart }: { demandeId: string
       <label>Téléphone<input name="tel" type="tel" /></label>
       <label>Son prix TTC (€)<input name="prix" inputMode="decimal" required /></label>
       <label>Valable jusqu&apos;au<input name="validite" type="date" max={jourDepart} required /></label>
-      <label>Ce qu&apos;il comprend (selon lui)<textarea name="message" maxLength={2000} /></label>
-      <p className="ac-petit" style={{ margin: 0 }}>Le client ne le verra qu&apos;après confirmation par l&apos;autocariste, par le lien qu&apos;il va recevoir.</p>
+      <ChampsOffre horsFrance={horsFrance} pourAutrui />
+      <p className="ac-petit" style={{ margin: 0 }}>Le client ne verra ce prix et ces conditions qu&apos;après leur confirmation par l&apos;autocariste, par le lien qu&apos;il va recevoir ; il pourra les corriger.</p>
       <div><button type="submit" className="ac-btn ac-btn-ligne" disabled={en}>{en ? 'Envoi…' : 'Enregistrer et demander confirmation'}</button></div>
       <Retour r={r} />
     </form>
@@ -134,13 +135,13 @@ export function Decision({ transporteurId, statut }: { transporteurId: string; s
       const x = await changerStatutAutocaristeAction(transporteurId, choix as 'verifie' | 'suspendu' | 'exclu', String(fd.get('motif') ?? ''), sans)
       setEn(false); setR(x); if (x.ok) router.refresh()
     }}>
-      <select name="choix" defaultValue={statut === 'verifie' ? 'suspendu' : 'verifie'} aria-label="Décision">
+      <select name="choix" defaultValue={statut === 'verifie' ? 'suspendu' : 'verifie'} aria-label="Décision" style={{ width: 'auto', flex: '0 0 auto' }}>
         <option value="verifie">{statut === 'en_attente' ? 'Valider' : 'Rétablir'}</option>
         <option value="suspendu">Suspendre</option>
         <option value="exclu">Mettre fin</option>
       </select>
-      <input name="motif" placeholder="Motif (envoyé à l’autocariste)" style={{ minWidth: 240 }} />
-      <label className="ac-petit" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="sans_preavis" /> sans préavis</label>
+      <input name="motif" placeholder="Motif (envoyé à l’autocariste)" style={{ flex: '1 1 240px', width: 'auto', minWidth: 0 }} />
+      <label className="ac-petit" style={{ display: 'flex', gap: 6, alignItems: 'center', whiteSpace: 'nowrap', flex: '0 0 auto' }}><input type="checkbox" name="sans_preavis" style={{ width: 'auto' }} /> sans préavis</label>
       <button type="submit" className="ac-btn ac-btn-ligne" disabled={en}>Appliquer</button>
       <Retour r={r} />
     </form>

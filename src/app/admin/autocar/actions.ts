@@ -64,20 +64,20 @@ export async function solliciterParEmailAction(demandeId: string, siren: string,
 }
 
 /** Prix reçu par téléphone : saisi ici, INVISIBLE du client tant que l'autocariste ne l'a pas confirmé par son lien. */
-export async function saisirPrixRecuAction(demandeId: string, siren: string, email: string, telephone: string, prixEuros: string, valableJusquAu: string, message: string): Promise<R> {
+export async function saisirPrixRecuAction(demandeId: string, siren: string, email: string, telephone: string, prixEuros: string, valableJusquAu: string, message: string, conditions: { inclus: string; paiement: string; annulation: string }): Promise<R> {
   await requireAdminClient()
   const d = await demandeOuverte(demandeId)
   if (!d) return { ok: false, erreurs: ['Demande introuvable ou déjà attribuée.'] }
   const a = await autocaristeDepuisRegistre(siren.replace(/\s/g, ''), email.trim(), telephone.trim())
   if ('erreur' in a) return { ok: false, erreurs: [a.erreur] }
   const prix = Math.round(Number(prixEuros.replace(/\s/g, '').replace(',', '.')) * 100)
-  const saisie = { prix_ttc_centimes: prix, valable_jusqu_au: valableJusquAu, message: message.trim() }
+  const saisie = { prix_ttc_centimes: prix, valable_jusqu_au: valableJusquAu, message: message.trim(), inclus: conditions.inclus.trim(), paiement: conditions.paiement.trim(), annulation: conditions.annulation.trim() }
   const err = erreursOffre(saisie, versDemande(d), aujourdhuiParis())
   if (err.length) return { ok: false, erreurs: err }
   const db = admin()
   const { data: t } = await db.from('autocar_transporteurs').select('*').eq('id', a.id).single()
   const { jeton, hash } = nouveauJeton()
-  const { error } = await db.from('autocar_offres').insert({ demande_id: d.id, transporteur_id: a.id, ...saisie, message: saisie.message || null, origine: 'saisie_exploitant', jeton_confirmation_hash: hash })
+  const { error } = await db.from('autocar_offres').insert({ demande_id: d.id, transporteur_id: a.id, ...saisie, message: saisie.message || null, annulation: saisie.annulation || null, origine: 'saisie_exploitant', jeton_confirmation_hash: hash })
   if (error) return { ok: false, erreurs: [error.message.includes('duplicate') ? 'Cet autocariste a déjà une offre sur cette demande.' : error.message] }
   await db.from('autocar_sollicitations').upsert({ demande_id: d.id, transporteur_id: a.id, canal: 'telephone', reponse: 'offre' }, { onConflict: 'demande_id,transporteur_id' })
   const envoye = await envoyerConfirmationPrixAutocariste({ email: t.email, raisonSociale: t.raison_sociale, reference: d.reference, lignes: lignesDemande(d), prix: formaterMontant(prix / 100), lien: `${SITE}/autocar/confirmer/${jeton}` })

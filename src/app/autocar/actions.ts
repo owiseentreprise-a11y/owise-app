@@ -19,6 +19,7 @@ import { estimer, type FormulaireEstimation } from '@/modules/autocar/estimation
 import {
   TYPES_PRESTATION, departementDuCodePostal, delaiAnnonceHeures, raisonsAvantSignature, tauxCommission, commissionCentimes,
   offreVisibleClient, type TypePrestation, type OrigineOffre, type Offre,
+  ANNULATION_CONTRAT_TYPE,
 } from '@/modules/autocar/plateforme'
 import {
   admin, SITE, reglagesPlateforme, documentsDe, versRegles, versDemande, LIBELLE_PRESTATION,
@@ -73,7 +74,7 @@ async function ipVisiteur(): Promise<string> {
 }
 
 /** Mesure, chiffre et explique. Ne crée rien en base. */
-async function calculer(s: SaisieVoyage): Promise<ResultatEstimation & { departement?: string | null }> {
+async function calculer(s: SaisieVoyage): Promise<ResultatEstimation & { departement?: string | null; horsFrance?: boolean }> {
   const jour = aujourdhuiParis()
   const erreurs = erreursVoyage(s, jour)
   if (erreurs.length) return { ok: false, erreurs }
@@ -92,7 +93,7 @@ async function calculer(s: SaisieVoyage): Promise<ResultatEstimation & { departe
     jour_retour: s.type_prestation === 'aller_retour' ? s.jour_retour : null, heure_retour: s.type_prestation === 'aller_retour' ? minutes(s.heure_retour) : null,
   }
   const e = estimer(r, rp, f, aller, retour, jour)
-  const base = { ok: true as const, depart: aller.libelleDepart ?? s.depart, arrivee: aller.libelleArrivee ?? s.arrivee, delaiHeures, departement }
+  const base = { ok: true as const, depart: aller.libelleDepart ?? s.depart, arrivee: aller.libelleArrivee ?? s.arrivee, delaiHeures, departement, horsFrance: !aller.franceSeulement || !retour.franceSeulement }
   if (!e.ok) return { ...base, estimation: null, sansEstimation: e.raison }
   const d = e.devis
   return {
@@ -133,7 +134,7 @@ export async function creerDemandeAction(s: SaisieVoyage, c: SaisieClient): Prom
   const { error } = await admin().from('autocar_demandes').insert({
     reference, jeton_acces: jeton, type_prestation: s.type_prestation, departement_depart: calc.departement, passagers: s.passagers,
     jour_depart: s.jour_aller, jour_retour: s.jour_retour && s.jour_retour >= s.jour_aller ? s.jour_retour : s.jour_aller,
-    programme: { depart: calc.depart, arrivee: calc.arrivee, heure_aller: s.heure_aller, heure_retour: s.heure_retour || null, enfants: s.enfants, resume: s.programme.trim() || null, solution: calc.estimation?.solution ?? null, sans_estimation: calc.sansEstimation },
+    programme: { depart: calc.depart, arrivee: calc.arrivee, heure_aller: s.heure_aller, heure_retour: s.heure_retour || null, enfants: s.enfants, resume: s.programme.trim() || null, solution: calc.estimation?.solution ?? null, sans_estimation: calc.sansEstimation, hors_france: calc.horsFrance },
     estimation_ttc_centimes: calc.estimation?.totalTtcCentimes ?? null,
     client_type: c.client_type, client_nom: c.nom.trim(), client_email: c.email.trim().toLowerCase(), client_telephone: c.telephone.trim(),
     /* Preuve de l acceptation des conditions (version, instant, IP) : article 1 des conditions clients. */
@@ -163,7 +164,7 @@ export async function accepterOffreClientAction(jetonDemande: string, offreId: s
   const jour = aujourdhuiParis()
   const { data: o } = await db.from('autocar_offres').select('*').eq('id', offreId).eq('demande_id', demande.id).maybeSingle()
   if (!o) return { ok: false, erreurs: ['Offre introuvable.'] }
-  const offre = o as Offre & { origine: OrigineOffre; confirmee_le: string | null; demande_id: string }
+  const offre = o as Offre & { origine: OrigineOffre; confirmee_le: string | null; demande_id: string; message: string | null; inclus: string | null; paiement: string | null; annulation: string | null }
   if (!offreVisibleClient({ ...offre, note: null, nb_avis: 0 }, jour)) return { ok: false, erreurs: ['Cette offre n\'est plus disponible.'] }
 
   const rp = await reglagesPlateforme()
@@ -186,11 +187,13 @@ export async function accepterOffreClientAction(jetonDemande: string, offreId: s
   await db.from('autocar_commissions').insert({ offre_id: offre.id, taux, assiette_ttc_centimes: offre.prix_ttc_centimes, montant_centimes: montant, moyen: rp.carte_obligatoire ? 'carte' : 'virement' })
 
   const prog = demande.programme as { depart?: string; arrivee?: string; heure_aller?: string }
-  await envoyerOffreAccepteeClient({ email: demande.client_email, reference: demande.reference, autocariste: tr.raison_sociale, siren: tr.siren, telephone: tr.telephone, emailAutocariste: tr.email, prix: formaterMontant(offre.prix_ttc_centimes / 100) })
+  const voyage: [string, string][] = [['Voyage', `${LIBELLE_PRESTATION[demande.type_prestation]} · ${demande.passagers} passagers`], ['Départ', `${demande.jour_depart} ${prog.heure_aller ?? ''} — ${prog.depart ?? ''}`], ['Destination', prog.arrivee ?? '—'], ['Retour', demande.jour_retour]]
+  const conditions = { inclus: offre.inclus ?? '—', paiement: offre.paiement ?? '—', annulation: offre.annulation || ANNULATION_CONTRAT_TYPE }
+  await envoyerOffreAccepteeClient({ email: demande.client_email, reference: demande.reference, autocariste: tr.raison_sociale, siren: tr.siren, telephone: tr.telephone, emailAutocariste: tr.email, prix: formaterMontant(offre.prix_ttc_centimes / 100), voyage, ...conditions, message: offre.message ?? null })
   await envoyerOffreAccepteeAutocariste({
     email: tr.email, raisonSociale: tr.raison_sociale, reference: demande.reference, client: demande.client_nom, emailClient: demande.client_email, telephoneClient: demande.client_telephone,
     prix: formaterMontant(offre.prix_ttc_centimes / 100), commission: `${formaterMontant(montant / 100)} (${String(taux).replace('.', ',')} %)`,
-    lignes: [['Voyage', `${LIBELLE_PRESTATION[demande.type_prestation]} · ${demande.passagers} passagers`], ['Départ', `${demande.jour_depart} ${prog.heure_aller ?? ''} — ${prog.depart ?? ''}`], ['Destination', prog.arrivee ?? '—'], ['Retour', demande.jour_retour]],
+    lignes: voyage, ...conditions,
   })
   /* Les autres sont prévenus qu'ils ne sont pas retenus : rien d'autre (ni le gagnant, ni son prix — art. 2 des conditions des autocaristes). */
   for (const n of nonRetenues ?? []) {

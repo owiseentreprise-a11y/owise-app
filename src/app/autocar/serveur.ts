@@ -80,7 +80,7 @@ export type LigneDemande = {
   etat: string; cree_le: string
 }
 export function versDemande(d: LigneDemande): DemandePlateforme {
-  return { id: d.id, type_prestation: d.type_prestation, departement_depart: d.departement_depart, passagers: d.passagers, jour_depart: d.jour_depart, jour_retour: d.jour_retour }
+  return { id: d.id, type_prestation: d.type_prestation, departement_depart: d.departement_depart, passagers: d.passagers, jour_depart: d.jour_depart, jour_retour: d.jour_retour, hors_france: (d.programme as { hors_france?: boolean } | null)?.hors_france === true }
 }
 
 export const LIBELLE_PRESTATION: Record<DemandePlateforme['type_prestation'], string> = {
