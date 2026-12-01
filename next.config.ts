@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
       ...['/login', '/client-login', '/sous-traitant-login', '/espace-client',
           '/admin', '/chauffeur', '/sous-traitant', '/paiement',
           /* Plateforme autocar : liens PRIVÉS (jeton) de l'autocariste et du client. */
-          '/autocar/partenaire', '/autocar/offres'].map(base => ({
+          '/autocar/partenaire', '/autocar/offres', '/autocar/repondre', '/autocar/confirmer'].map(base => ({
         source: `${base}/:path*`,
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       })),

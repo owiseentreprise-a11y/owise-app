@@ -179,6 +179,11 @@ verifier(P.raisonsAvantSignature(R, { ...tsig, documents: [] }, dem, AUJ).some(x
 verifier(P.raisonsAvantSignature(R, { ...tsig, cgu_version: null }, dem, AUJ).some(x => x.includes('conditions')), "conditions non acceptées par l'autocariste : pas de signature")
 verifier(P.raisonsAvantSignature(R, { ...tsig, documents: [{ type: 'assurance_rc', expire_le: '2027-03-11', valide: true }] }, dem, AUJ).some(x => x.includes('expirée')), 'assurance qui expire pendant le voyage : pas de signature')
 
+console.log('\n— Département de départ')
+verifier(P.departementDuCodePostal('60100') === '60' && P.departementDuCodePostal('75008') === '75', '60100 → 60, 75008 → 75')
+verifier(P.departementDuCodePostal('20090') === '2A' && P.departementDuCodePostal('20200') === '2B', 'Ajaccio 20090 → 2A, Bastia 20200 → 2B')
+verifier(P.departementDuCodePostal('97400') === '974' && P.departementDuCodePostal(null) === null && P.departementDuCodePostal('6010') === null, 'La Réunion 97400 → 974 ; code absent ou faux → rien')
+
 if (process.argv.includes('--base')) {
   console.log('\n— Réglages RÉELS en base')
   const { readFileSync } = await import('node:fs')

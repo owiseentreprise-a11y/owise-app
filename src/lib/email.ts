@@ -1517,3 +1517,70 @@ export async function envoyerOffreRecueClient(p: { email: string; reference: str
   `)
   return send(p.email, `Nouvelle offre pour votre transport en autocar · ${p.reference}`, html)
 }
+
+/** Le client a envoyé sa demande : accusé de réception, lien privé vers ses offres. */
+export async function envoyerDemandeRecueClient(p: { email: string; nom: string; reference: string; lien: string; delaiHeures: number; estimation: string | null }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Votre demande est enregistrée</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, nous sollicitons dès maintenant les autocaristes partenaires. Vous recevrez leurs offres fermes sous ${p.delaiHeures} h ouvrées, sur votre page privée.</p>
+    ${p.estimation ? `<p style="margin:0 0 20px;font-size:14px;color:#555;">Estimation Owise : <strong>${p.estimation} TTC</strong> — indicative ; chaque autocariste propose son propre prix.</p>` : ''}
+    <p style="margin:0 0 24px;">${bouton(p.lien, 'Suivre ma demande')}</p>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Référence ${p.reference}. ${MENTION_INTERMEDIAIRE_AUTOCAR}</p>
+  `)
+  return send(p.email, `Demande de transport en autocar ${p.reference} — enregistrée`, html)
+}
+
+/** Alerte à l'exploitant : une demande attend d'être envoyée aux autocaristes. */
+export async function envoyerAdminNouvelleDemandeAutocar(p: { reference: string; lignes: [string, string][] }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Nouvelle demande autocar à solliciter</h2>
+    <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin:16px 0 24px;">
+      <table width="100%" cellpadding="0" cellspacing="0">${row('Référence', p.reference)}${p.lignes.map(([k, v]) => row(esc(k), esc(v))).join('')}</table>
+    </div>
+    ${bouton(`${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://owise.fr'}/admin/autocar`, 'Solliciter les autocaristes')}
+  `)
+  return send(ADMIN_EMAIL, `[OWISE Autocar] Demande ${p.reference} à solliciter`, html)
+}
+
+/** Le client a choisi une offre : les coordonnées de SON autocariste, qui est son seul vendeur. */
+export async function envoyerOffreAccepteeClient(p: { email: string; reference: string; autocariste: string; siren: string; telephone: string | null; emailAutocariste: string; prix: string }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Vous avez choisi ${esc(p.autocariste)}</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">L'autocariste vous contacte pour signer son contrat et vous facturer directement. Vous pouvez aussi le joindre :</p>
+    <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
+      <table width="100%" cellpadding="0" cellspacing="0">
+        ${row('Autocariste', esc(p.autocariste))}${row('SIREN', p.siren)}${row('E-mail', esc(p.emailAutocariste))}${p.telephone ? row('Téléphone', esc(p.telephone)) : ''}${row('Prix de son offre', `${p.prix} TTC`)}${row('Référence', p.reference)}
+      </table>
+    </div>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">${MENTION_INTERMEDIAIRE_AUTOCAR} Le paiement se fait auprès de l'autocariste, jamais à bord.</p>
+  `)
+  return send(p.email, `Votre autocariste pour ${p.reference} : ${p.autocariste}`, html)
+}
+
+/** L'autocariste est choisi : coordonnées du client, et rappel de la commission. */
+export async function envoyerOffreAccepteeAutocariste(p: { email: string; raisonSociale: string; reference: string; client: string; emailClient: string; telephoneClient: string | null; prix: string; commission: string; lignes: [string, string][] }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Le client vous a choisi</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, contactez le client pour signer votre contrat, encaisser l'acompte et confirmer le voyage. Vous êtes son seul transporteur et vendeur.</p>
+    <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
+      <table width="100%" cellpadding="0" cellspacing="0">
+        ${row('Référence', p.reference)}${row('Client', esc(p.client))}${row('E-mail', esc(p.emailClient))}${p.telephoneClient ? row('Téléphone', esc(p.telephoneClient)) : ''}${p.lignes.map(([k, v]) => row(esc(k), esc(v))).join('')}${row('Votre prix', `${p.prix} TTC`)}${row('Commission due si le voyage a lieu', p.commission)}
+      </table>
+    </div>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Aucune somme ne se réclame à bord. Client présenté par la plateforme : toute commande directe ultérieure reste soumise à la commission, selon vos conditions de partenaire.</p>
+  `)
+  return send(p.email, `[OWISE Autocar] ${p.reference} : le client vous a choisi`, html)
+}
+
+/** Prix donné par téléphone : l'autocariste le CONFIRME lui-même avant que le client le voie. */
+export async function envoyerConfirmationPrixAutocariste(p: { email: string; raisonSociale: string; reference: string; lignes: [string, string][]; prix: string; lien: string }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Confirmez votre prix</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, voici le prix que vous nous avez donné. Il ne sera présenté au client qu'après votre confirmation.</p>
+    <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
+      <table width="100%" cellpadding="0" cellspacing="0">${row('Référence', p.reference)}${p.lignes.map(([k, v]) => row(esc(k), esc(v))).join('')}${row('Votre prix', `${p.prix} TTC`)}</table>
+    </div>
+    <p style="margin:0 0 20px;">${bouton(p.lien, 'Confirmer ou corriger mon prix')}</p>
+  `)
+  return send(p.email, `[OWISE Autocar] ${p.reference} : confirmez votre prix`, html)
+}

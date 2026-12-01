@@ -28,6 +28,11 @@ export type MesureTrajet = {
   /** Code postal et commune d'arrivée (hôtel du conducteur, stationnement). */
   codePostalArrivee: string | null
   communeArrivee: string | null
+  /** Code postal du départ (département de la demande), si Google le donne. */
+  codePostalDepart?: string | null
+  /** Adresses telles que Google les a comprises (montrées au client pour qu'il vérifie). */
+  libelleDepart?: string
+  libelleArrivee?: string
 }
 
 export type FormulaireEstimation = {

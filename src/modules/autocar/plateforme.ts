@@ -475,3 +475,11 @@ export function echeanceCommission(r: ReglagesPlateforme, jourFacture: string): 
   d.setUTCDate(d.getUTCDate() + r.commission_delai_paiement_jours)
   return d.toISOString().slice(0, 10)
 }
+
+/** Département d'un code postal français : « 60100 » → « 60 », « 20090 » → « 2A », « 97400 » → « 974 ». */
+export function departementDuCodePostal(cp: string | null | undefined): string | null {
+  if (!cp || !/^\d{5}$/.test(cp)) return null
+  if (cp.startsWith('97') || cp.startsWith('98')) return cp.slice(0, 3)
+  if (cp.startsWith('20')) return Number(cp.slice(0, 3)) < 202 ? '2A' : '2B'
+  return cp.slice(0, 2)
+}

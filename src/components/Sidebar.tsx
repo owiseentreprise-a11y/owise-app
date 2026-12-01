@@ -46,6 +46,7 @@ const navItems = [
       { href: '/admin/devis',         label: 'Demandes reçues', icon: 'inbox'     },
       { href: '/admin/devis-clients', label: 'Devis',           icon: 'file'      },
       { href: '/admin/facturation',   label: 'Facturation',     icon: 'briefcase' },
+      { href: '/admin/autocar',       label: 'Autocar (essai)', icon: 'truck'     },
     ],
   },
   {

@@ -34,5 +34,8 @@ export async function mesurerTrajet(cle: string, depart: string, arrivee: string
     franceSeulement: enFrance(leg.start_address ?? '') && enFrance(leg.end_address ?? '') && !frontiere,
     codePostalArrivee: cp?.[1] ?? null,
     communeArrivee: cp?.[2]?.trim() ?? null,
+    codePostalDepart: /(\d{5})[^,]*,\s*France$/.exec(leg.start_address ?? '')?.[1] ?? null,
+    libelleDepart: leg.start_address ?? depart,
+    libelleArrivee: leg.end_address ?? arrivee,
   }
 }

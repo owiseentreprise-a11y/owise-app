@@ -1,0 +1,195 @@
+'use server'
+/**
+ * Actions du CLIENT de la plateforme autocar : estimation, envoi de la demande, choix d'une offre.
+ * Tout chiffre est RECALCULÉ ici, côté serveur : rien de ce que le navigateur envoie n'est cru.
+ */
+import { headers } from 'next/headers'
+import { randomBytes } from 'crypto'
+import { aujourdhuiParis, decalerJour } from '@/lib/heure'
+import { formaterMontant } from '@/lib/montant'
+import { refuser } from '@/lib/quota'
+import { geocoderAdresse } from '@/lib/geo'
+import {
+  envoyerDemandeRecueClient, envoyerAdminNouvelleDemandeAutocar, envoyerOffreAccepteeClient, envoyerOffreAccepteeAutocariste,
+} from '@/lib/email'
+import { lireReglagesAutocar } from '@/modules/autocar/adaptateurs/supabase'
+import { mesurerTrajet } from '@/modules/autocar/adaptateurs/google-itineraire'
+import { estimer, type FormulaireEstimation } from '@/modules/autocar/estimation'
+import {
+  TYPES_PRESTATION, departementDuCodePostal, delaiAnnonceHeures, raisonsAvantSignature, tauxCommission, commissionCentimes,
+  offreVisibleClient, type TypePrestation, type OrigineOffre, type Offre,
+} from '@/modules/autocar/plateforme'
+import {
+  admin, SITE, reglagesPlateforme, documentsDe, versRegles, versDemande, LIBELLE_PRESTATION,
+  type LigneDemande, type LigneTransporteur,
+} from './serveur'
+
+export type SaisieVoyage = {
+  type_prestation: TypePrestation
+  depart: string
+  arrivee: string
+  jour_aller: string
+  heure_aller: string
+  jour_retour: string
+  heure_retour: string
+  passagers: number
+  enfants: boolean
+  programme: string
+}
+export type SaisieClient = { client_type: 'particulier' | 'professionnel' | 'association' | 'public'; nom: string; email: string; telephone: string; accepte_conditions: boolean }
+
+export type ResultatEstimation = {
+  ok: true
+  depart: string
+  arrivee: string
+  delaiHeures: number
+  estimation: null | { totalTtc: string; totalTtcCentimes: number; solution: string; vehicules: string[]; conducteurs: number; lignes: { libelle: string; montant: string }[]; mentions: string[] }
+  sansEstimation: string | null
+} | { ok: false; erreurs: string[] }
+
+const minutes = (hhmm: string) => { const m = /^(\d{2}):(\d{2})$/.exec(hhmm); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN }
+
+function erreursVoyage(s: SaisieVoyage, jour: string): string[] {
+  const e: string[] = []
+  if (!TYPES_PRESTATION.includes(s.type_prestation)) e.push('Type de voyage inconnu.')
+  if (s.depart.trim().length < 3) e.push('Indiquez le lieu de départ.')
+  if (s.arrivee.trim().length < 3) e.push('Indiquez la destination.')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.jour_aller) || s.jour_aller <= jour) e.push('La date de départ doit être au plus tôt demain.')
+  if (Number.isNaN(minutes(s.heure_aller))) e.push('Heure de départ invalide.')
+  const avecRetour = s.type_prestation === 'aller_retour' || s.type_prestation === 'circuit' || s.type_prestation === 'mise_a_disposition'
+  if (avecRetour) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s.jour_retour) || s.jour_retour < s.jour_aller) e.push('La date de retour doit suivre la date de départ.')
+    if (s.type_prestation === 'aller_retour' && Number.isNaN(minutes(s.heure_retour))) e.push('Heure du retour invalide.')
+  }
+  if (!Number.isInteger(s.passagers) || s.passagers < 1 || s.passagers > 500) e.push('Nombre de passagers : entre 1 et 500.')
+  if (s.programme.length > 3000) e.push('Programme trop long (3 000 caractères au plus).')
+  return e
+}
+
+async function ipVisiteur(): Promise<string> {
+  const h = await headers()
+  return h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'inconnue'
+}
+
+/** Mesure, chiffre et explique. Ne crée rien en base. */
+async function calculer(s: SaisieVoyage): Promise<ResultatEstimation & { departement?: string | null }> {
+  const jour = aujourdhuiParis()
+  const erreurs = erreursVoyage(s, jour)
+  if (erreurs.length) return { ok: false, erreurs }
+  const cle = process.env.GOOGLE_MAPS_KEY ?? ''
+  const [aller, retour] = await Promise.all([mesurerTrajet(cle, s.depart, s.arrivee), mesurerTrajet(cle, s.arrivee, s.depart)])
+  if ('erreur' in aller || 'erreur' in retour) return { ok: false, erreurs: ['Adresse introuvable : précisez la ville ou l\'adresse.'] }
+  let cp = aller.codePostalDepart ?? null
+  if (!cp) { const g = await geocoderAdresse(s.depart); if (!('error' in g)) cp = g.codePostal || null }
+  const departement = departementDuCodePostal(cp)
+
+  const [r, rp] = await Promise.all([lireReglagesAutocar(admin() as never), reglagesPlateforme()])
+  const jourRetour = s.jour_retour && s.jour_retour >= s.jour_aller ? s.jour_retour : s.jour_aller
+  const delaiHeures = delaiAnnonceHeures(rp, { id: '', type_prestation: s.type_prestation, departement_depart: departement ?? '', passagers: s.passagers, jour_depart: s.jour_aller, jour_retour: jourRetour })
+  const f: FormulaireEstimation = {
+    type_prestation: s.type_prestation, passagers: s.passagers, enfants: s.enfants, jour_aller: s.jour_aller, heure_aller: minutes(s.heure_aller),
+    jour_retour: s.type_prestation === 'aller_retour' ? s.jour_retour : null, heure_retour: s.type_prestation === 'aller_retour' ? minutes(s.heure_retour) : null,
+  }
+  const e = estimer(r, rp, f, aller, retour, jour)
+  const base = { ok: true as const, depart: aller.libelleDepart ?? s.depart, arrivee: aller.libelleArrivee ?? s.arrivee, delaiHeures, departement }
+  if (!e.ok) return { ...base, estimation: null, sansEstimation: e.raison }
+  const d = e.devis
+  return {
+    ...base,
+    sansEstimation: null,
+    estimation: {
+      totalTtc: formaterMontant(d.totalTtcCentimes / 100), totalTtcCentimes: d.totalTtcCentimes, solution: e.solution,
+      vehicules: d.vehicules.map(v => `${v.categorie.nom} (${v.passagers} passagers)`),
+      conducteurs: Math.max(...d.vehicules.flatMap(v => v.jours.map(j => j.conducteurs))),
+      lignes: [...d.vehicules.flatMap(v => v.lignes), ...d.lignesVoyage].map(l => ({ libelle: l.libelle, montant: formaterMontant(l.montant) })),
+      mentions: d.mentions,
+    },
+  }
+}
+
+export async function estimerAction(s: SaisieVoyage): Promise<ResultatEstimation> {
+  if (refuser('distance', await ipVisiteur())) return { ok: false, erreurs: ['Trop de calculs en peu de temps : réessayez dans une minute.'] }
+  const { departement: _d, ...res } = await calculer(s)
+  return res as ResultatEstimation
+}
+
+export async function creerDemandeAction(s: SaisieVoyage, c: SaisieClient): Promise<{ ok: true; lien: string } | { ok: false; erreurs: string[] }> {
+  if (refuser('distance', await ipVisiteur())) return { ok: false, erreurs: ['Trop de demandes en peu de temps : réessayez dans une minute.'] }
+  const e: string[] = []
+  if (!['particulier', 'professionnel', 'association', 'public'].includes(c.client_type)) e.push('Indiquez qui vous êtes.')
+  if (c.nom.trim().length < 2) e.push('Indiquez votre nom ou celui de votre structure.')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email.trim())) e.push('Adresse e-mail invalide.')
+  if (c.telephone.replace(/[\s.+-]/g, '').length < 9) e.push('Téléphone invalide.')
+  if (!c.accepte_conditions) e.push('Les conditions de la plateforme doivent être acceptées.')
+  if (e.length) return { ok: false, erreurs: e }
+  const calc = await calculer(s)
+  if (!calc.ok) return calc
+  if (!calc.departement) return { ok: false, erreurs: ['Lieu de départ non reconnu en France : précisez la ville et le code postal.'] }
+
+  const jour = aujourdhuiParis()
+  const reference = `AC-${jour.replace(/-/g, '').slice(2)}-${randomBytes(3).toString('hex').toUpperCase()}`
+  const jeton = randomBytes(24).toString('base64url')
+  const { error } = await admin().from('autocar_demandes').insert({
+    reference, jeton_acces: jeton, type_prestation: s.type_prestation, departement_depart: calc.departement, passagers: s.passagers,
+    jour_depart: s.jour_aller, jour_retour: s.jour_retour && s.jour_retour >= s.jour_aller ? s.jour_retour : s.jour_aller,
+    programme: { depart: calc.depart, arrivee: calc.arrivee, heure_aller: s.heure_aller, heure_retour: s.heure_retour || null, enfants: s.enfants, resume: s.programme.trim() || null, solution: calc.estimation?.solution ?? null, sans_estimation: calc.sansEstimation },
+    estimation_ttc_centimes: calc.estimation?.totalTtcCentimes ?? null,
+    client_type: c.client_type, client_nom: c.nom.trim(), client_email: c.email.trim().toLowerCase(), client_telephone: c.telephone.trim(),
+  })
+  if (error) { console.error('[AUTOCAR] demande :', error.message); return { ok: false, erreurs: ['Envoi impossible pour le moment. Réessayez dans quelques minutes.'] } }
+  const lien = `${SITE}/autocar/offres/${jeton}`
+  await envoyerDemandeRecueClient({ email: c.email.trim(), nom: c.nom.trim(), reference, lien, delaiHeures: calc.delaiHeures, estimation: calc.estimation?.totalTtc ?? null })
+  await envoyerAdminNouvelleDemandeAutocar({ reference, lignes: [
+    ['Voyage', `${LIBELLE_PRESTATION[s.type_prestation]} · ${s.passagers} passagers`], ['Départ', `${s.jour_aller} ${s.heure_aller} — ${calc.depart}`],
+    ['Destination', calc.arrivee], ['Retour', s.jour_retour ? `${s.jour_retour} ${s.heure_retour}` : '—'],
+    ['Estimation', calc.estimation?.totalTtc ?? `aucune (${calc.sansEstimation})`], ['Client', `${c.nom} (${c.client_type})`],
+    ['Réponse promise', `sous ${calc.delaiHeures} h`],
+  ] })
+  return { ok: true, lien: `/autocar/offres/${jeton}` }
+}
+
+/* ───── Le client choisit une offre ───── */
+
+export async function accepterOffreClientAction(jetonDemande: string, offreId: string): Promise<{ ok: true } | { ok: false; erreurs: string[] }> {
+  if (!/^[A-Za-z0-9_-]{20,60}$/.test(jetonDemande)) return { ok: false, erreurs: ['Lien invalide.'] }
+  const db = admin()
+  const { data: d } = await db.from('autocar_demandes').select('*').eq('jeton_acces', jetonDemande).maybeSingle()
+  if (!d) return { ok: false, erreurs: ['Lien invalide.'] }
+  const demande = d as LigneDemande
+  if (demande.etat !== 'ouverte') return { ok: false, erreurs: ['Une offre a déjà été choisie pour cette demande.'] }
+  const jour = aujourdhuiParis()
+  const { data: o } = await db.from('autocar_offres').select('*').eq('id', offreId).eq('demande_id', demande.id).maybeSingle()
+  if (!o) return { ok: false, erreurs: ['Offre introuvable.'] }
+  const offre = o as Offre & { origine: OrigineOffre; confirmee_le: string | null; demande_id: string }
+  if (!offreVisibleClient({ ...offre, note: null, nb_avis: 0 }, jour)) return { ok: false, erreurs: ['Cette offre n\'est plus disponible.'] }
+
+  const rp = await reglagesPlateforme()
+  const { data: t } = await db.from('autocar_transporteurs').select('*').eq('id', offre.transporteur_id).single()
+  const tr = t as LigneTransporteur
+  const bloque = raisonsAvantSignature(rp, versRegles(tr, await documentsDe(tr.id)), versDemande(demande), jour)
+  if (bloque.length) {
+    console.warn(`[AUTOCAR] ${demande.reference} : offre de ${tr.raison_sociale} pas encore signable : ${bloque.join(', ')}`)
+    return { ok: false, erreurs: ['Cette offre sera disponible dès que l\'autocariste aura fourni ses dernières pièces (licence, assurance). Nous le relançons : réessayez plus tard ou choisissez une autre offre.'] }
+  }
+
+  /* Une seule offre acceptée par demande : garantie aussi par un index unique en base. */
+  const { data: prise, error: e1 } = await db.from('autocar_offres').update({ etat: 'acceptee' }).eq('id', offre.id).in('etat', ['envoyee', 'vue']).select('id')
+  if (e1 || !prise?.length) return { ok: false, erreurs: ['Une offre a déjà été choisie pour cette demande.'] }
+  await db.from('autocar_offres').update({ etat: 'refusee' }).eq('demande_id', demande.id).neq('id', offre.id).in('etat', ['envoyee', 'vue'])
+  await db.from('autocar_demandes').update({ etat: 'offre_acceptee', acceptee_le: new Date().toISOString() }).eq('id', demande.id)
+  const taux = tauxCommission(rp, versDemande(demande))
+  const montant = commissionCentimes(offre.prix_ttc_centimes, taux)
+  await db.from('autocar_commissions').insert({ offre_id: offre.id, taux, assiette_ttc_centimes: offre.prix_ttc_centimes, montant_centimes: montant, moyen: rp.carte_obligatoire ? 'carte' : 'virement' })
+
+  const prog = demande.programme as { depart?: string; arrivee?: string; heure_aller?: string }
+  await envoyerOffreAccepteeClient({ email: demande.client_email, reference: demande.reference, autocariste: tr.raison_sociale, siren: tr.siren, telephone: tr.telephone, emailAutocariste: tr.email, prix: formaterMontant(offre.prix_ttc_centimes / 100) })
+  await envoyerOffreAccepteeAutocariste({
+    email: tr.email, raisonSociale: tr.raison_sociale, reference: demande.reference, client: demande.client_nom, emailClient: demande.client_email, telephoneClient: demande.client_telephone,
+    prix: formaterMontant(offre.prix_ttc_centimes / 100), commission: `${formaterMontant(montant / 100)} (${String(taux).replace('.', ',')} %)`,
+    lignes: [['Voyage', `${LIBELLE_PRESTATION[demande.type_prestation]} · ${demande.passagers} passagers`], ['Départ', `${demande.jour_depart} ${prog.heure_aller ?? ''} — ${prog.depart ?? ''}`], ['Destination', prog.arrivee ?? '—'], ['Retour', demande.jour_retour]],
+  })
+  return { ok: true }
+}
+
+/** Date minimale proposée dans le formulaire (demain). */
+export async function demainParis(): Promise<string> { return decalerJour(aujourdhuiParis(), 1) }
