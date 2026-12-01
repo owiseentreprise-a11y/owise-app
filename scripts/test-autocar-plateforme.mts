@@ -21,6 +21,8 @@ const BRUT = {
     exclusion_note_min: 4, exclusion_avis_min: 3, registre_age_max_jours: 7, cgu_transporteur_version: '2026-12-01',
     documents_obligatoires: ['registre', 'licence', 'assurance_rc', 'urssaf', 'kbis'],
     estimation_ecart_bas_pourcent: 20, anti_contournement_mois: 12,
+    mode: 'lancement', delai_reponse_circuit_heures: 48, carte_obligatoire: false,
+    pieces_avant_signature: ['assurance_rc'], commission_delai_paiement_jours: 30,
   },
   taux: [] as Record<string, unknown>[],
 }
@@ -67,7 +69,8 @@ verifier(raison({ au_registre: false }).includes('registre'), 'absent du registr
 verifier(raison({ registre_lu_le: '2026-11-20' }).includes('registre non relu'), 'registre relu il y a 11 jours (> 7) : écarté par prudence')
 verifier(raison({ registre_lu_le: '2026-11-24' }) === '', 'registre relu il y a 7 jours pile : accepté')
 verifier(raison({ cgu_version: '2026-06-01' }).includes('conditions'), 'anciennes conditions acceptées : écarté tant qu\'il n\'a pas accepté les nouvelles')
-verifier(raison({ moyen_paiement_ok: false }).includes('paiement'), 'pas de carte pour la commission : écarté')
+verifier(P.raisonsInadmissible({ ...R, carte_obligatoire: true }, { ...bon, moyen_paiement_ok: false }, dem, AUJ).join().includes('paiement'), 'carte exigée (mode automatique) et pas de carte : écarté')
+verifier(raison({ moyen_paiement_ok: false }) === '', 'lancement : pas de carte exigée, commission par virement')
 verifier(raison({ documents: docs().filter(x => x.type !== 'assurance_rc') }).includes('assurance_rc'), 'attestation d\'assurance manquante : écarté')
 verifier(raison({ documents: docs().map(x => x.type === 'urssaf' ? { ...x, valide: false } : x) }).includes('urssaf'), 'attestation URSSAF refusée à la vérification : écarté')
 verifier(raison({ documents: docs().map(x => x.type === 'assurance_rc' ? { ...x, expire_le: '2027-03-11' } : x) }).includes('expirée'), 'assurance qui expire LE 11 mars, au milieu du voyage (retour le 12) : écarté')
@@ -151,6 +154,30 @@ verifier(P.erreursOffre({ ...so, message: 'Appelez-moi au 06 12 34 56 78' }, dem
 verifier(P.erreursOffre({ ...so, message: 'Écrivez à resa@cars.fr' }, dem, AUJ).some(x => x.includes('coordonnées')), 'e-mail dans le message : refusé')
 verifier(P.erreursOffre({ ...so, message: 'Voir www.cars-test.fr' }, dem, AUJ).some(x => x.includes('coordonnées')), 'site internet dans le message : refusé')
 verifier(P.erreursOffre({ ...so, message: 'Car de 57 places, 2 conducteurs, départ 7 h 30' }, dem, AUJ).length === 0, 'chiffres ordinaires (places, heures) : acceptés')
+
+console.log('\n— Phase de lancement')
+verifier(P.delaiAnnonceHeures(R, dem) === 48, 'voyage de 3 jours : offres annoncées sous 48 h')
+verifier(P.delaiAnnonceHeures(R, { ...dem, jour_retour: dem.jour_depart }) === 24, 'aller-retour dans la journée : sous 24 h')
+verifier(P.delaiAnnonceHeures(R, { ...dem, type_prestation: 'circuit', jour_retour: dem.jour_depart }) === 48, 'circuit, même sur un jour : sous 48 h')
+verifier(P.problemesPlateforme({ ...R, delai_reponse_circuit_heures: 12 }).length > 0, 'un délai circuit plus court que le délai simple est refusé')
+verifier(P.problemesPlateforme({ ...R, commission_delai_paiement_jours: 90 }).some(x => x.includes('L.441-10')), 'commission payable à 90 jours : refusé (60 jours au plus)')
+verifier(P.problemesPlateforme({ ...R, pieces_avant_signature: [] }).some(x => x.includes('assurance')), "on ne peut pas laisser signer sans l'assurance")
+verifier(P.echeanceCommission(R, '2027-03-31') === '2027-04-30', 'commission facturée le 31 mars : due le 30 avril (30 jours)')
+const invite = { statut: 'en_attente' as const, au_registre: true, registre_lu_le: '2026-11-30', places_max: 0, nb_vehicules: 0, copies_lc: 2 }
+verifier(P.raisonsNonSollicitable(R, invite, dem, AUJ).length === 0, 'autocariste jamais inscrit mais licencié (2 cars) : on peut le solliciter')
+verifier(P.raisonsNonSollicitable(R, { ...invite, au_registre: false }, dem, AUJ).length > 0, 'pas de licence communautaire : on ne le sollicite pas')
+verifier(P.raisonsNonSollicitable(R, { ...invite, statut: 'exclu' }, dem, AUJ).length > 0, 'exclu : on ne le sollicite pas')
+verifier(P.raisonsNonSollicitable(R, { ...invite, places_max: 50, copies_lc: 1 }, { ...dem, passagers: 90 }, AUJ).some(x => x.includes('capacité')), '90 passagers, 1 seul car de 50 autorisé : non sollicitable')
+const os = (x: Partial<Parameters<typeof P.offreVisibleClient>[0]>) => P.offreVisibleClient({ ...o('a', 't1', 100000), origine: 'transporteur', confirmee_le: null, ...x }, AUJ)
+verifier(os({}), "offre déposée par l'autocariste : visible")
+verifier(!os({ origine: 'saisie_exploitant' }), "prix saisi par l'exploitant, PAS ENCORE confirmé par l'autocariste : invisible pour le client")
+verifier(os({ origine: 'saisie_exploitant', confirmee_le: '2026-12-01T15:00' }), "prix saisi puis confirmé par l'autocariste : visible")
+verifier(!os({ valable_jusqu_au: '2026-11-30' }), 'offre expirée : invisible')
+const tsig = { ...bon, documents: [{ type: 'assurance_rc' as const, expire_le: '2027-12-31', valide: true }] }
+verifier(P.raisonsAvantSignature(R, tsig, dem, AUJ).length === 0, `lancement : licence + assurance vérifiée + conditions acceptées suffisent pour signer (${P.raisonsAvantSignature(R, tsig, dem, AUJ).join(' ; ') || 'rien'})`)
+verifier(P.raisonsAvantSignature(R, { ...tsig, documents: [] }, dem, AUJ).some(x => x.includes('assurance_rc')), "pas d'attestation d'assurance vérifiée : le client ne peut pas encore signer")
+verifier(P.raisonsAvantSignature(R, { ...tsig, cgu_version: null }, dem, AUJ).some(x => x.includes('conditions')), "conditions non acceptées par l'autocariste : pas de signature")
+verifier(P.raisonsAvantSignature(R, { ...tsig, documents: [{ type: 'assurance_rc', expire_le: '2027-03-11', valide: true }] }, dem, AUJ).some(x => x.includes('expirée')), 'assurance qui expire pendant le voyage : pas de signature')
 
 if (process.argv.includes('--base')) {
   console.log('\n— Réglages RÉELS en base')

@@ -48,6 +48,19 @@ export type ReglagesPlateforme = {
   estimation_ecart_bas_pourcent: number
   /** Durée de la clause anti-contournement, en mois (reprise dans les conditions). */
   anti_contournement_mois: number
+  /**
+   * « lancement » : l'exploitant sollicite lui-même les autocaristes (e-mail, téléphone), peu
+   * de pièces exigées d'avance ; « automatique » : les demandes partent seules aux inscrits.
+   */
+  mode: 'lancement' | 'automatique'
+  /** Délai annoncé pour un voyage de plusieurs jours (circuit), en heures ouvrées. */
+  delai_reponse_circuit_heures: number
+  /** Une carte enregistrée est-elle exigée pour recevoir des demandes ? (non au lancement : commission par virement) */
+  carte_obligatoire: boolean
+  /** Pièces exigées AVANT que le client puisse accepter une offre (au lancement : l'assurance). */
+  pieces_avant_signature: TypeDocument[]
+  /** Délai de paiement d'une commission facturée, en jours. */
+  commission_delai_paiement_jours: number
 }
 
 export type TypePrestation = 'aller_simple' | 'aller_retour' | 'circuit' | 'transfert' | 'mise_a_disposition'
@@ -84,6 +97,13 @@ export function problemesPlateforme(r: ReglagesPlateforme): string[] {
   if (!(r.exclusion_note_min > 1 && r.exclusion_note_min <= 5)) p.push(`note d'exclusion : ${r.exclusion_note_min} — attendu entre 1 et 5`)
   if (!(r.estimation_ecart_bas_pourcent >= 0 && r.estimation_ecart_bas_pourcent < 100)) p.push(`écart bas de l'estimation : ${r.estimation_ecart_bas_pourcent} %`)
   if (!r.cgu_transporteur_version.trim()) p.push('version des conditions autocaristes vide')
+  if (r.mode !== 'lancement' && r.mode !== 'automatique') p.push(`mode inconnu « ${r.mode} »`)
+  entier(r.delai_reponse_circuit_heures, 1, 'délai de réponse pour un circuit')
+  if (r.delai_reponse_circuit_heures < r.delai_reponse_heures) p.push("le délai annoncé pour un circuit ne peut pas être plus court que celui d'un trajet simple")
+  entier(r.commission_delai_paiement_jours, 1, 'délai de paiement des commissions')
+  if (r.commission_delai_paiement_jours > 60) p.push('délai de paiement des commissions : 60 jours au plus (art. L.441-10 du Code de commerce)')
+  if (!r.pieces_avant_signature.includes('assurance_rc')) p.push("l'assurance doit être exigée avant la signature du client")
+  for (const d of r.pieces_avant_signature) if (!TYPES_DOCUMENT.includes(d)) p.push(`pièce avant signature inconnue « ${d} »`)
   for (const d of r.documents_obligatoires) if (!TYPES_DOCUMENT.includes(d)) p.push(`document obligatoire inconnu « ${d} »`)
   if (!r.documents_obligatoires.includes('registre')) p.push("l'inscription au registre doit rester obligatoire")
   if (!r.documents_obligatoires.includes('assurance_rc')) p.push("l'assurance doit rester obligatoire")
@@ -110,6 +130,11 @@ export function normaliserPlateforme(brut: { parametres: Record<string, unknown>
     documents_obligatoires: (p.documents_obligatoires as TypeDocument[]) ?? [],
     estimation_ecart_bas_pourcent: n('estimation_ecart_bas_pourcent'),
     anti_contournement_mois: n('anti_contournement_mois'),
+    mode: String(p.mode) as ReglagesPlateforme['mode'],
+    delai_reponse_circuit_heures: n('delai_reponse_circuit_heures'),
+    carte_obligatoire: p.carte_obligatoire === true,
+    pieces_avant_signature: (p.pieces_avant_signature as TypeDocument[]) ?? [],
+    commission_delai_paiement_jours: n('commission_delai_paiement_jours'),
   }
 }
 
@@ -177,7 +202,7 @@ export function raisonsInadmissible(r: ReglagesPlateforme, t: Transporteur, d: D
   if (!t.au_registre) p.push('absent du registre des transporteurs')
   if (!t.registre_lu_le || jours(t.registre_lu_le, aujourdhui) > r.registre_age_max_jours) p.push('registre non relu récemment')
   if (t.cgu_version !== r.cgu_transporteur_version) p.push('conditions en vigueur non acceptées')
-  if (!t.moyen_paiement_ok) p.push('aucun moyen de paiement des commissions')
+  if (r.carte_obligatoire && !t.moyen_paiement_ok) p.push('aucun moyen de paiement des commissions')
   for (const type of r.documents_obligatoires) {
     const doc = t.documents.find(x => x.type === type && x.valide)
     if (!doc) p.push(`pièce manquante : ${type}`)
@@ -379,4 +404,65 @@ export function erreursOffre(o: SaisieOffre, d: DemandePlateforme, aujourdhui: s
   /* Anti-contournement : pas de coordonnées dans le message avant l'acceptation. */
   if (/@|https?:\/\/|www\.|(?:\d[\s.-]?){9,}/i.test(o.message)) e.push('Pas d\'adresse e-mail, de site ni de téléphone dans le message : les coordonnées sont échangées après l\'acceptation.')
   return e
+}
+
+/* ───────────── Phase de lancement : sollicitation à la main ───────────── */
+
+/** Délai annoncé au client : plus long pour un voyage de plusieurs jours. */
+export function delaiAnnonceHeures(r: ReglagesPlateforme, d: DemandePlateforme): number {
+  return d.type_prestation === 'circuit' || d.jour_retour > d.jour_depart ? r.delai_reponse_circuit_heures : r.delai_reponse_heures
+}
+
+/**
+ * L'exploitant peut-il SOLLICITER cet autocariste pour cette demande ? Au lancement, seules
+ * comptent la licence (registre relu récemment) et la capacité : la zone est laissée à son
+ * jugement, les pièces seront exigées avant la signature du client.
+ */
+export function raisonsNonSollicitable(r: ReglagesPlateforme, t: Pick<Transporteur, 'statut' | 'au_registre' | 'registre_lu_le' | 'places_max' | 'nb_vehicules' | 'copies_lc'>, d: DemandePlateforme, aujourdhui: string): string[] {
+  const p: string[] = []
+  if (t.statut === 'suspendu' || t.statut === 'exclu') p.push(`statut « ${t.statut} »`)
+  if (!t.au_registre) p.push('absent du registre des transporteurs (licence communautaire)')
+  if (!t.registre_lu_le || jours(t.registre_lu_le, aujourdhui) > r.registre_age_max_jours) p.push('registre non relu récemment')
+  /* Places inconnues (autocariste pas encore inscrit) : seule la licence borne le nombre de cars. */
+  const cars = Math.min(t.nb_vehicules || t.copies_lc, t.copies_lc)
+  if (t.places_max && t.places_max * cars < d.passagers) p.push(`capacité ${t.places_max * cars} places < ${d.passagers} passagers`)
+  if (cars < 1) p.push('aucun car autorisé par sa licence')
+  if (d.jour_depart < aujourdhui) p.push('voyage déjà commencé')
+  return p
+}
+
+export type OrigineOffre = 'transporteur' | 'saisie_exploitant'
+
+/**
+ * Une offre n'est montrée au client que si elle est bien CELLE DE L'AUTOCARISTE : déposée par
+ * lui, ou saisie par l'exploitant puis confirmée par lui (prix et commission). C'est ce qui fait
+ * de la plateforme un intermédiaire et non le vendeur.
+ */
+export function offreVisibleClient(o: Offre & { origine: OrigineOffre; confirmee_le: string | null }, aujourdhui: string): boolean {
+  if (o.origine === 'saisie_exploitant' && !o.confirmee_le) return false
+  return (o.etat === 'envoyee' || o.etat === 'vue') && o.valable_jusqu_au >= aujourdhui
+}
+
+/** Ce qui empêche ENCORE le client d'accepter l'offre de cet autocariste — vide s'il peut signer. */
+export function raisonsAvantSignature(r: ReglagesPlateforme, t: Transporteur, d: DemandePlateforme, aujourdhui: string): string[] {
+  const p: string[] = []
+  if (t.statut === 'suspendu' || t.statut === 'exclu') p.push(`autocariste ${t.statut}`)
+  if (!t.au_registre) p.push('licence communautaire non trouvée au registre')
+  if (!t.registre_lu_le || jours(t.registre_lu_le, aujourdhui) > r.registre_age_max_jours) p.push('registre non relu récemment')
+  if (t.cgu_version !== r.cgu_transporteur_version) p.push('conditions des autocaristes non acceptées')
+  for (const type of r.pieces_avant_signature) {
+    const doc = t.documents.find(x => x.type === type && x.valide)
+    if (!doc) p.push(`pièce non vérifiée : ${type}`)
+    else if (doc.expire_le && doc.expire_le < d.jour_retour) p.push(`pièce expirée avant la fin du voyage : ${type}`)
+  }
+  const cars = Math.min(t.nb_vehicules || t.copies_lc, t.copies_lc)
+  if (t.places_max && t.places_max * cars < d.passagers) p.push('capacité insuffisante')
+  return p
+}
+
+/** Échéance d'une commission facturée (AAAA-MM-JJ). */
+export function echeanceCommission(r: ReglagesPlateforme, jourFacture: string): string {
+  const d = new Date(jourFacture + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + r.commission_delai_paiement_jours)
+  return d.toISOString().slice(0, 10)
 }
