@@ -6,6 +6,7 @@
  * site à part, seul ce fichier change de base.
  */
 import { normaliserReglages, type Reglages } from '../reglages'
+import { normaliserPlateforme, type ReglagesPlateforme } from '../plateforme'
 
 /** Le strict nécessaire d'un client Supabase, pour ne dépendre d'aucune version précise. */
 type ClientLecture = {
@@ -46,4 +47,15 @@ export async function lireReglagesAutocar(client: ClientLecture): Promise<Reglag
     liaisonsPeage: liaisons.data as Record<string, unknown>[],
     parametres: param.data as Record<string, unknown>,
   })
+}
+
+/** Réglages de la plateforme de mise en relation (commission, délais, seuils). */
+export async function lirePlateforme(client: ClientLecture): Promise<ReglagesPlateforme> {
+  const [param, taux] = await Promise.all([
+    client.from('autocar_plateforme').select('*').eq('id', 1).single(),
+    client.from('autocar_commission_taux').select('*'),
+  ])
+  if (param.error) throw new Error(`lecture autocar_plateforme : ${param.error.message}`)
+  if (taux.error) throw new Error(`lecture autocar_commission_taux : ${taux.error.message}`)
+  return normaliserPlateforme({ parametres: param.data as Record<string, unknown>, taux: taux.data as Record<string, unknown>[] })
 }

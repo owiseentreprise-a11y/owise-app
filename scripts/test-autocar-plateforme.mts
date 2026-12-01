@@ -1,0 +1,142 @@
+/**
+ * test-autocar-plateforme.mts — la plateforme de mise en relation applique-t-elle ses règles ?
+ *
+ *   npx tsx scripts/test-autocar-plateforme.mts           (réglages de départ, recopiés de la migration)
+ *   npx tsx scripts/test-autocar-plateforme.mts --base    (+ les réglages RÉELS lus en base, comparés)
+ *
+ * Lecture seule. Chaque cas dit, en clair, ce qui doit arriver à un client ou à un autocariste.
+ */
+const P = await import('../src/modules/autocar/plateforme')
+type T = Parameters<typeof P.raisonsInadmissible>[1]
+type O = Parameters<typeof P.classerOffres>[0][number]
+
+let ok = 0, ko = 0
+const verifier = (c: boolean, m: string) => { if (c) ok++; else ko++; console.log(`${c ? '\x1b[32m✓' : '\x1b[31m✗'}\x1b[0m ${m}`) }
+const leve = (f: () => unknown, motif: string) => { try { f(); return false } catch (e) { return String((e as Error).message).includes(motif) } }
+
+/* Recopié de la migration 20261201080000 (réglages de départ, décision de l'exploitant du 2026-12-01). */
+const BRUT = {
+  parametres: {
+    commission_taux_defaut: 15, offres_max: 6, delai_reponse_heures: 24, confirmation_tacite_jours: 7,
+    exclusion_note_min: 4, exclusion_avis_min: 3, registre_age_max_jours: 7, cgu_transporteur_version: '2026-12-01',
+    documents_obligatoires: ['registre', 'licence', 'assurance_rc', 'urssaf', 'kbis'],
+    estimation_ecart_bas_pourcent: 20, anti_contournement_mois: 12,
+  },
+  taux: [] as Record<string, unknown>[],
+}
+const R = P.normaliserPlateforme(BRUT)
+
+console.log('\n— Réglages de départ')
+verifier(P.problemesPlateforme(R).length === 0, `réglages de départ sans problème (${P.problemesPlateforme(R).join(' ; ') || 'aucun'})`)
+verifier(R.commission_taux_defaut === 15, 'commission par défaut : 15 % (décision du 2026-12-01)')
+verifier(P.problemesPlateforme({ ...R, commission_taux_defaut: 0 }).length > 0, 'une commission à 0 % est refusée')
+verifier(P.problemesPlateforme({ ...R, commission_taux_defaut: 60 }).length > 0, 'une commission à 60 % est refusée')
+verifier(P.problemesPlateforme({ ...R, documents_obligatoires: ['licence', 'assurance_rc'] }).some(x => x.includes('registre')), "on ne peut pas rendre l'inscription au registre facultative")
+verifier(P.problemesPlateforme({ ...R, documents_obligatoires: ['registre', 'licence'] }).some(x => x.includes('assurance')), "on ne peut pas rendre l'assurance facultative")
+verifier(P.problemesPlateforme({ ...R, taux: [{ type_prestation: null, departement: '75', taux: 18 }, { type_prestation: null, departement: '75', taux: 20 }] }).some(x => x.includes('deux taux')), 'deux taux pour le même cas sont refusés')
+verifier(P.problemesPlateforme({ ...R, cgu_transporteur_version: ' ' }).length > 0, 'version des conditions vide refusée')
+
+console.log('\n— Commission')
+const RT = { ...R, taux: [
+  { type_prestation: null, departement: '75', taux: 18 },
+  { type_prestation: 'circuit' as const, departement: null, taux: 12 },
+  { type_prestation: 'circuit' as const, departement: '75', taux: 14 },
+] }
+verifier(P.tauxCommission(RT, { type_prestation: 'aller_retour', departement_depart: '60' }) === 15, 'Oise, aller-retour : taux par défaut 15 %')
+verifier(P.tauxCommission(RT, { type_prestation: 'aller_retour', departement_depart: '75' }) === 18, 'Paris, aller-retour : taux de Paris 18 %')
+verifier(P.tauxCommission(RT, { type_prestation: 'circuit', departement_depart: '60' }) === 12, 'Oise, circuit : taux circuit 12 %')
+verifier(P.tauxCommission(RT, { type_prestation: 'circuit', departement_depart: '75' }) === 14, 'Paris, circuit : le cas le plus précis gagne, 14 %')
+verifier(P.commissionCentimes(150000, 15) === 22500, '15 % de 1 500,00 € TTC = 225,00 €')
+verifier(P.commissionCentimes(123457, 15) === 18519, '15 % de 1 234,57 € = 185,19 € (arrondi au centime : 185,1855)')
+verifier(leve(() => P.commissionCentimes(-1, 15), 'prix invalide'), 'un prix négatif est refusé')
+verifier(leve(() => P.commissionCentimes(10.5, 15), 'prix invalide'), 'un prix qui n\'est pas en centimes entiers est refusé')
+
+console.log('\n— Qui reçoit une demande ?')
+const AUJ = '2026-12-01'
+const docs = (expire: string | null = '2027-12-31') => (['registre', 'licence', 'assurance_rc', 'urssaf', 'kbis'] as const).map(type => ({ type, expire_le: expire, valide: true }))
+const bon: T = {
+  id: 't1', raison_sociale: 'Cars Test', statut: 'verifie', au_registre: true, registre_lu_le: '2026-11-30',
+  cgu_version: '2026-12-01', departements: ['60', '95'], places_max: 57, nb_vehicules: 2, documents: docs(), moyen_paiement_ok: true,
+}
+const dem = { id: 'd1', type_prestation: 'aller_retour' as const, departement_depart: '60', passagers: 50, jour_depart: '2027-03-10', jour_retour: '2027-03-12' }
+verifier(P.raisonsInadmissible(R, bon, dem, AUJ).length === 0, `autocariste en règle de l'Oise : reçoit la demande (${P.raisonsInadmissible(R, bon, dem, AUJ).join(' ; ') || 'rien à redire'})`)
+const raison = (t: Partial<T>, d = dem) => P.raisonsInadmissible(R, { ...bon, ...t }, d, AUJ).join(' ; ')
+verifier(raison({ statut: 'en_attente' }).includes('en_attente'), 'autocariste pas encore vérifié : écarté')
+verifier(raison({ statut: 'suspendu' }).includes('suspendu'), 'autocariste suspendu : écarté')
+verifier(raison({ au_registre: false }).includes('registre'), 'absent du registre des transporteurs : écarté')
+verifier(raison({ registre_lu_le: '2026-11-20' }).includes('registre non relu'), 'registre relu il y a 11 jours (> 7) : écarté par prudence')
+verifier(raison({ registre_lu_le: '2026-11-24' }) === '', 'registre relu il y a 7 jours pile : accepté')
+verifier(raison({ cgu_version: '2026-06-01' }).includes('conditions'), 'anciennes conditions acceptées : écarté tant qu\'il n\'a pas accepté les nouvelles')
+verifier(raison({ moyen_paiement_ok: false }).includes('paiement'), 'pas de carte pour la commission : écarté')
+verifier(raison({ documents: docs().filter(x => x.type !== 'assurance_rc') }).includes('assurance_rc'), 'attestation d\'assurance manquante : écarté')
+verifier(raison({ documents: docs().map(x => x.type === 'urssaf' ? { ...x, valide: false } : x) }).includes('urssaf'), 'attestation URSSAF refusée à la vérification : écarté')
+verifier(raison({ documents: docs().map(x => x.type === 'assurance_rc' ? { ...x, expire_le: '2027-03-11' } : x) }).includes('expirée'), 'assurance qui expire LE 11 mars, au milieu du voyage (retour le 12) : écarté')
+verifier(raison({ documents: docs().map(x => x.type === 'assurance_rc' ? { ...x, expire_le: '2027-03-12' } : x) }) === '', 'assurance valable jusqu\'au jour du retour inclus : accepté')
+verifier(raison({ departements: ['80'] }).includes('département 60'), 'ne dessert pas l\'Oise : écarté')
+verifier(raison({ places_max: 57, nb_vehicules: 1 }, { ...dem, passagers: 90 }).includes('capacité'), '90 passagers, un seul car de 57 places : écarté')
+verifier(raison({}, { ...dem, passagers: 114 }) === '', '114 passagers, 2 cars de 57 places : accepté')
+verifier(raison({}, { ...dem, jour_depart: '2026-11-30' }).includes('commencé'), 'voyage déjà parti : personne ne le reçoit')
+verifier(P.destinataires(R, [bon, { ...bon, id: 't2', statut: 'exclu' }, { ...bon, id: 't3', departements: ['75'] }], dem, AUJ).map(t => t.id).join() === 't1', 'sur 3 autocaristes, seul celui en règle et de la bonne zone reçoit')
+
+console.log('\n— Offres')
+const o = (id: string, tid: string, prix: number, extra: Partial<O> = {}): O => ({ id, transporteur_id: tid, prix_ttc_centimes: prix, valable_jusqu_au: '2026-12-31', etat: 'envoyee', note: null, nb_avis: 0, recue_le: '2026-12-01T10:00', ...extra })
+const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((x, i) => o(x, 't' + x, 100000 + i))
+verifier(!P.peutDeposerOffre(R, six, 'tz').ok, '6 offres déjà reçues : la 7e est refusée')
+verifier(P.peutDeposerOffre(R, six.map((x, i) => i === 0 ? { ...x, etat: 'retiree' as const } : x), 'tz').ok, 'une offre retirée libère une place')
+verifier(!P.peutDeposerOffre(R, [o('a', 't1', 1000)], 't1').ok, 'un autocariste ne dépose pas deux offres pour la même demande')
+const classees = P.classerOffres([
+  o('cher', 't1', 200000), o('moins_cher_note3', 't2', 150000, { note: 3 }), o('moins_cher_note5', 't3', 150000, { note: 5 }),
+  o('perimee', 't4', 90000, { valable_jusqu_au: '2026-11-30' }), o('refusee', 't5', 80000, { etat: 'refusee' }),
+], AUJ)
+verifier(classees.map(x => x.id).join() === 'moins_cher_note5,moins_cher_note3,cher', 'classement : prix, puis note ; offre périmée et offre refusée cachées')
+verifier(P.CRITERES_CLASSEMENT.includes('prix') && P.CRITERES_CLASSEMENT.includes('note'), 'les critères de classement sont écrits pour être affichés (L.111-7)')
+const apres = P.accepterOffre([o('a', 't1', 1000), o('b', 't2', 2000), o('c', 't3', 3000, { etat: 'retiree' })], 'b', AUJ)
+verifier(apres.map(x => x.etat).join() === 'refusee,acceptee,retiree', 'accepter B : B acceptée, A refusée, C reste retirée')
+verifier(leve(() => P.accepterOffre(apres, 'a', AUJ), 'déjà acceptée'), 'impossible d\'accepter une seconde offre')
+verifier(leve(() => P.accepterOffre([o('a', 't1', 1000, { valable_jusqu_au: '2026-11-30' })], 'a', AUJ), 'expirée'), 'impossible d\'accepter une offre expirée')
+
+console.log('\n— Coordonnées du client')
+const client = { nom: 'Club', email: 'club@exemple.fr', telephone: '0600000000' }
+verifier(P.coordonneesClientPour('t1', [o('a', 't1', 1000)], client) === null, 'offre pas encore acceptée : coordonnées CACHÉES')
+verifier(P.coordonneesClientPour('t2', apres, client)?.email === client.email, 'offre acceptée : l\'autocariste choisi voit les coordonnées')
+verifier(P.coordonneesClientPour('t1', apres, client) === null, 'autocariste non retenu : ne les voit jamais')
+
+console.log('\n— Commission après le voyage')
+const c = (x: Partial<Parameters<typeof P.etatCommission>[1]>, jour: string) =>
+  P.etatCommission(R, { offre_acceptee: true, jour_retour: '2027-03-12', transporteur_dit: null, client_dit: null, ...x }, jour)
+verifier(c({ offre_acceptee: false }, '2027-04-01').etat === 'sans_objet', 'aucune offre acceptée : pas de commission')
+verifier(c({}, '2027-03-12').etat === 'attente_voyage', 'le jour du retour : on attend')
+const ac = c({}, '2027-03-13')
+verifier(ac.etat === 'a_confirmer' && ac.tacite_le === '2027-03-19', 'le lendemain : à confirmer, réputé fait le 19 mars (7 jours)')
+verifier(c({}, '2027-03-19').etat === 'due', 'au 7e jour sans réponse : commission due (tacite)')
+verifier(c({ transporteur_dit: 'realise' }, '2027-03-13').etat === 'due', 'l\'autocariste confirme : due')
+verifier(c({ client_dit: 'realise' }, '2027-03-13').etat === 'due', 'le client confirme dans son avis : due, même si l\'autocariste se tait')
+verifier(c({ transporteur_dit: 'non_realise' }, '2027-04-01').etat === 'sans_objet', 'voyage annulé selon l\'autocariste, rien de contraire : pas de commission')
+verifier(c({ transporteur_dit: 'non_realise', client_dit: 'realise' }, '2027-03-14').etat === 'litige', 'l\'autocariste dit « pas eu lieu », le client dit « eu lieu » : LITIGE pour l\'administrateur')
+
+console.log('\n— Avis et exclusion')
+verifier(!P.exclusionProposee(R, [1, 1]).proposee, '2 avis à 1/5 : pas encore d\'exclusion (3 avis minimum)')
+verifier(P.exclusionProposee(R, [1, 3, 5]).proposee, '3 avis, moyenne 3 : exclusion proposée')
+verifier(!P.exclusionProposee(R, [4, 4, 4]).proposee, '3 avis, moyenne 4 pile : pas d\'exclusion (sous 4 seulement)')
+verifier(P.exclusionProposee(R, [5, 4, 3, 3]).proposee, '4 avis, moyenne 3,75 : exclusion proposée')
+verifier(leve(() => P.exclusionProposee(R, [6]), 'note invalide'), 'une note de 6 est refusée')
+
+console.log('\n— Estimation montrée au client')
+const f = P.fourchetteEstimation(R, 187654)
+verifier(f.bas === 150100 && f.haut === 187700, `estimation 1 876,54 € : fourchette 1 501 € à 1 877 € (obtenu ${f.bas / 100} à ${f.haut / 100})`)
+verifier(P.MENTION_INTERMEDIAIRE.includes('seul responsable'), 'la mention d\'intermédiaire dit que l\'autocariste est seul responsable')
+
+if (process.argv.includes('--base')) {
+  console.log('\n— Réglages RÉELS en base')
+  const { readFileSync } = await import('node:fs')
+  for (const l of readFileSync('.env.local', 'utf8').split('\n')) { const i = l.indexOf('='); if (i > 0 && !process.env[l.slice(0, i).trim()]) process.env[l.slice(0, i).trim()] = l.slice(i + 1).trim().replace(/^["'](.*)["']$/, '$1') }
+  const { createClient } = await import('@supabase/supabase-js')
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } })
+  const { lirePlateforme } = await import('../src/modules/autocar/adaptateurs/supabase')
+  const base = await lirePlateforme(db as never)
+  verifier(P.problemesPlateforme(base).length === 0, `réglages en base sans problème (${P.problemesPlateforme(base).join(' ; ') || 'aucun'})`)
+  verifier(JSON.stringify(base) === JSON.stringify(R), 'réglages en base = réglages de départ de ce contrôle')
+}
+
+console.log(`\n${ok} contrôles au vert, ${ko} au rouge`)
+process.exit(ko ? 1 : 0)
