@@ -127,6 +127,31 @@ const f = P.fourchetteEstimation(R, 187654)
 verifier(f.bas === 150100 && f.haut === 187700, `estimation 1 876,54 € : fourchette 1 501 € à 1 877 € (obtenu ${f.bas / 100} à ${f.haut / 100})`)
 verifier(P.MENTION_INTERMEDIAIRE.includes('seul responsable'), 'la mention d\'intermédiaire dit que l\'autocariste est seul responsable')
 
+console.log('\n— Inscription d\'un autocariste')
+verifier(P.sirenValide('414125559'), 'SIREN de Cars STEPA (lu dans le registre) : valide')
+verifier(P.sirenValide('732829320'), 'SIREN 732 829 320 : valide (clé de Luhn)')
+verifier(!P.sirenValide('414125558'), 'un chiffre changé : invalide')
+verifier(!P.sirenValide('41412555'), '8 chiffres : invalide')
+verifier(P.departementValide('60') && P.departementValide('2A') && P.departementValide('974'), 'départements 60, 2A et 974 reconnus')
+verifier(!P.departementValide('20') && !P.departementValide('96') && !P.departementValide('975'), 'départements 20, 96 et 975 refusés')
+const insc = { siren: '414 125 559', raison_sociale: 'Cars Test', email: 'contact@cars-test.fr', telephone: '03 44 00 00 00', departements: ['60', '95'], places_max: 57, nb_vehicules: 12, accepte_cgu: true }
+verifier(P.erreursInscription(insc).length === 0, `inscription complète acceptée (${P.erreursInscription(insc).join(' ') || 'rien'})`)
+verifier(P.erreursInscription({ ...insc, places_max: 8 }).some(x => x.includes('autocar')), 'plus grand véhicule de 8 places : refusé, ce n\'est pas un autocar')
+verifier(P.erreursInscription({ ...insc, accepte_cgu: false }).some(x => x.includes('conditions')), 'conditions non cochées : refusé')
+verifier(P.erreursInscription({ ...insc, departements: ['60', '99'] }).some(x => x.includes('99')), 'département 99 : refusé')
+verifier(P.erreursInscription({ ...insc, email: 'contact@' }).length === 1, 'e-mail incomplet : refusé')
+
+console.log('\n— Offre d\'un autocariste')
+const so = { prix_ttc_centimes: 185000, valable_jusqu_au: '2026-12-15', message: 'Car de 2024, Wi-Fi, prises USB.' }
+verifier(P.erreursOffre(so, dem, AUJ).length === 0, `offre correcte acceptée (${P.erreursOffre(so, dem, AUJ).join(' ') || 'rien'})`)
+verifier(P.erreursOffre({ ...so, valable_jusqu_au: AUJ }, dem, AUJ).length === 1, 'offre valable seulement aujourd\'hui : refusée')
+verifier(P.erreursOffre({ ...so, valable_jusqu_au: '2027-03-11' }, dem, AUJ).length === 1, 'offre valable après le départ (10 mars) : refusée')
+verifier(P.erreursOffre({ ...so, prix_ttc_centimes: 4999 }, dem, AUJ).length === 1, 'prix de 49,99 € : refusé')
+verifier(P.erreursOffre({ ...so, message: 'Appelez-moi au 06 12 34 56 78' }, dem, AUJ).some(x => x.includes('coordonnées')), 'téléphone dans le message : refusé (contournement)')
+verifier(P.erreursOffre({ ...so, message: 'Écrivez à resa@cars.fr' }, dem, AUJ).some(x => x.includes('coordonnées')), 'e-mail dans le message : refusé')
+verifier(P.erreursOffre({ ...so, message: 'Voir www.cars-test.fr' }, dem, AUJ).some(x => x.includes('coordonnées')), 'site internet dans le message : refusé')
+verifier(P.erreursOffre({ ...so, message: 'Car de 57 places, 2 conducteurs, départ 7 h 30' }, dem, AUJ).length === 0, 'chiffres ordinaires (places, heures) : acceptés')
+
 if (process.argv.includes('--base')) {
   console.log('\n— Réglages RÉELS en base')
   const { readFileSync } = await import('node:fs')

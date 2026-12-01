@@ -311,3 +311,72 @@ export function fourchetteEstimation(r: ReglagesPlateforme, estimationTtcCentime
   return { bas, haut }
 }
 export const MENTION_INTERMEDIAIRE = "Nous vous mettons en relation avec des autocaristes partenaires. Le transport est assuré et facturé par l'autocariste que vous choisissez, seul responsable de son exécution."
+
+/* ───────────── Saisies des autocaristes ───────────── */
+
+/** Un SIREN est valide si ses 9 chiffres passent la clé de Luhn (La Poste, 356 000 000, est l'exception connue). */
+export function sirenValide(siren: string): boolean {
+  if (!/^\d{9}$/.test(siren)) return false
+  if (siren === '356000000') return true
+  let somme = 0
+  for (let i = 0; i < 9; i++) {
+    let c = Number(siren[8 - i])
+    if (i % 2 === 1) { c *= 2; if (c > 9) c -= 9 }
+    somme += c
+  }
+  return somme % 10 === 0
+}
+
+/** Départements français : 01 à 95 (sans 20), 2A, 2B, 971 à 976. */
+export function departementValide(d: string): boolean {
+  if (d === '2A' || d === '2B') return true
+  if (/^97[1-46]$/.test(d)) return true
+  if (!/^\d{2}$/.test(d)) return false
+  const n = Number(d)
+  return n >= 1 && n <= 95 && n !== 20
+}
+
+export type Inscription = {
+  siren: string
+  raison_sociale: string
+  email: string
+  telephone: string
+  departements: string[]
+  places_max: number
+  nb_vehicules: number
+  accepte_cgu: boolean
+}
+
+/** Les erreurs d'un formulaire d'inscription, en clair — vide s'il est correct. */
+export function erreursInscription(f: Inscription): string[] {
+  const e: string[] = []
+  const siren = f.siren.replace(/\s/g, '')
+  if (!sirenValide(siren)) e.push('Numéro SIREN invalide (9 chiffres).')
+  if (f.raison_sociale.trim().length < 2) e.push('Raison sociale manquante.')
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.push('Adresse e-mail invalide.')
+  if (f.telephone.replace(/[\s.+-]/g, '').length < 9) e.push('Téléphone invalide.')
+  if (!f.departements.length) e.push('Indiquez au moins un département de départ desservi.')
+  for (const d of f.departements) if (!departementValide(d)) e.push(`Département inconnu : ${d}.`)
+  if (!Number.isInteger(f.places_max) || f.places_max < 10 || f.places_max > 95) e.push('Places du plus grand véhicule : entre 10 et 95 (un véhicule de moins de 10 places n\'est pas un autocar).')
+  if (!Number.isInteger(f.nb_vehicules) || f.nb_vehicules < 1 || f.nb_vehicules > 2000) e.push('Nombre de véhicules invalide.')
+  if (!f.accepte_cgu) e.push('Les conditions des autocaristes doivent être acceptées.')
+  return e
+}
+
+export type SaisieOffre = { prix_ttc_centimes: number; valable_jusqu_au: string; message: string }
+
+/** Les erreurs d'une offre — vide si elle est correcte. Une offre doit rester valable au moins jusqu'à demain, et jamais après le départ. */
+export function erreursOffre(o: SaisieOffre, d: DemandePlateforme, aujourdhui: string): string[] {
+  const e: string[] = []
+  if (!Number.isInteger(o.prix_ttc_centimes) || o.prix_ttc_centimes < 5000) e.push('Prix TTC invalide (50 € minimum).')
+  if (o.prix_ttc_centimes > 50_000_000) e.push('Prix TTC invraisemblable.')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(o.valable_jusqu_au)) e.push('Date de validité invalide.')
+  else {
+    if (o.valable_jusqu_au <= aujourdhui) e.push('L\'offre doit rester valable au moins jusqu\'à demain.')
+    if (o.valable_jusqu_au > d.jour_depart) e.push('L\'offre ne peut pas rester valable après le départ.')
+  }
+  if (o.message.length > 2000) e.push('Message trop long (2 000 caractères au plus).')
+  /* Anti-contournement : pas de coordonnées dans le message avant l'acceptation. */
+  if (/@|https?:\/\/|www\.|(?:\d[\s.-]?){9,}/i.test(o.message)) e.push('Pas d\'adresse e-mail, de site ni de téléphone dans le message : les coordonnées sont échangées après l\'acceptation.')
+  return e
+}

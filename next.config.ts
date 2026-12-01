@@ -34,7 +34,9 @@ const nextConfig: NextConfig = {
          est redirige vers une page de connexion par `src/proxy.ts`.
          Controle : `node test-noindex-prive.mjs [url]`. */
       ...['/login', '/client-login', '/sous-traitant-login', '/espace-client',
-          '/admin', '/chauffeur', '/sous-traitant', '/paiement'].map(base => ({
+          '/admin', '/chauffeur', '/sous-traitant', '/paiement',
+          /* Plateforme autocar : liens PRIVÉS (jeton) de l'autocariste et du client. */
+          '/autocar/partenaire', '/autocar/offres'].map(base => ({
         source: `${base}/:path*`,
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       })),
