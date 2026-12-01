@@ -154,7 +154,9 @@ export default async function FacturationPage() {
             // Infos du devis converti (stockées dans notes JSON)
             let nd: any = null
             try { if ((facture as any).notes) nd = JSON.parse((facture as any).notes) } catch {}
-            const nomClient = isEntreprise
+            /* Sans compte client : commission d'un autocariste (factures.destinataire). */
+            const nomDest = !client ? (facture as any).destinataire?.nom as string | undefined : undefined
+            const nomClient = nomDest ? nomDest : isEntreprise
               ? (client?.entreprise_nom ?? '—')
               : `${p?.prenom ?? ''} ${p?.nom ?? ''}`.trim()
               || nd?.societe || nd?.nom || '—'

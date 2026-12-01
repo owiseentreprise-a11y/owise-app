@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   solliciterParEmailAction, saisirPrixRecuAction, noterRefusAction, verifierPieceAction, lienPieceAction,
-  marquerCommissionAction, fermerDemandeAction,
+  fermerDemandeAction, facturerCommissionAction, envoyerFactureCommissionAction, marquerCommissionPayeeAction,
+  noterVoyageAction, adresseSiegeAction, changerStatutAutocaristeAction,
 } from './actions'
 
 type R = { ok: true; message?: string } | { ok: false; erreurs: string[] }
@@ -68,11 +69,82 @@ export function Piece({ documentId }: { documentId: string }) {
   )
 }
 
-export function Commission({ commissionId, etat, retourPasse }: { commissionId: string; etat: string; retourPasse: boolean }) {
-  const router = useRouter()
-  if ((etat === 'due' || (etat === 'a_confirmer' && retourPasse))) return <button type="button" className="ac-btn ac-btn-ligne" onClick={async () => { await marquerCommissionAction(commissionId, 'facturee'); router.refresh() }}>Facturée</button>
-  if (etat === 'facturee') return <button type="button" className="ac-btn ac-btn-or" onClick={async () => { await marquerCommissionAction(commissionId, 'payee'); router.refresh() }}>Virement reçu</button>
-  return null
+/**
+ * La commission, de bout en bout : ce que chacun a dit du voyage, puis la facture
+ * (établie seulement quand elle est due), l'exemplaire de contrôle, l'envoi, le virement.
+ * `etat` est l'état CALCULÉ (etatCommission), pas seulement celui stocké.
+ */
+export function Commission({ commissionId, etat, facturee, transporteurDit, clientDit, adresseManquante, transporteurId }: {
+  commissionId: string; etat: string; facturee: boolean; transporteurDit: string | null; clientDit: string | null; adresseManquante: boolean; transporteurId: string
+}) {
+  const router = useRouter(); const [r, setR] = useState<R | null>(null); const [en, setEn] = useState(false)
+  const agir = async (f: () => Promise<R>) => { setEn(true); const x = await f(); setEn(false); setR(x); if (x.ok) router.refresh() }
+  const dit = (qui: 'transporteur' | 'client', v: string | null) => (
+    <select aria-label={qui === 'transporteur' ? 'Ce que dit l’autocariste' : 'Ce que dit le client'} value={v ?? ''} disabled={facturee || en}
+      onChange={e => agir(() => noterVoyageAction(commissionId, qui, (e.target.value || null) as 'realise' | 'non_realise' | null))} style={{ maxWidth: 220 }}>
+      <option value="">{qui === 'transporteur' ? 'Autocariste : pas de réponse' : 'Client : pas de réponse'}</option>
+      <option value="realise">{qui === 'transporteur' ? 'Autocariste : voyage fait' : 'Client : voyage fait'}</option>
+      <option value="non_realise">{qui === 'transporteur' ? 'Autocariste : pas eu lieu' : 'Client : pas eu lieu'}</option>
+    </select>
+  )
+  return (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', width: '100%', marginTop: 8 }}>
+      {!facturee && <>{dit('transporteur', transporteurDit)}{dit('client', clientDit)}</>}
+      {!facturee && etat === 'due' && adresseManquante && <AdresseSiege transporteurId={transporteurId} />}
+      {!facturee && etat === 'due' && !adresseManquante && (
+        <button type="button" className="ac-btn ac-btn-or" disabled={en} onClick={() => agir(() => facturerCommissionAction(commissionId))}>Établir la facture</button>
+      )}
+      {facturee && <>
+        <button type="button" className="ac-btn ac-btn-ligne" disabled={en} onClick={() => agir(() => envoyerFactureCommissionAction(commissionId, 'moi'))}>M&apos;envoyer un exemplaire</button>
+        <button type="button" className="ac-btn ac-btn-ligne" disabled={en} onClick={() => { if (confirm('Envoyer la facture à l’autocariste ?')) agir(() => envoyerFactureCommissionAction(commissionId, 'autocariste')) }}>Envoyer à l&apos;autocariste</button>
+        <button type="button" className="ac-btn ac-btn-or" disabled={en} onClick={() => { if (confirm('Le virement est-il bien arrivé sur le compte ?')) agir(() => marquerCommissionPayeeAction(commissionId)) }}>Virement reçu</button>
+      </>}
+      <Retour r={r} />
+    </div>
+  )
+}
+
+export function AdresseSiege({ transporteurId }: { transporteurId: string }) {
+  const router = useRouter(); const [r, setR] = useState<R | null>(null)
+  return (
+    <form style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }} onSubmit={async ev => {
+      ev.preventDefault(); const x = await adresseSiegeAction(transporteurId, String(new FormData(ev.currentTarget).get('adresse'))); setR(x); if (x.ok) router.refresh()
+    }}>
+      <input name="adresse" placeholder="Adresse du siège (obligatoire sur la facture)" required style={{ minWidth: 280 }} />
+      <button type="submit" className="ac-btn ac-btn-ligne">Enregistrer</button>
+      <Retour r={r} />
+    </form>
+  )
+}
+
+/** Suspendre, mettre fin (avec ou sans préavis), rétablir : le motif part par e-mail à l'autocariste. */
+export function Decision({ transporteurId, statut }: { transporteurId: string; statut: string }) {
+  const router = useRouter(); const [r, setR] = useState<R | null>(null); const [en, setEn] = useState(false)
+  return (
+    <form style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }} onSubmit={async ev => {
+      ev.preventDefault(); const fd = new FormData(ev.currentTarget)
+      const choix = String(fd.get('choix'))
+      const sans = fd.get('sans_preavis') === 'on'
+      const texte = choix === 'verifie' ? 'Valider ou rétablir l’accès ?'
+        : choix === 'suspendu' ? 'Suspendre ? Le motif est envoyé à l’autocariste.'
+        : sans ? 'Fin SANS préavis : réservée à une obligation légale, des manquements répétés ou la sécurité des passagers. Confirmer ?'
+        : 'Notifier la fin de participation avec 30 jours de préavis ?'
+      if (!confirm(texte)) return
+      setEn(true)
+      const x = await changerStatutAutocaristeAction(transporteurId, choix as 'verifie' | 'suspendu' | 'exclu', String(fd.get('motif') ?? ''), sans)
+      setEn(false); setR(x); if (x.ok) router.refresh()
+    }}>
+      <select name="choix" defaultValue={statut === 'verifie' ? 'suspendu' : 'verifie'} aria-label="Décision">
+        <option value="verifie">{statut === 'en_attente' ? 'Valider' : 'Rétablir'}</option>
+        <option value="suspendu">Suspendre</option>
+        <option value="exclu">Mettre fin</option>
+      </select>
+      <input name="motif" placeholder="Motif (envoyé à l’autocariste)" style={{ minWidth: 240 }} />
+      <label className="ac-petit" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" name="sans_preavis" /> sans préavis</label>
+      <button type="submit" className="ac-btn ac-btn-ligne" disabled={en}>Appliquer</button>
+      <Retour r={r} />
+    </form>
+  )
 }
 
 export function Fermer({ demandeId }: { demandeId: string }) {

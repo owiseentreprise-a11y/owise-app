@@ -21,7 +21,7 @@ export default function FormulaireReponse({ jeton, demain, jourDepart }: { jeton
       </div>
       <label>Ce que comprend votre prix<textarea name="message" maxLength={2000} placeholder="Car de 2024, 57 places, 2 conducteurs, péages et parkings compris, hôtel du conducteur à notre charge." /></label>
       <p className="ac-petit" style={{ margin: 0 }}>Vous fixez librement votre prix. Pas de coordonnées dans le message : elles sont échangées quand le client vous choisit.</p>
-      <label className="ac-coche"><input type="checkbox" name="cgu" required /><span>J&apos;accepte les <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>conditions des autocaristes partenaires</Link> : je suis seul vendeur et responsable du transport ; je dois la commission si le client me choisit et que le voyage a lieu.</span></label>
+      <label className="ac-coche"><input type="checkbox" name="cgu" required /><span>J&apos;accepte les <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>conditions des autocaristes</Link> : je suis seul vendeur et responsable du transport ; je dois la commission si le client me choisit et que le voyage a lieu.</span></label>
       {e.length > 0 && <div className="ac-erreurs" role="alert"><ul>{e.map(x => <li key={x}>{x}</li>)}</ul></div>}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button type="submit" className="ac-btn ac-btn-or" disabled={en}>{en ? 'Envoi…' : 'Envoyer mon offre'}</button>

@@ -77,7 +77,7 @@ try {
   await page.type('textarea[name=message]', 'Car de 2023, conducteur expérimenté, parking compris.')
   await clic(page, 'Envoyer mon offre')
   await page.waitForFunction(() => document.querySelector('.ac-erreurs'), { timeout: 15000 }).catch(() => {})
-  verifier((await texte(page)).includes('conditions des autocaristes partenaires doivent'), 'A n\'a pas coché les conditions : offre refusée')
+  verifier((await texte(page)).includes('conditions des autocaristes doivent'), 'A n\'a pas coché les conditions : offre refusée')
   await page.click('input[name=cgu]'); await clic(page, 'Envoyer mon offre')
   await page.waitForFunction(() => document.body.innerText.includes('Votre offre est enregistrée'), { timeout: 30000 })
   verifier(true, 'offre de A enregistrée')

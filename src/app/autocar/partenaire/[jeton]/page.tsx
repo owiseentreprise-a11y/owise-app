@@ -45,7 +45,7 @@ export default async function EspacePartenaire({ params, searchParams }: { param
     { fait: t.cgu_version === r.cgu_transporteur_version, texte: 'Conditions en vigueur acceptées' },
     { fait: t.au_registre, texte: t.au_registre ? `Licence communautaire vérifiée au registre (${t.copies_lc} car(s) autorisé(s))` : 'Licence communautaire non trouvée au registre national' },
     { fait: r.documents_obligatoires.every(d => docsValides.has(d)), texte: 'Pièces déposées et vérifiées' },
-    { fait: t.moyen_paiement_ok, texte: 'Carte enregistrée pour la commission' },
+    ...(r.carte_obligatoire ? [{ fait: t.moyen_paiement_ok, texte: 'Carte enregistrée pour la commission' }] : []),
     { fait: t.statut === 'verifie', texte: t.statut === 'verifie' ? 'Compte validé' : t.statut === 'en_attente' ? 'Validation par Owise' : `Compte ${t.statut}${t.motif_statut ? ` — ${t.motif_statut}` : ''}` },
   ]
   const pret = etapes.every(e => e.fait)
@@ -102,11 +102,11 @@ export default async function EspacePartenaire({ params, searchParams }: { param
           {t.cgu_version !== r.cgu_transporteur_version && (
             <section className="ac-carte"><h3>Nouvelles conditions</h3><p className="ac-note">Elles doivent être acceptées pour recevoir des demandes.</p><BoutonConditions jeton={jeton} /></section>
           )}
-          <section className="ac-carte">
+          {r.carte_obligatoire && <section className="ac-carte">
             <h3>Carte pour la commission</h3>
             <p className="ac-note">{t.moyen_paiement_ok ? 'Enregistrée. Débitée seulement des commissions dues.' : 'Aucune carte : vous ne recevez pas de demandes.'}</p>
             <BoutonCarte jeton={jeton} libelle={t.moyen_paiement_ok ? 'Changer de carte' : 'Enregistrer une carte'} />
-          </section>
+          </section>}
           <section className="ac-carte">
             <h3>Vos pièces</h3>
             <ul className="ac-liste" style={{ marginTop: 10 }}>
@@ -147,7 +147,7 @@ export default async function EspacePartenaire({ params, searchParams }: { param
                     <dt>Client</dt><dd>{d.client_nom}</dd>
                     <dt>E-mail</dt><dd><a href={`mailto:${d.client_email}`} style={{ color: 'var(--gold, #C9A84C)' }}>{d.client_email}</a></dd>
                     {d.client_telephone && <><dt>Téléphone</dt><dd><a href={`tel:${d.client_telephone}`} style={{ color: 'var(--gold, #C9A84C)' }}>{d.client_telephone}</a></dd></>}
-                    <dt>Commission</dt><dd className="ac-chiffre">{formaterMontant((c?.montant_centimes ?? commissionCentimes(o.prix_ttc_centimes, r.commission_taux_defaut)) / 100)}</dd>
+                    <dt>Commission</dt><dd className="ac-chiffre">{formaterMontant((c?.montant_centimes ?? commissionCentimes(o.prix_ttc_centimes, tauxCommission(r, versDemande(d)))) / 100)}</dd>
                   </dl>
                 )}
                 {(o.etat === 'envoyee' || o.etat === 'vue') && <BoutonRetirer jeton={jeton} offreId={o.id} />}

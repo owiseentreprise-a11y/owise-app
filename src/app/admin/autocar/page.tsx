@@ -9,9 +9,9 @@ import { requireAdminClient } from '@/lib/supabase/server'
 import { aujourdhuiParis } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
 import { etatAutocariste } from '@/modules/autocar/registre'
-import { delaiAnnonceHeures, offreVisibleClient, raisonsNonSollicitable, type OrigineOffre, type Offre } from '@/modules/autocar/plateforme'
+import { delaiAnnonceHeures, offreVisibleClient, raisonsNonSollicitable, etatCommission, type OrigineOffre, type Offre } from '@/modules/autocar/plateforme'
 import { admin, reglagesPlateforme, registreRecent, versDemande, LIBELLE_PRESTATION, LIBELLE_DOCUMENT, type LigneDemande } from '../../autocar/serveur'
-import { Solliciter, SaisirPrix, Refus, Piece, Commission, Fermer } from './Pilotage'
+import { Solliciter, SaisirPrix, Refus, Piece, Commission, Fermer, Decision } from './Pilotage'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +30,8 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
   const demande = liste.find(d => d.id === choisie) ?? ouvertes[0] ?? null
 
   const { data: docs } = await db.from('autocar_transporteur_documents').select('*, transporteur:autocar_transporteurs(raison_sociale)').is('verifie_le', null).order('depose_le')
-  const { data: commissions } = await db.from('autocar_commissions').select('*, offre:autocar_offres(prix_ttc_centimes, demande:autocar_demandes(reference, jour_retour), transporteur:autocar_transporteurs(raison_sociale))').in('etat', ['attente_voyage', 'a_confirmer', 'due', 'facturee', 'litige', 'echec_paiement']).order('cree_le')
+  const { data: commissions } = await db.from('autocar_commissions').select('*, offre:autocar_offres(prix_ttc_centimes, demande:autocar_demandes(reference, jour_retour), transporteur:autocar_transporteurs(id, raison_sociale, adresse_siege))').in('etat', ['attente_voyage', 'a_confirmer', 'due', 'facturee', 'litige', 'echec_paiement']).order('cree_le')
+  const { data: partenaires } = await db.from('autocar_transporteurs').select('id, raison_sociale, siren, statut, motif_statut, origine, fin_participation_le').order('raison_sociale')
 
   /* La demande choisie : sollicitations, offres, autocaristes autorisés de la zone. */
   let detail: null | {
@@ -189,19 +190,41 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
 
           <section className="ac-carte">
             <h2>Commissions</h2>
+            <p className="ac-note">Facture établie quand le voyage est confirmé, ou réputé réalisé {rp.confirmation_tacite_jours} jours après le retour sans réponse (article 9 des conditions). Payable par virement à {rp.commission_delai_paiement_jours} jours ; les rappels partent seuls.</p>
             <ul className="ac-liste" style={{ marginTop: 10 }}>
               {(commissions ?? []).map(c => {
-                const o = c.offre as { prix_ttc_centimes: number; demande: { reference: string; jour_retour: string }; transporteur: { raison_sociale: string } }
+                const o = c.offre as { prix_ttc_centimes: number; demande: { reference: string; jour_retour: string }; transporteur: { id: string; raison_sociale: string; adresse_siege: string | null } }
+                const facturee = c.etat === 'facturee'
+                const calc = etatCommission(rp, { offre_acceptee: true, jour_retour: o.demande.jour_retour, transporteur_dit: c.transporteur_dit, client_dit: c.client_dit }, jour)
+                const libelle = facturee ? 'facturée' : calc.etat === 'a_confirmer' ? `à confirmer · réputé fait le ${calc.tacite_le.split('-').reverse().join('/')}` : calc.etat.replace('_', ' ')
+                const enRetard = facturee && !!c.echeance && String(c.echeance) < jour
                 return (
                   <li key={c.id} className="ac-ligne">
-                    <span>{o.demande.reference} · {o.transporteur.raison_sociale} <span className="ac-petit">· retour le {o.demande.jour_retour.split('-').reverse().join('/')}</span></span>
+                    <span>{o.demande.reference} · {o.transporteur.raison_sociale} <span className="ac-petit">· retour le {o.demande.jour_retour.split('-').reverse().join('/')}{c.facture_numero ? ` · facture ${c.facture_numero}` : ''}</span></span>
                     <span className="ac-chiffre">{formaterMontant(c.montant_centimes / 100)}</span>
-                    <span className={`ac-pastille ${c.etat === 'litige' || c.etat === 'echec_paiement' ? 'ac-p-rouge' : c.etat === 'facturee' ? 'ac-p-bleu' : 'ac-p-ambre'}`}>{c.etat.replace('_', ' ')}{c.echeance ? ` · échéance ${String(c.echeance).split('-').reverse().join('/')}` : ''}</span>
-                    <Commission commissionId={c.id} etat={c.etat} retourPasse={o.demande.jour_retour < jour} />
+                    <span className={`ac-pastille ${calc.etat === 'litige' || c.etat === 'echec_paiement' || enRetard ? 'ac-p-rouge' : facturee ? 'ac-p-bleu' : calc.etat === 'due' ? 'ac-p-vert' : 'ac-p-ambre'}`}>{libelle}{c.echeance ? ` · échéance ${String(c.echeance).split('-').reverse().join('/')}` : ''}</span>
+                    <Commission commissionId={c.id} etat={calc.etat} facturee={facturee} transporteurDit={c.transporteur_dit} clientDit={c.client_dit} adresseManquante={!o.transporteur.adresse_siege} transporteurId={o.transporteur.id} />
                   </li>
                 )
               })}
               {!commissions?.length && <li className="ac-note">Aucune commission en cours.</li>}
+            </ul>
+          </section>
+
+          <section className="ac-carte">
+            <h2>Autocaristes ({partenaires?.length ?? 0})</h2>
+            <p className="ac-note">Toute suspension ou fin de participation est motivée et notifiée par e-mail ; une fin de participation prend effet après 30 jours, sauf obligation légale, manquements répétés ou sécurité (article 12 des conditions).</p>
+            <ul className="ac-liste" style={{ marginTop: 10 }}>
+              {(partenaires ?? []).map(t => (
+                <li key={t.id} className="ac-ligne" style={{ display: 'block' }}>
+                  <span><b>{t.raison_sociale}</b> <span className="ac-petit">· SIREN {t.siren} · {t.origine === 'invitation' ? 'sollicité' : 'inscrit'}</span></span>{' '}
+                  <span className={`ac-pastille ${t.statut === 'verifie' ? 'ac-p-vert' : t.statut === 'en_attente' ? 'ac-p-ambre' : 'ac-p-rouge'}`}>{String(t.statut).replace('_', ' ')}</span>
+                  {t.fin_participation_le && <span className="ac-pastille ac-p-rouge" style={{ marginLeft: 6 }}>fin le {String(t.fin_participation_le).split('-').reverse().join('/')}</span>}
+                  {t.motif_statut && <p className="ac-petit" style={{ margin: '6px 0 0' }}>Motif : {t.motif_statut}</p>}
+                  <Decision transporteurId={t.id} statut={t.statut} />
+                </li>
+              ))}
+              {!partenaires?.length && <li className="ac-note">Aucun autocariste pour l’instant.</li>}
             </ul>
           </section>
         </div>

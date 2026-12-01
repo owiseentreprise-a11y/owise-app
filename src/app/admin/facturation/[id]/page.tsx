@@ -45,12 +45,14 @@ export default async function FactureDetailPage({
   const p = parametresRes.data
 
   const client = (facture as any).clients
-  const clientNom = client?.type_compte === 'entreprise'
+  /* Sans compte client : commission d'un autocariste (factures.destinataire). */
+  const dest = !client ? (facture as any).destinataire as { nom?: string; adresse?: string } | null : null
+  const clientNom = dest?.nom ? dest.nom : client?.type_compte === 'entreprise'
     ? (client.entreprise_nom ?? '—')
     : client?.profiles
       ? `${client.profiles.prenom} ${client.profiles.nom}`.trim()
       : '—'
-  const clientAdresse = client?.adresse_facturation ?? null
+  const clientAdresse = dest ? (dest.adresse ?? null) : (client?.adresse_facturation ?? null)
 
   // Répartition par collaborateur — utile pour un client entreprise qui veut
   // savoir qui, dans son équipe, a généré quelle part de la facture.

@@ -299,7 +299,7 @@ export function mentionsDevis(d: Pick<DevisClient, 'client_societe'>): string[] 
   return [
     "TVA non applicable, article 293 B du Code général des impôts — le montant indiqué est net de taxe.",
     d.client_societe
-      ? "En cas de retard de paiement : pénalités au taux légal en vigueur et indemnité forfaitaire "
+      ? "En cas de retard de paiement : pénalités au taux de refinancement de la BCE majoré de 10 points et indemnité forfaitaire "
         + "pour frais de recouvrement de 40 € (art. L441-10 du Code de commerce). "
         + "Pas d'escompte pour paiement anticipé."
       : "Devis gratuit et sans engagement. Pas d'escompte pour paiement anticipé.",

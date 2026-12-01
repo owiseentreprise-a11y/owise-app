@@ -7,12 +7,13 @@
  */
 import { revalidatePath } from 'next/cache'
 import { requireAdminClient } from '@/lib/supabase/server'
-import { aujourdhuiParis } from '@/lib/heure'
+import { aujourdhuiParis, decalerJour } from '@/lib/heure'
+import { genererNumeroFacture } from '@/lib/facturation'
 import { formaterMontant } from '@/lib/montant'
-import { envoyerDemandeAutocariste, envoyerConfirmationPrixAutocariste } from '@/lib/email'
+import { envoyerDemandeAutocariste, envoyerConfirmationPrixAutocariste, envoyerDecisionAutocariste, envoyerNouvelleFacture } from '@/lib/email'
 import { etatAutocariste } from '@/modules/autocar/registre'
-import { raisonsNonSollicitable, erreursOffre, echeanceCommission, delaiAnnonceHeures } from '@/modules/autocar/plateforme'
-import { admin, SITE, nouveauJeton, reglagesPlateforme, registreRecent, versDemande, LIBELLE_PRESTATION, type LigneDemande } from '../../autocar/serveur'
+import { raisonsNonSollicitable, erreursOffre, echeanceCommission, delaiAnnonceHeures, etatCommission } from '@/modules/autocar/plateforme'
+import { admin, SITE, nouveauJeton, reglagesPlateforme, registreRecent, versDemande, lignesDemande, type LigneDemande } from '../../autocar/serveur'
 
 type R = { ok: true; message?: string } | { ok: false; erreurs: string[] }
 
@@ -40,17 +41,6 @@ async function autocaristeDepuisRegistre(siren: string, email: string, telephone
 async function demandeOuverte(id: string): Promise<LigneDemande | null> {
   const { data } = await admin().from('autocar_demandes').select('*').eq('id', id).maybeSingle()
   return data && (data as LigneDemande).etat === 'ouverte' ? data as LigneDemande : null
-}
-
-const lignesDemande = (d: LigneDemande): [string, string][] => {
-  const p = d.programme as { depart?: string; arrivee?: string; heure_aller?: string; heure_retour?: string | null; resume?: string | null; enfants?: boolean }
-  return [
-    ['Voyage', `${LIBELLE_PRESTATION[d.type_prestation]} · ${d.passagers} passagers${p.enfants ? ' (dont mineurs)' : ''}`],
-    ['Départ', `${d.jour_depart}${p.heure_aller ? ' à ' + p.heure_aller : ''} — ${p.depart ?? ''}`],
-    ['Destination', p.arrivee ?? '—'],
-    ['Retour', d.jour_retour !== d.jour_depart || p.heure_retour ? `${d.jour_retour}${p.heure_retour ? ' à ' + p.heure_retour : ''}` : '—'],
-    ...(p.resume ? [['Programme', p.resume] as [string, string]] : []),
-  ]
 }
 
 /** Envoyer la demande par e-mail à un autocariste du registre : il répond par un lien, sans inscription. */
@@ -120,25 +110,176 @@ export async function lienPieceAction(documentId: string): Promise<{ ok: true; u
   return s.data ? { ok: true, url: s.data.signedUrl } : { ok: false, erreurs: ['Lien impossible.'] }
 }
 
-export async function changerStatutAutocaristeAction(transporteurId: string, statut: 'verifie' | 'suspendu' | 'exclu', motif: string): Promise<R> {
+/**
+ * Suspendre, mettre fin, rétablir — et le DIRE à l'autocariste, par écrit, avec le motif.
+ *
+ * Règlement (UE) 2019/1150, art. 4, repris à l'article 12 de ses conditions :
+ * une restriction ou une suspension est motivée par écrit au plus tard quand elle
+ * prend effet ; une fin de participation est notifiée 30 jours à l'avance, sauf
+ * obligation légale, manquements répétés ou raison impérieuse de sécurité
+ * (« sansPreavis »). Le motif était demandé ici, mais n'était envoyé à personne.
+ */
+export async function changerStatutAutocaristeAction(transporteurId: string, statut: 'verifie' | 'suspendu' | 'exclu', motif: string, sansPreavis = false): Promise<R> {
   await requireAdminClient()
-  if (statut !== 'verifie' && !motif.trim()) return { ok: false, erreurs: ['Indiquez le motif (il est communiqué à l\'autocariste).'] }
-  await admin().from('autocar_transporteurs').update({ statut, motif_statut: statut === 'verifie' ? null : motif.trim() }).eq('id', transporteurId)
+  if (statut !== 'verifie' && !motif.trim()) return { ok: false, erreurs: ['Indiquez le motif : il est envoyé à l\'autocariste.'] }
+  const db = admin()
+  const { data: t } = await db.from('autocar_transporteurs').select('email, raison_sociale, statut').eq('id', transporteurId).single()
+  if (!t) return { ok: false, erreurs: ['Autocariste introuvable.'] }
+  const jour = aujourdhuiParis()
+  let decision: 'suspendu' | 'exclu' | 'fin_programmee' | 'retabli'
+  let effetLe = jour
+  if (statut === 'exclu' && !sansPreavis) {
+    decision = 'fin_programmee'
+    effetLe = decalerJour(jour, 30)
+    await db.from('autocar_transporteurs').update({ fin_participation_le: effetLe, motif_statut: motif.trim() }).eq('id', transporteurId)
+  } else {
+    decision = statut === 'verifie' ? 'retabli' : statut
+    await db.from('autocar_transporteurs').update({ statut, motif_statut: statut === 'verifie' ? null : motif.trim(), ...(statut === 'verifie' ? { fin_participation_le: null } : {}) }).eq('id', transporteurId)
+  }
+  /* Un autocariste qui n'avait jamais été vérifié n'est pas « rétabli » : rien à lui annoncer. */
+  const envoye = decision === 'retabli' && t.statut === 'en_attente'
+    ? true
+    : await envoyerDecisionAutocariste({ email: t.email, raisonSociale: t.raison_sociale, decision, motif: motif.trim(), effetLe: formaterJour(effetLe) })
+  revalidatePath('/admin/autocar')
+  return envoye
+    ? { ok: true, message: decision === 'fin_programmee' ? `Fin de participation notifiée, effective le ${formaterJour(effetLe)}.` : 'Décision enregistrée et notifiée.' }
+    : { ok: false, erreurs: ['Décision enregistrée, mais l\'e-mail n\'est pas parti : prévenez l\'autocariste par écrit.'] }
+}
+
+const formaterJour = (j: string) => j.split('-').reverse().join('/')
+
+/** Le voyage a-t-il eu lieu ? Ce que l'autocariste ou le client a répondu (par e-mail, par téléphone). */
+export async function noterVoyageAction(commissionId: string, qui: 'transporteur' | 'client', valeur: 'realise' | 'non_realise' | null): Promise<R> {
+  await requireAdminClient()
+  const { data: c } = await admin().from('autocar_commissions').select('etat').eq('id', commissionId).single()
+  if (!c) return { ok: false, erreurs: ['Commission introuvable.'] }
+  if (c.etat === 'facturee' || c.etat === 'payee') return { ok: false, erreurs: ['La commission est déjà facturée.'] }
+  await admin().from('autocar_commissions').update(qui === 'transporteur' ? { transporteur_dit: valeur } : { client_dit: valeur }).eq('id', commissionId)
   revalidatePath('/admin/autocar')
   return { ok: true }
 }
 
-/** Commission : facturée (échéance calculée), puis payée par virement. */
-export async function marquerCommissionAction(commissionId: string, quoi: 'facturee' | 'payee'): Promise<R> {
+/** L'adresse du siège : obligatoire sur la facture de commission (art. L441-9 C. com.), absente du registre. */
+export async function adresseSiegeAction(transporteurId: string, adresse: string): Promise<R> {
   await requireAdminClient()
+  const a = adresse.trim().replace(/\s+/g, ' ')
+  if (a.length < 10 || !/\b\d{5}\b/.test(a)) return { ok: false, erreurs: ['Adresse complète attendue, avec le code postal (ex. 12 rue des Lilas, 60100 Creil).'] }
+  await admin().from('autocar_transporteurs').update({ adresse_siege: a }).eq('id', transporteurId)
+  revalidatePath('/admin/autocar')
+  return { ok: true }
+}
+
+/**
+ * Établir la facture de commission, dans la facturation d'Owise.
+ *
+ * Même table, même numérotation continue, même document, mêmes mentions que
+ * toutes les factures (facture-document.ts) : seul le bloc « Client » vient de
+ * `factures.destinataire`, l'autocariste n'ayant pas de compte client.
+ * Établie seulement quand la commission est DUE (etatCommission) : voyage
+ * confirmé, ou réputé réalisé au bout du délai tacite — article 9 des conditions.
+ * Elle n'est pas envoyée ici : l'exploitant peut d'abord s'en envoyer un exemplaire.
+ */
+export async function facturerCommissionAction(commissionId: string): Promise<R> {
+  const supabase = await requireAdminClient()
+  const db = admin()
+  const { data: c } = await db.from('autocar_commissions')
+    .select('*, offre:autocar_offres(prix_ttc_centimes, demande:autocar_demandes(reference, jour_depart, jour_retour, type_prestation, etat), transporteur:autocar_transporteurs(raison_sociale, siren, email, adresse_siege))')
+    .eq('id', commissionId).single()
+  if (!c) return { ok: false, erreurs: ['Commission introuvable.'] }
+  if (c.facture_numero) return { ok: false, erreurs: [`Déjà facturée : ${c.facture_numero}.`] }
+  const offre = c.offre as { prix_ttc_centimes: number; demande: { reference: string; jour_depart: string; jour_retour: string; type_prestation: string; etat: string }; transporteur: { raison_sociale: string; siren: string; email: string; adresse_siege: string | null } }
   const rp = await reglagesPlateforme()
   const jour = aujourdhuiParis()
-  const maj = quoi === 'facturee'
-    ? { etat: 'facturee', facturee_le: jour, echeance: echeanceCommission(rp, jour) }
-    : { etat: 'payee', payee_le: new Date().toISOString() }
-  const { error } = await admin().from('autocar_commissions').update(maj).eq('id', commissionId)
-  if (error) return { ok: false, erreurs: [error.message] }
+  const e = etatCommission(rp, { offre_acceptee: true, jour_retour: offre.demande.jour_retour, transporteur_dit: c.transporteur_dit, client_dit: c.client_dit }, jour)
+  if (e.etat !== 'due') {
+    return { ok: false, erreurs: [e.etat === 'a_confirmer'
+      ? `Pas encore due : sans confirmation, le voyage sera réputé réalisé le ${formaterJour(e.tacite_le)}.`
+      : e.etat === 'litige' ? 'Litige : l\'autocariste et le client ne disent pas la même chose. À éclaircir avant de facturer.'
+      : e.etat === 'attente_voyage' ? 'Le voyage n\'est pas terminé.'
+      : `Aucune commission due : ${e.raison}.`] }
+  }
+  const t = offre.transporteur
+  if (!t.adresse_siege) return { ok: false, erreurs: [`Renseignez d'abord l'adresse du siège de ${t.raison_sociale} : elle est obligatoire sur la facture.`] }
+
+  const { data: par } = await db.from('parametres').select('facture_taux_tva').eq('id', true).single()
+  /* Franchise en base (293 B) : HT = TTC. Le jour où Owise facture la TVA, le
+     corps « libellé|montant » ne tomberait plus juste (lireRecap compare au TTC) :
+     on refuse plutôt que d'émettre une facture au corps vide. */
+  if (Number(par?.facture_taux_tva ?? 0) !== 0) return { ok: false, erreurs: ['TVA appliquée dans les paramètres : la facture de commission avec TVA reste à construire.'] }
+
+  const montant = Math.round(c.montant_centimes) / 100
+  const assiette = formaterMontant(c.assiette_ttc_centimes / 100)
+  const taux = String(Number(c.taux)).replace('.', ',')
+  const periode = offre.demande.jour_depart === offre.demande.jour_retour
+    ? `du ${formaterJour(offre.demande.jour_depart)}`
+    : `du ${formaterJour(offre.demande.jour_depart)} au ${formaterJour(offre.demande.jour_retour)}`
+  /* Une ligne « libellé|montant » : le format que facture-document.ts relit. Le
+     libellé ne doit contenir aucune barre verticale. */
+  const libelle = `Commission de mise en relation (prestation de services) — demande ${offre.demande.reference}, voyage ${periode} — ${taux} % de ${assiette} TTC`.replace(/\|/g, '/')
+  const echeance = echeanceCommission(rp, jour)
+  const numero = await genererNumeroFacture(supabase)
+  const { data: f, error } = await db.from('factures').insert({
+    client_id: null,
+    numero,
+    statut: 'en_attente',
+    montant_ht: montant,
+    tva: 0,
+    montant_ttc: montant,
+    notes: `${libelle}|${montant}`,
+    date_emission: jour,
+    date_echeance: `${echeance}T12:00:00+01:00`,
+    destinataire: { nom: t.raison_sociale, adresse: `${t.adresse_siege}, SIREN ${t.siren.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3')}`, email: t.email },
+  }).select('id').single()
+  if (error || !f) return { ok: false, erreurs: [error?.message ?? 'Facture non créée.'] }
+  await db.from('autocar_commissions').update({ etat: 'facturee', facturee_le: jour, echeance, facture_numero: numero }).eq('id', commissionId)
   revalidatePath('/admin/autocar')
+  revalidatePath('/admin/facturation')
+  return { ok: true, message: `Facture ${numero} établie (${formaterMontant(montant)}, échéance ${formaterJour(echeance)}). Envoyez-vous un exemplaire avant de l'adresser à l'autocariste.` }
+}
+
+/** Envoyer la facture de commission : à l'exploitant (exemplaire) ou à l'autocariste. PDF joint. */
+export async function envoyerFactureCommissionAction(commissionId: string, destinataire: 'moi' | 'autocariste'): Promise<R> {
+  await requireAdminClient()
+  const db = admin()
+  const { data: c } = await db.from('autocar_commissions').select('facture_numero, offre:autocar_offres(transporteur:autocar_transporteurs(raison_sociale, email))').eq('id', commissionId).single()
+  if (!c?.facture_numero) return { ok: false, erreurs: ['Établissez d\'abord la facture.'] }
+  const { data: f } = await db.from('factures').select('id, numero, montant_ht, montant_ttc, date_echeance').eq('numero', c.facture_numero).single()
+  if (!f) return { ok: false, erreurs: ['Facture introuvable.'] }
+  const t = (c.offre as unknown as { transporteur: { raison_sociale: string; email: string } }).transporteur
+  /* L'adresse d'Owise vient des réglages, jamais écrite en dur. */
+  const { data: id } = await db.from('parametres').select('societe_email').eq('id', true).single()
+  if (destinataire === 'moi' && !id?.societe_email) return { ok: false, erreurs: ['Aucune adresse e-mail d’entreprise dans Paramètres.'] }
+  try {
+    await envoyerNouvelleFacture({
+      clientEmail: destinataire === 'moi' ? String(id?.societe_email) : t.email,
+      clientNom: t.raison_sociale,
+      factureNumero: f.numero,
+      montantHt: Number(f.montant_ht),
+      montantTtc: Number(f.montant_ttc),
+      tauxTva: 0,
+      dateEcheance: f.date_echeance,
+      refCourse: f.numero,
+      lienFacture: '',
+      factureId: f.id,
+      sansEspaceClient: true,
+      exemplaire: destinataire === 'moi',
+    })
+  } catch (e) {
+    return { ok: false, erreurs: [`Envoi impossible : ${(e as Error).message}`] }
+  }
+  return { ok: true, message: destinataire === 'moi' ? 'Exemplaire envoyé à votre messagerie.' : `Facture envoyée à ${t.email}.` }
+}
+
+/** Commission payée : la commission ET la facture Owise passent à « payée ». */
+export async function marquerCommissionPayeeAction(commissionId: string): Promise<R> {
+  await requireAdminClient()
+  const db = admin()
+  const { data: c } = await db.from('autocar_commissions').select('facture_numero, etat').eq('id', commissionId).single()
+  if (!c || c.etat !== 'facturee' || !c.facture_numero) return { ok: false, erreurs: ['Seule une commission facturée peut être marquée payée.'] }
+  await db.from('autocar_commissions').update({ etat: 'payee', payee_le: new Date().toISOString() }).eq('id', commissionId)
+  await db.from('factures').update({ statut: 'payee', mode_paiement: 'virement' }).eq('numero', c.facture_numero)
+  revalidatePath('/admin/autocar')
+  revalidatePath('/admin/facturation')
   return { ok: true }
 }
 

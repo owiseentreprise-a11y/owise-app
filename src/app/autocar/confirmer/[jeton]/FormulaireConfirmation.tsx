@@ -16,7 +16,7 @@ export default function FormulaireConfirmation({ jeton, prix, validite, demain, 
         <label>Votre prix TTC (€)<input name="prix" inputMode="decimal" defaultValue={prix} required /></label>
         <label>Valable jusqu&apos;au<input name="validite" type="date" min={demain} max={jourDepart} defaultValue={validite} required /></label>
       </div>
-      <label className="ac-coche"><input type="checkbox" name="cgu" required /><span>Je confirme ce prix, fixé par moi, et j&apos;accepte les conditions des autocaristes partenaires (je suis seul vendeur et responsable du transport ; commission due si le client me choisit et que le voyage a lieu).</span></label>
+      <label className="ac-coche"><input type="checkbox" name="cgu" required /><span>Je confirme ce prix, fixé par moi, et j&apos;accepte les conditions des autocaristes (je suis seul vendeur et responsable du transport ; commission due si le client me choisit et que le voyage a lieu).</span></label>
       {e.length > 0 && <div className="ac-erreurs" role="alert"><ul>{e.map(x => <li key={x}>{x}</li>)}</ul></div>}
       <div><button type="submit" className="ac-btn ac-btn-or" disabled={en}>{en ? 'Envoi…' : 'Je confirme mon prix'}</button></div>
     </form>

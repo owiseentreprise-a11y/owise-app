@@ -26,7 +26,7 @@ export default async function PageConfirmer({ params }: { params: Promise<{ jeto
         {o.confirmee_le ? <div className="ac-ok">Prix confirmé : il est présenté au client.</div>
           : d.etat !== 'ouverte' ? <p className="ac-note">Le client a déjà choisi : cette demande est close.</p>
           : <FormulaireConfirmation jeton={jeton} prix={(o.prix_ttc_centimes / 100).toFixed(2).replace('.', ',')} validite={o.valable_jusqu_au} demain={decalerJour(aujourdhuiParis(), 1)} jourDepart={d.jour_depart} />}
-        <p className="ac-petit" style={{ marginTop: 14 }}>Vous restez libre de corriger ce prix avant de le confirmer. <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>Conditions des autocaristes partenaires</Link></p>
+        <p className="ac-petit" style={{ marginTop: 14 }}>Vous restez libre de corriger ce prix avant de le confirmer. <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>Conditions des autocaristes</Link></p>
       </section>
     </main>
   )

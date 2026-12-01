@@ -117,6 +117,7 @@ verifier(c({ transporteur_dit: 'realise' }, '2027-03-13').etat === 'due', 'l\'au
 verifier(c({ client_dit: 'realise' }, '2027-03-13').etat === 'due', 'le client confirme dans son avis : due, même si l\'autocariste se tait')
 verifier(c({ transporteur_dit: 'non_realise' }, '2027-04-01').etat === 'sans_objet', 'voyage annulé selon l\'autocariste, rien de contraire : pas de commission')
 verifier(c({ transporteur_dit: 'non_realise', client_dit: 'realise' }, '2027-03-14').etat === 'litige', 'l\'autocariste dit « pas eu lieu », le client dit « eu lieu » : LITIGE pour l\'administrateur')
+verifier(c({ transporteur_dit: 'realise', client_dit: 'non_realise' }, '2027-03-14').etat === 'litige', 'l’autocariste dit « eu lieu », le client dit « pas eu lieu » : LITIGE aussi (conditions, art. 9)')
 
 console.log('\n— Avis et exclusion')
 verifier(!P.exclusionProposee(R, [1, 1]).proposee, '2 avis à 1/5 : pas encore d\'exclusion (3 avis minimum)')

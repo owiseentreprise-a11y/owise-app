@@ -313,6 +313,9 @@ export function etatCommission(
 ): EtatCommission {
   if (!x.offre_acceptee) return { etat: 'sans_objet', raison: 'aucune offre acceptée' }
   if (x.transporteur_dit === 'non_realise' && x.client_dit === 'realise') return { etat: 'litige', raison: "l'autocariste dit que le voyage n'a pas eu lieu, le client dit le contraire" }
+  /* Dans l'autre sens aussi : les conditions (art. 9) mettent la commission EN SUSPENS
+     dès que les déclarations se contredisent — pas « due » sur la seule parole de l'autocariste. */
+  if (x.transporteur_dit === 'realise' && x.client_dit === 'non_realise') return { etat: 'litige', raison: "l'autocariste dit que le voyage a eu lieu, le client dit le contraire" }
   if (x.transporteur_dit === 'realise') return { etat: 'due', motif: 'confirme_transporteur' }
   if (x.client_dit === 'realise') return { etat: 'due', motif: 'confirme_client' }
   if (x.transporteur_dit === 'non_realise' || x.client_dit === 'non_realise') return { etat: 'sans_objet', raison: 'voyage non réalisé' }

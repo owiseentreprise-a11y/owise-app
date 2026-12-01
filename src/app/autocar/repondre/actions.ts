@@ -33,7 +33,9 @@ export async function repondreSollicitationAction(jeton: string, saisie: { prix_
   if (!s) return { ok: false, erreurs: ['Lien invalide.'] }
   const demande = s.demande as LigneDemande
   if (demande.etat !== 'ouverte') return { ok: false, erreurs: ['Le client a déjà choisi : cette demande est close. Merci pour votre réactivité.'] }
-  if (!saisie.accepte) return { ok: false, erreurs: ['Les conditions des autocaristes partenaires doivent être acceptées.'] }
+  if (!saisie.accepte) return { ok: false, erreurs: ['Les conditions des autocaristes doivent être acceptées.'] }
+  const { count: actives } = await db.from('autocar_offres').select('id', { count: 'exact', head: true }).eq('demande_id', demande.id).in('etat', ['envoyee', 'vue'])
+  if ((actives ?? 0) >= (await reglagesPlateforme()).offres_max) return { ok: false, erreurs: ['Cette demande a déjà reçu le nombre maximal d’offres : elle est complète. Merci pour votre réactivité.'] }
   const prix = Math.round(Number(saisie.prix_ttc_euros.replace(/\s/g, '').replace(',', '.')) * 100)
   const offre = { prix_ttc_centimes: prix, valable_jusqu_au: saisie.valable_jusqu_au, message: saisie.message.trim() }
   const e = erreursOffre(offre, versDemande(demande), aujourdhuiParis())
@@ -61,7 +63,7 @@ export async function confirmerPrixAction(jeton: string, saisie: { prix_ttc_euro
   if (o.confirmee_le) return { ok: false, erreurs: ['Ce prix est déjà confirmé.'] }
   const demande = o.demande as LigneDemande
   if (demande.etat !== 'ouverte') return { ok: false, erreurs: ['Le client a déjà choisi : cette demande est close.'] }
-  if (!saisie.accepte) return { ok: false, erreurs: ['Les conditions des autocaristes partenaires doivent être acceptées.'] }
+  if (!saisie.accepte) return { ok: false, erreurs: ['Les conditions des autocaristes doivent être acceptées.'] }
   const prix = Math.round(Number(saisie.prix_ttc_euros.replace(/\s/g, '').replace(',', '.')) * 100)
   const e = erreursOffre({ prix_ttc_centimes: prix, valable_jusqu_au: saisie.valable_jusqu_au, message: o.message ?? '' }, versDemande(demande), aujourdhuiParis())
   if (e.length) return { ok: false, erreurs: e }

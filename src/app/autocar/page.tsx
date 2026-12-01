@@ -19,12 +19,12 @@ export default async function PageAutocar() {
         <h1>Votre groupe, <em>chiffré tout de suite.</em></h1>
         <p className="ac-intro">
           Une estimation complète en quelques secondes — temps de conduite légal, second conducteur, péages, hôtel du conducteur, parkings —
-          puis les offres fermes d&apos;autocaristes à la licence vérifiée, sous {rp.delai_reponse_heures} h ({rp.delai_reponse_circuit_heures} h pour un voyage de plusieurs jours).
+          puis les offres fermes d&apos;autocaristes à la licence vérifiée, invités à répondre sous {rp.delai_reponse_heures} h ({rp.delai_reponse_circuit_heures} h pour un voyage de plusieurs jours).
         </p>
       </div>
       <FormulaireDemande demain={decalerJour(aujourdhuiParis(), 1)} />
       <p className="ac-petit" style={{ maxWidth: '70ch' }}>
-        Owise vous met en relation avec des autocaristes partenaires. Le transport est assuré et facturé par l&apos;autocariste que vous choisissez, seul responsable de son exécution.
+        Owise vous met en relation avec des autocaristes inscrits. Le transport est assuré et facturé par l&apos;autocariste que vous choisissez, seul responsable de son exécution.
         L&apos;estimation est indicative : chaque autocariste propose librement son prix.
       </p>
     </main>

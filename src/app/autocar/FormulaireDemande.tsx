@@ -91,7 +91,7 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
               <li>Le repas et l&apos;hôtel du conducteur quand il dort sur place</li>
               <li>Le retour du car à vide, la saison, plusieurs cars si le groupe l&apos;exige</li>
             </ul>
-            <p className="ac-petit">Aucun frais à régler à bord : tout est dans le prix de l&apos;autocariste.</p>
+            <p className="ac-petit">Estimation tout compris : conducteurs, carburant, péages, frais de route. Chaque offre précise ce qu&apos;elle comprend.</p>
           </section>
         )}
         {res?.ok && (

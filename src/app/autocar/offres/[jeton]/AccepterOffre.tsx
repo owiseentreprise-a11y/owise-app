@@ -12,7 +12,7 @@ export default function AccepterOffre({ jeton, offreId, autocariste }: { jeton: 
   if (!confirmer) return <button type="button" className="ac-btn ac-btn-ligne" onClick={() => setConfirmer(true)}>Choisir cette offre</button>
   return (
     <div className="ac-pile" style={{ gap: 10 }}>
-      <p className="ac-note" style={{ margin: 0 }}>Vous commandez le transport à <strong>{autocariste}</strong>, aux conditions de son offre. Vous paierez l&apos;autocariste directement ; les autres offres seront déclinées.</p>
+      <p className="ac-note" style={{ margin: 0 }}>Vous commandez le transport à <strong>{autocariste}</strong>, aux conditions de son offre. Vous paierez l&apos;autocariste directement ; les autres offres ne seront plus disponibles.</p>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button type="button" className="ac-btn ac-btn-or" disabled={en} onClick={async () => {
           setEn(true); setE([])

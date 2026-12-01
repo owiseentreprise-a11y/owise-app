@@ -28,10 +28,11 @@ export async function GET() {
   const header = ['Numéro', 'Client', 'Type', 'Date émission', 'Date échéance', 'Montant HT', 'Montant TTC', 'Statut']
   const rows = factures.map(f => {
     const client = (f as any).clients
-    const clientNom = client?.type_compte === 'entreprise'
+    const dest = !client ? (f as any).destinataire as { nom?: string } | null : null
+    const clientNom = dest?.nom ? dest.nom : client?.type_compte === 'entreprise'
       ? (client.entreprise_nom ?? '')
       : client?.profiles ? `${client.profiles.prenom} ${client.profiles.nom}` : ''
-    const type = client?.type_compte === 'entreprise' ? 'Entreprise' : 'Particulier'
+    const type = dest ? 'Autocariste (commission)' : client?.type_compte === 'entreprise' ? 'Entreprise' : 'Particulier'
     const statut = { en_attente: 'En attente', payee: 'Payée', retard: 'En retard' }[f.statut as string] ?? f.statut
     return [
       escape(f.numero),

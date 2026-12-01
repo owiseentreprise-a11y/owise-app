@@ -4,13 +4,14 @@
  * Tout chiffre est RECALCULÉ ici, côté serveur : rien de ce que le navigateur envoie n'est cru.
  */
 import { headers } from 'next/headers'
+import { VERSION_CLIENTS } from './conditions/textes'
 import { randomBytes } from 'crypto'
 import { aujourdhuiParis, decalerJour } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
 import { refuser } from '@/lib/quota'
 import { geocoderAdresse } from '@/lib/geo'
 import {
-  envoyerDemandeRecueClient, envoyerAdminNouvelleDemandeAutocar, envoyerOffreAccepteeClient, envoyerOffreAccepteeAutocariste,
+  envoyerDemandeRecueClient, envoyerAdminNouvelleDemandeAutocar, envoyerOffreAccepteeClient, envoyerOffreAccepteeAutocariste, envoyerOffreNonRetenue,
 } from '@/lib/email'
 import { lireReglagesAutocar } from '@/modules/autocar/adaptateurs/supabase'
 import { mesurerTrajet } from '@/modules/autocar/adaptateurs/google-itineraire'
@@ -135,6 +136,8 @@ export async function creerDemandeAction(s: SaisieVoyage, c: SaisieClient): Prom
     programme: { depart: calc.depart, arrivee: calc.arrivee, heure_aller: s.heure_aller, heure_retour: s.heure_retour || null, enfants: s.enfants, resume: s.programme.trim() || null, solution: calc.estimation?.solution ?? null, sans_estimation: calc.sansEstimation },
     estimation_ttc_centimes: calc.estimation?.totalTtcCentimes ?? null,
     client_type: c.client_type, client_nom: c.nom.trim(), client_email: c.email.trim().toLowerCase(), client_telephone: c.telephone.trim(),
+    /* Preuve de l acceptation des conditions (version, instant, IP) : article 1 des conditions clients. */
+    cgu_version: VERSION_CLIENTS, cgu_acceptees_le: new Date().toISOString(), cgu_ip: await ipVisiteur(),
   })
   if (error) { console.error('[AUTOCAR] demande :', error.message); return { ok: false, erreurs: ['Envoi impossible pour le moment. Réessayez dans quelques minutes.'] } }
   const lien = `${SITE}/autocar/offres/${jeton}`
@@ -175,8 +178,9 @@ export async function accepterOffreClientAction(jetonDemande: string, offreId: s
   /* Une seule offre acceptée par demande : garantie aussi par un index unique en base. */
   const { data: prise, error: e1 } = await db.from('autocar_offres').update({ etat: 'acceptee' }).eq('id', offre.id).in('etat', ['envoyee', 'vue']).select('id')
   if (e1 || !prise?.length) return { ok: false, erreurs: ['Une offre a déjà été choisie pour cette demande.'] }
-  await db.from('autocar_offres').update({ etat: 'refusee' }).eq('demande_id', demande.id).neq('id', offre.id).in('etat', ['envoyee', 'vue'])
-  await db.from('autocar_demandes').update({ etat: 'offre_acceptee', acceptee_le: new Date().toISOString() }).eq('id', demande.id)
+  const { data: nonRetenues } = await db.from('autocar_offres').update({ etat: 'refusee' }).eq('demande_id', demande.id).neq('id', offre.id).in('etat', ['envoyee', 'vue'])
+    .select('transporteur:autocar_transporteurs(email, raison_sociale)')
+  await db.from('autocar_demandes').update({ etat: 'offre_acceptee', acceptee_le: new Date().toISOString(), acceptee_ip: await ipVisiteur() }).eq('id', demande.id)
   const taux = tauxCommission(rp, versDemande(demande))
   const montant = commissionCentimes(offre.prix_ttc_centimes, taux)
   await db.from('autocar_commissions').insert({ offre_id: offre.id, taux, assiette_ttc_centimes: offre.prix_ttc_centimes, montant_centimes: montant, moyen: rp.carte_obligatoire ? 'carte' : 'virement' })
@@ -188,6 +192,11 @@ export async function accepterOffreClientAction(jetonDemande: string, offreId: s
     prix: formaterMontant(offre.prix_ttc_centimes / 100), commission: `${formaterMontant(montant / 100)} (${String(taux).replace('.', ',')} %)`,
     lignes: [['Voyage', `${LIBELLE_PRESTATION[demande.type_prestation]} · ${demande.passagers} passagers`], ['Départ', `${demande.jour_depart} ${prog.heure_aller ?? ''} — ${prog.depart ?? ''}`], ['Destination', prog.arrivee ?? '—'], ['Retour', demande.jour_retour]],
   })
+  /* Les autres sont prévenus qu'ils ne sont pas retenus : rien d'autre (ni le gagnant, ni son prix — art. 2 des conditions des autocaristes). */
+  for (const n of nonRetenues ?? []) {
+    const t = n.transporteur as unknown as { email: string; raison_sociale: string } | null
+    if (t) await envoyerOffreNonRetenue({ email: t.email, raisonSociale: t.raison_sociale, reference: demande.reference })
+  }
   return { ok: true }
 }
 

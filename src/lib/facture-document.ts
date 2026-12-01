@@ -231,6 +231,14 @@ function lireRecap(notes: string | null | undefined, montantTtc: number): { libe
   return somme === Math.round(montantTtc * 100) / 100 ? lignes : []
 }
 
+/** Jours entre l'émission et l'échéance, ou null si l'une manque ou si l'écart est nul. */
+function delaiDeLaFacture(emission: string | null | undefined, echeance: string | null | undefined): number | null {
+  if (!emission || !echeance) return null
+  const jour = (v: string) => Date.UTC(Number(v.slice(0, 4)), Number(v.slice(5, 7)) - 1, Number(v.slice(8, 10)))
+  const j = Math.round((jour(echeance) - jour(emission)) / 86400000)
+  return j > 0 ? j : null
+}
+
 /** Format identique à celui des pages facture, pour que les trois concordent. */
 function dateLongue(v: string | null | undefined): string {
   if (!v) return '—'
@@ -288,7 +296,15 @@ export async function chargerDocumentFacture(factureId: string): Promise<Documen
      on ne reecrit pas cette lecture ici. */
   const compteEmail = f.client_id ? await getUserEmail(String(f.client_id)) : null
 
-  const nomClient = c?.type_compte === 'entreprise'
+  /* Facture adressée à une entreprise SANS compte client — la commission
+     d'un autocariste partenaire. Le bloc « Client » vient alors de
+     `factures.destinataire`, écrit à la création de la facture ; le reste
+     du document (numérotation, mentions, banque) est le même. */
+  const dest = !c && f.destinataire && typeof f.destinataire === 'object'
+    ? f.destinataire as { nom?: string; adresse?: string; email?: string }
+    : null
+
+  const nomClient = dest ? (dest.nom ?? '—') : c?.type_compte === 'entreprise'
     ? (c.entreprise_nom ?? '—')
     : `${c?.prenom || c?.profiles?.prenom || ''} ${c?.nom || c?.profiles?.nom || ''}`.trim() || '—'
 
@@ -311,7 +327,7 @@ export async function chargerDocumentFacture(factureId: string): Promise<Documen
     montantTtc: Number(f.montant_ttc),
     client: {
       nom: nomClient,
-      adresse: c?.adresse_facturation ?? null,
+      adresse: dest ? (dest.adresse ?? null) : (c?.adresse_facturation ?? null),
       /* « À l'attention de … » : le représentant chez le client. On ne le
        * nomme que si TOUTES les courses de la facture pointent le même, sinon
        * désigner quelqu'un serait arbitraire. */
@@ -326,7 +342,7 @@ export async function chargerDocumentFacture(factureId: string): Promise<Documen
          On lit la table `clients` d'abord (une adresse de facturation peut
          differer volontairement du contact), puis le profil. */
       telephone: formaterTelephone(c?.tel ?? c?.profiles?.telephone),
-      email: c?.email ?? compteEmail ?? null,
+      email: dest ? (dest.email ?? null) : (c?.email ?? compteEmail ?? null),
     },
     societe: {
       nom:        p?.societe_nom ?? 'OWISE',
@@ -355,7 +371,11 @@ export async function chargerDocumentFacture(factureId: string): Promise<Documen
      */
     prestataire: construirePrestataire(p as LigneParametres | null),
     datePrestation: datePrestations(coursesRes.data),
-    delaiPaiement: Number(p?.facture_delai_paiement ?? 15),
+    /* Le délai IMPRIMÉ est celui de CETTE facture : de son émission à son
+       échéance. Le réglage général n'est qu'un repli. Le document écrivait
+       « sous 15 jours » (réglage) au-dessus d'une échéance posée à 30 jours
+       à la création — deux délais pour une même facture. */
+    delaiPaiement: delaiDeLaFacture(f.date_emission, f.date_echeance) ?? Number(p?.facture_delai_paiement ?? 15),
     /**
      * Récapitulatif par nature, au-dessus du total : « 5 transferts × 110 € »,
      * « Attentes », « 6 arrêts supplémentaires × 20 € ».
@@ -438,8 +458,14 @@ function mentionsDuDocument(
     })
   }
   lignes.push({
-    texte: 'En cas de retard de paiement : pénalités au taux légal en vigueur et indemnité '
-      + 'forfaitaire pour frais de recouvrement de 40 € (art. L441-10 du Code de commerce). '
+    /* « Au taux légal » était faux : entre professionnels, le taux ne peut
+       être inférieur à TROIS fois le taux légal, et à défaut de stipulation
+       c'est le taux de refinancement de la BCE majoré de 10 points
+       (art. L441-10 II du Code de commerce). Relevé le 2026-12-01 en
+       relisant les conditions des autocaristes, qui fixent ce taux. */
+    texte: 'En cas de retard de paiement : pénalités au taux de refinancement de la Banque centrale '
+      + 'européenne majoré de 10 points et indemnité forfaitaire pour frais de recouvrement de 40 € '
+      + '(art. L441-10 du Code de commerce). '
       + "Pas d'escompte pour paiement anticipé.",
   })
   const reglees = (mentionsReglees ?? '').trim()

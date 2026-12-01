@@ -44,7 +44,7 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
           {acceptee && (
             <div className="ac-ok" role="status">
               Vous avez choisi <strong>{acceptee.transporteur.raison_sociale}</strong> pour {formaterMontant(acceptee.prix_ttc_centimes / 100)} TTC.
-              L&apos;autocariste vous contacte pour signer son contrat et vous facturer. Ses coordonnées vous ont été envoyées par e-mail.
+              Le contrat de transport est conclu avec l&apos;autocariste, aux conditions de son offre. Il vous contacte pour organiser le voyage et vous adresser sa facture ou sa demande d&apos;acompte. Ses coordonnées vous ont été envoyées par e-mail.
             </div>
           )}
           {!acceptee && classees.length === 0 && (
@@ -81,10 +81,10 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
             <h3>Comment ça se passe</h3>
             <ol className="ac-etapes" style={{ marginTop: 12 }}>
               <li><span>Vous choisissez une offre : l&apos;autocariste reçoit vos coordonnées.</span></li>
-              <li><span>Il vous envoie son contrat et ses conditions, et encaisse l&apos;acompte.</span></li>
-              <li><span>Le jour J, rien à payer à bord.</span></li>
+              <li><span>Il vous envoie sa facture ou sa demande d&apos;acompte, et les informations du voyage.</span></li>
+              <li><span>Vous payez l&apos;autocariste selon son offre : Owise ne vous demande jamais de paiement.</span></li>
             </ol>
-            <p className="ac-petit">Owise vous met en relation avec des autocaristes partenaires. Le transport est assuré et facturé par l&apos;autocariste que vous choisissez, seul responsable de son exécution.</p>
+            <p className="ac-petit">Owise vous met en relation avec des autocaristes inscrits. Le transport est assuré et facturé par l&apos;autocariste que vous choisissez, seul responsable de son exécution.</p>
           </section>
         </aside>
       </div>

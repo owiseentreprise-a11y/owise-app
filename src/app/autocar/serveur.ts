@@ -90,3 +90,15 @@ export const LIBELLE_DOCUMENT: Record<TypeDocument, string> = {
   registre: 'Inscription au registre des transporteurs', licence: 'Licence communautaire (copie)', assurance_rc: 'Attestation d\'assurance responsabilité civile',
   urssaf: 'Attestation de vigilance URSSAF (moins de 6 mois)', kbis: 'Extrait Kbis (moins de 3 mois)',
 }
+
+/** Le résumé d'une demande, tel qu'il s'écrit dans les e-mails aux autocaristes et à l'exploitant (jamais de coordonnées du client). */
+export const lignesDemande = (d: LigneDemande): [string, string][] => {
+  const p = d.programme as { depart?: string; arrivee?: string; heure_aller?: string; heure_retour?: string | null; resume?: string | null; enfants?: boolean }
+  return [
+    ['Voyage', `${LIBELLE_PRESTATION[d.type_prestation]} · ${d.passagers} passagers${p.enfants ? ' (dont mineurs)' : ''}`],
+    ['Départ', `${d.jour_depart}${p.heure_aller ? ' à ' + p.heure_aller : ''} — ${p.depart ?? ''}`],
+    ['Destination', p.arrivee ?? '—'],
+    ['Retour', d.jour_retour !== d.jour_depart || p.heure_retour ? `${d.jour_retour}${p.heure_retour ? ' à ' + p.heure_retour : ''}` : '—'],
+    ...(p.resume ? [['Programme', p.resume] as [string, string]] : []),
+  ]
+}

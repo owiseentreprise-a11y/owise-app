@@ -91,9 +91,16 @@ try {
   cree.fichiers = docs.map(d => d.fichier)
   verifier(docs.length === 1 && !docs[0].valide && docs[0].expire_le === '2027-12-31', 'pièce déposée, NON valide tant qu\'Owise ne l\'a pas vérifiée')
 
-  /* Carte : la page hébergée de Stripe (mode test) s'ouvre bien. */
-  await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Enregistrer une carte')).click())])
-  verifier(page.url().startsWith('https://checkout.stripe.com/'), `enregistrement de la carte : page sécurisée de Stripe ouverte`)
+  /* Carte : seulement si le réglage la rend obligatoire. Sinon, les conditions (art. 9) ne
+     prévoient que le virement, et l'espace ne doit PAS proposer d'enregistrer une carte. */
+  const { data: plat } = await db.from('autocar_plateforme').select('carte_obligatoire').single()
+  const boutonCarte = await page.evaluate(() => [...document.querySelectorAll('button')].some(b => b.textContent.includes('Enregistrer une carte')))
+  if (plat.carte_obligatoire) {
+    await Promise.all([page.waitForNavigation({ timeout: 60000 }), page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Enregistrer une carte')).click())])
+    verifier(page.url().startsWith('https://checkout.stripe.com/'), `enregistrement de la carte : page sécurisée de Stripe ouverte`)
+  } else {
+    verifier(!boutonCarte, 'carte non prévue aux conditions : l’espace ne propose pas d’en enregistrer une')
+  }
 
   console.log('\n— Une fois tout vérifié (simulé ici : pièces validées, compte validé, carte présente)')
   const types = ['registre', 'licence', 'assurance_rc', 'urssaf', 'kbis']

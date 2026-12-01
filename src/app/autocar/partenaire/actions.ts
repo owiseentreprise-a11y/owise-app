@@ -5,6 +5,7 @@
  * par le navigateur.
  */
 import { revalidatePath } from 'next/cache'
+import { headers } from 'next/headers'
 import { aujourdhuiParis } from '@/lib/heure'
 import { getStripe } from '@/lib/stripe'
 import { envoyerLienAutocariste, envoyerAdminNouvelAutocariste, envoyerOffreRecueClient } from '@/lib/email'
@@ -17,6 +18,12 @@ import {
   admin, SITE, nouveauJeton, reglagesPlateforme, registreRecent, transporteurParJeton, documentsDe, versRegles,
   versDemande, type LigneDemande,
 } from '../serveur'
+
+/** Preuve de l acceptation des conditions : version, instant ET adresse IP (article 1 des conditions des autocaristes). */
+async function ipPartenaire(): Promise<string> {
+  const h = await headers()
+  return h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || 'inconnue'
+}
 
 type Resultat = { ok: true } | { ok: false; erreurs: string[] }
 
@@ -54,7 +61,7 @@ export async function inscrireAutocaristeAction(f: Inscription): Promise<Resulta
   const { error } = await db.from('autocar_transporteurs').insert({
     siren, raison_sociale: f.raison_sociale.trim(), email: f.email.trim().toLowerCase(), telephone: f.telephone.trim(),
     departements: [...new Set(f.departements)].sort(), places_max: f.places_max, nb_vehicules: f.nb_vehicules,
-    cgu_version: r.cgu_transporteur_version, cgu_acceptees_le: new Date().toISOString(),
+    cgu_version: r.cgu_transporteur_version, cgu_acceptees_le: new Date().toISOString(), cgu_ip: await ipPartenaire(),
     jeton_hash: hash, jeton_cree_le: new Date().toISOString(), ...infos,
   })
   if (error) {
@@ -72,7 +79,7 @@ export async function accepterConditionsAction(jeton: string): Promise<Resultat>
   const t = await transporteurParJeton(jeton)
   if (!t) return { ok: false, erreurs: ['Lien invalide.'] }
   const r = await reglagesPlateforme()
-  await admin().from('autocar_transporteurs').update({ cgu_version: r.cgu_transporteur_version, cgu_acceptees_le: new Date().toISOString() }).eq('id', t.id)
+  await admin().from('autocar_transporteurs').update({ cgu_version: r.cgu_transporteur_version, cgu_acceptees_le: new Date().toISOString(), cgu_ip: await ipPartenaire() }).eq('id', t.id)
   revalidatePath(`/autocar/partenaire/${jeton}`)
   return { ok: true }
 }

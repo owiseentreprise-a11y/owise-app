@@ -1456,7 +1456,7 @@ export async function envoyerDemandeBloquee(params: {
 // ── AUTOCAR : plateforme de mise en relation (AUTOCAR.md § 9) ────────────────
 // Owise n'est PAS le transporteur : chaque message destiné à un client le redit.
 
-const MENTION_INTERMEDIAIRE_AUTOCAR = "Owise vous met en relation avec des autocaristes partenaires. Le transport est assuré et facturé par l'autocariste que vous choisissez, seul responsable de son exécution."
+const MENTION_INTERMEDIAIRE_AUTOCAR = "Owise vous met en relation avec des autocaristes inscrits. Le transport est assuré et facturé par l'autocariste que vous choisissez, seul responsable de son exécution."
 const bouton = (href: string, texte: string) =>
   `<a href="${href}" style="display:inline-block;background:#C9A84C;color:#09091A;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600;">${texte}</a>`
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
@@ -1464,9 +1464,9 @@ const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt
 /** Le lien privé d'un autocariste : à l'inscription, ou quand il le redemande. */
 export async function envoyerLienAutocariste(p: { email: string; raisonSociale: string; lien: string; nouveau: boolean }): Promise<boolean> {
   const html = base(`
-    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">${p.nouveau ? 'Bienvenue parmi les autocaristes partenaires' : 'Votre lien d\'accès'}</h2>
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">${p.nouveau ? 'Bienvenue sur la plateforme autocar' : 'Votre lien d\'accès'}</h2>
     <p style="margin:0 0 20px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)},<br>${p.nouveau
-      ? 'votre inscription est enregistrée. Déposez vos pièces et enregistrez une carte pour la commission : dès que tout est vérifié, vous recevez les demandes de votre zone.'
+      ? 'votre inscription est enregistrée. Déposez vos pièces (licence, assurance, URSSAF, Kbis) : dès qu\'elles sont vérifiées, vous recevez les demandes de votre zone.'
       : 'voici le lien de votre espace partenaire.'}</p>
     <p style="margin:0 0 24px;">${bouton(p.lien, 'Ouvrir mon espace')}</p>
     <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Ce lien est personnel : ne le transférez pas. Il remplace un mot de passe.</p>
@@ -1522,7 +1522,7 @@ export async function envoyerOffreRecueClient(p: { email: string; reference: str
 export async function envoyerDemandeRecueClient(p: { email: string; nom: string; reference: string; lien: string; delaiHeures: number; estimation: string | null }): Promise<boolean> {
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Votre demande est enregistrée</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, nous sollicitons dès maintenant les autocaristes partenaires. Vous recevrez leurs offres fermes sous ${p.delaiHeures} h ouvrées, sur votre page privée.</p>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, nous transmettons votre demande aux autocaristes de votre zone, invités à répondre sous ${p.delaiHeures} h. Leurs offres s'afficheront sur votre page privée ; vous êtes libre de n'en retenir aucune.</p>
     ${p.estimation ? `<p style="margin:0 0 20px;font-size:14px;color:#555;">Estimation Owise : <strong>${p.estimation} TTC</strong> — indicative ; chaque autocariste propose son propre prix.</p>` : ''}
     <p style="margin:0 0 24px;">${bouton(p.lien, 'Suivre ma demande')}</p>
     <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Référence ${p.reference}. ${MENTION_INTERMEDIAIRE_AUTOCAR}</p>
@@ -1546,13 +1546,13 @@ export async function envoyerAdminNouvelleDemandeAutocar(p: { reference: string;
 export async function envoyerOffreAccepteeClient(p: { email: string; reference: string; autocariste: string; siren: string; telephone: string | null; emailAutocariste: string; prix: string }): Promise<boolean> {
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Vous avez choisi ${esc(p.autocariste)}</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">L'autocariste vous contacte pour signer son contrat et vous facturer directement. Vous pouvez aussi le joindre :</p>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Le contrat de transport est conclu avec l'autocariste aux conditions de son offre. Il vous contacte pour organiser le voyage et vous facturer directement. Vous pouvez aussi le joindre :</p>
     <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
       <table width="100%" cellpadding="0" cellspacing="0">
         ${row('Autocariste', esc(p.autocariste))}${row('SIREN', p.siren)}${row('E-mail', esc(p.emailAutocariste))}${p.telephone ? row('Téléphone', esc(p.telephone)) : ''}${row('Prix de son offre', `${p.prix} TTC`)}${row('Référence', p.reference)}
       </table>
     </div>
-    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">${MENTION_INTERMEDIAIRE_AUTOCAR} Le paiement se fait auprès de l'autocariste, jamais à bord.</p>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">${MENTION_INTERMEDIAIRE_AUTOCAR} Vous payez l'autocariste directement, selon son offre : Owise ne vous demandera jamais de paiement.</p>
   `)
   return send(p.email, `Votre autocariste pour ${p.reference} : ${p.autocariste}`, html)
 }
@@ -1561,13 +1561,14 @@ export async function envoyerOffreAccepteeClient(p: { email: string; reference: 
 export async function envoyerOffreAccepteeAutocariste(p: { email: string; raisonSociale: string; reference: string; client: string; emailClient: string; telephoneClient: string | null; prix: string; commission: string; lignes: [string, string][] }): Promise<boolean> {
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Le client vous a choisi</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, contactez le client pour signer votre contrat, encaisser l'acompte et confirmer le voyage. Vous êtes son seul transporteur et vendeur.</p>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, le contrat de transport est conclu aux conditions de votre offre. Contactez le client pour organiser le voyage et lui adresser votre facture ou votre demande d'acompte. Vous êtes son seul transporteur et vendeur.</p>
     <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
       <table width="100%" cellpadding="0" cellspacing="0">
         ${row('Référence', p.reference)}${row('Client', esc(p.client))}${row('E-mail', esc(p.emailClient))}${p.telephoneClient ? row('Téléphone', esc(p.telephoneClient)) : ''}${p.lignes.map(([k, v]) => row(esc(k), esc(v))).join('')}${row('Votre prix', `${p.prix} TTC`)}${row('Commission due si le voyage a lieu', p.commission)}
       </table>
     </div>
-    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Aucune somme ne se réclame à bord. Client présenté par la plateforme : toute commande directe ultérieure reste soumise à la commission, selon vos conditions de partenaire.</p>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Client présenté par la plateforme : conclure ce voyage en dehors de la plateforme reste soumis à la commission (article 10 de vos conditions).</p>
+    <p style="margin:12px 0 0;font-size:12px;color:#848499;line-height:1.6;">Il vous appartient de déclarer les revenus tirés de ce voyage et d'acquitter les impôts et cotisations correspondants (article 242 bis du Code général des impôts) : <a href="https://www.impots.gouv.fr" style="color:#C9A84C;">impots.gouv.fr</a> · <a href="https://www.urssaf.fr" style="color:#C9A84C;">urssaf.fr</a>.</p>
   `)
   return send(p.email, `[OWISE Autocar] ${p.reference} : le client vous a choisi`, html)
 }
@@ -1583,4 +1584,133 @@ export async function envoyerConfirmationPrixAutocariste(p: { email: string; rai
     <p style="margin:0 0 20px;">${bouton(p.lien, 'Confirmer ou corriger mon prix')}</p>
   `)
   return send(p.email, `[OWISE Autocar] ${p.reference} : confirmez votre prix`, html)
+}
+
+
+// ── AUTOCAR : relances automatiques de la plateforme ─────────────────────────
+// Décidées par src/modules/autocar/relances-plateforme.ts, envoyées par le cron
+// /api/cron/autocar-relances. Chaque message ne part qu'une fois.
+
+/** Rappel à un autocariste sollicité qui n'a pas encore répondu. Nouveau lien : l'ancien est remplacé. */
+export async function envoyerRappelSollicitationAutocariste(p: { email: string; raisonSociale: string; reference: string; lignes: [string, string][]; lien: string }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Une demande attend votre réponse</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, le client attend encore des offres pour ce voyage. Vous êtes libre d'y répondre avec le prix de votre choix, ou de la décliner.</p>
+    <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
+      <table width="100%" cellpadding="0" cellspacing="0">${row('Référence', p.reference)}${p.lignes.map(([k, v]) => row(esc(k), esc(v))).join('')}</table>
+    </div>
+    <p style="margin:0 0 20px;">${bouton(p.lien, 'Répondre ou décliner')}</p>
+    <p style="margin:0;font-size:12px;color:#848499;">Ce lien remplace celui du premier message.</p>
+  `)
+  return send(p.email, `[OWISE Autocar] Rappel — demande ${p.reference}`, html)
+}
+
+/** Rappel : un prix donné par téléphone n'est pas encore confirmé, donc pas montré au client. */
+export async function envoyerRappelConfirmationPrix(p: { email: string; raisonSociale: string; reference: string; prix: string; lien: string }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Votre prix n'est pas encore visible</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, le prix de ${p.prix} TTC que vous nous avez donné pour la demande ${p.reference} ne sera présenté au client qu'après votre confirmation écrite. Vous pouvez aussi le corriger.</p>
+    <p style="margin:0 0 20px;">${bouton(p.lien, 'Confirmer ou corriger mon prix')}</p>
+    <p style="margin:0;font-size:12px;color:#848499;">Ce lien remplace celui du premier message.</p>
+  `)
+  return send(p.email, `[OWISE Autocar] ${p.reference} : votre prix attend votre confirmation`, html)
+}
+
+/** Alerte à l'exploitant : le délai annoncé au client est passé sans aucune offre visible. */
+export async function envoyerAdminDemandeSansOffre(p: { reference: string; lignes: [string, string][] }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#D95454;font-weight:600;">Aucune offre dans le délai annoncé</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;">Le client n'a encore reçu aucune offre. Relancez des autocaristes par téléphone, ou prévenez le client.</p>
+    <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin:0 0 24px;">
+      <table width="100%" cellpadding="0" cellspacing="0">${row('Référence', p.reference)}${p.lignes.map(([k, v]) => row(esc(k), esc(v))).join('')}</table>
+    </div>
+    ${bouton(`${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://owise.fr'}/admin/autocar`, 'Ouvrir le pilotage')}
+  `)
+  return send(ADMIN_EMAIL, `[OWISE Autocar] ${p.reference} : aucune offre dans le délai`, html)
+}
+
+/** Le client a des offres, dont une expire bientôt. */
+export async function envoyerOffreBientotExpireeClient(p: { email: string; nom: string; reference: string; expireLe: string; lien: string }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Une offre expire bientôt</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, au moins une offre reçue pour votre demande ${p.reference} n'est valable que jusqu'au ${esc(p.expireLe)}. Après cette date, l'autocariste n'est plus tenu par son prix. Vous restez libre de n'en retenir aucune.</p>
+    <p style="margin:0 0 24px;">${bouton(p.lien, 'Voir les offres')}</p>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">${MENTION_INTERMEDIAIRE_AUTOCAR}</p>
+  `)
+  return send(p.email, `Votre transport en autocar ${p.reference} : une offre expire le ${p.expireLe}`, html)
+}
+
+/** Après le retour : le voyage a-t-il eu lieu ? Réponse par simple retour d'e-mail. */
+export async function envoyerVoyageADeclarer(p: { email: string; nom: string; reference: string; role: 'client' | 'autocariste'; jourRetour: string; reputeLe: string }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Votre voyage a-t-il eu lieu ?</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, le voyage ${p.reference} était prévu jusqu'au ${esc(p.jourRetour)}. Répondez simplement à cet e-mail par « oui » ou par « non » (en précisant, si besoin, ce qui s'est passé).</p>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">${p.role === 'autocariste'
+      ? `Sans réponse de votre part ni du client d'ici le ${esc(p.reputeLe)}, le voyage est réputé avoir eu lieu et la commission est facturée, sauf preuve contraire de votre part (article 9 de vos conditions).`
+      : `Votre réponse sert uniquement à constater que le service a été rendu ; elle ne vous engage à rien. ${MENTION_INTERMEDIAIRE_AUTOCAR}`}</p>
+  `)
+  return send(p.email, `${p.role === 'autocariste' ? '[OWISE Autocar] ' : ''}Voyage ${p.reference} : a-t-il eu lieu ?`, html)
+}
+
+/** Commission échue et impayée. La facture est jointe à nouveau. */
+export async function envoyerRelanceCommission(p: { email: string; raisonSociale: string; numero: string; montant: number; echeance: string; joursRetard: number; second: boolean; factureId: string }): Promise<boolean> {
+  let pieceJointe: PieceJointe | null = null
+  try {
+    const pdf = await genererFacturePdf(p.factureId)
+    if (pdf) pieceJointe = { filename: pdf.nomFichier, content: Buffer.from(pdf.contenu) }
+  } catch (e) { console.error(`[FACTURE PDF] relance commission ${p.numero} :`, e) }
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#D95454;font-weight:600;">${p.second ? 'Second rappel : facture impayée' : 'Facture de commission échue'}</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, nous n'avons pas reçu le règlement de la facture ci-dessous, échue depuis ${p.joursRetard} jour${p.joursRetard > 1 ? 's' : ''}. Si le virement est parti, merci de ne pas tenir compte de ce message.</p>
+    <div style="background:#FFF5F5;border:1px solid #FECACA;border-radius:10px;padding:20px 24px;margin-bottom:20px;">
+      <table width="100%" cellpadding="0" cellspacing="0">${row('Facture', p.numero)}${row('Montant', `<strong>${formaterMontant(p.montant)}</strong>`)}${row('Échéance', esc(p.echeance))}</table>
+    </div>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Règlement par virement : les coordonnées bancaires figurent sur la facture jointe. Conformément à l'article 9 de vos conditions, tout retard entraîne des pénalités au taux de refinancement de la BCE majoré de 10 points et une indemnité forfaitaire de 40 € pour frais de recouvrement (art. L441-10 du Code de commerce)${p.second ? ", et peut conduire à la suspension de la transmission de nouvelles demandes jusqu'au règlement" : ''}.</p>
+  `)
+  return send(p.email, `[OWISE Autocar] ${p.second ? 'Second rappel' : 'Rappel'} — facture ${p.numero} échue`, html, pieceJointe ? [pieceJointe] : undefined)
+}
+
+/** Alerte à l'exploitant : commission impayée depuis longtemps. */
+export async function envoyerAdminCommissionImpayee(p: { raisonSociale: string; numero: string; montant: number; joursRetard: number }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#D95454;font-weight:600;">Commission impayée depuis ${p.joursRetard} jours</h2>
+    <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin:16px 0 24px;">
+      <table width="100%" cellpadding="0" cellspacing="0">${row('Autocariste', esc(p.raisonSociale))}${row('Facture', p.numero)}${row('Montant', formaterMontant(p.montant))}</table>
+    </div>
+    <p style="margin:0 0 16px;font-size:13px;color:#555;">Deux rappels sont partis. Décidez d'une suspension motivée (article 12 de ses conditions) ou d'un appel.</p>
+    ${bouton(`${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://owise.fr'}/admin/autocar`, 'Ouvrir le pilotage')}
+  `)
+  return send(ADMIN_EMAIL, `[OWISE Autocar] Commission ${p.numero} impayée — ${p.raisonSociale}`, html)
+}
+
+/**
+ * Décision touchant un autocariste : suspension, fin de participation (avec ou
+ * sans préavis), rétablissement. Le règlement (UE) 2019/1150 (art. 4) impose
+ * d'en donner les motifs par écrit au plus tard quand elle prend effet, et
+ * 30 jours de préavis pour une fin de participation, sauf exceptions.
+ */
+export async function envoyerDecisionAutocariste(p: { email: string; raisonSociale: string; decision: 'suspendu' | 'exclu' | 'fin_programmee' | 'retabli'; motif: string; effetLe: string }): Promise<boolean> {
+  const titre = { suspendu: 'Suspension de votre accès', exclu: 'Fin de votre participation', fin_programmee: 'Fin programmée de votre participation', retabli: 'Votre accès est rétabli' }[p.decision]
+  const corps = {
+    suspendu: `votre accès à la plateforme est suspendu à compter du ${esc(p.effetLe)} : vous ne recevez plus de nouvelles demandes. Les voyages déjà acceptés par un client restent dus et doivent être exécutés.`,
+    exclu: `votre participation à la plateforme prend fin le ${esc(p.effetLe)}, sans préavis, pour le motif ci-dessous. Les voyages déjà acceptés par un client restent dus et doivent être exécutés.`,
+    fin_programmee: `votre participation à la plateforme prendra fin le ${esc(p.effetLe)}, soit après un préavis de 30 jours, pour le motif ci-dessous. Jusqu'à cette date, rien ne change pour vous.`,
+    retabli: `votre accès à la plateforme est rétabli à compter du ${esc(p.effetLe)} : vous recevez de nouveau les demandes de votre zone.`,
+  }[p.decision]
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">${titre}</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, ${corps}</p>
+    ${p.decision === 'retabli' ? '' : `<div style="background:#F8F6F1;border-radius:10px;padding:16px 20px;margin-bottom:20px;font-size:14px;color:#09091A;"><strong>Motif :</strong> ${esc(p.motif)}</div>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Vous pouvez demander des explications ou contester cette décision en répondant à cet e-mail (article 12 de vos conditions) ; nous vous répondrons par écrit.</p>`}
+  `)
+  return send(p.email, `[OWISE Autocar] ${titre}`, html)
+}
+
+/** Le client a choisi un autre autocariste. On ne dit ni qui, ni à quel prix (conditions des autocaristes, art. 2). */
+export async function envoyerOffreNonRetenue(p: { email: string; raisonSociale: string; reference: string }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Offre non retenue</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, le client de la demande ${p.reference} a choisi une autre offre. Votre offre n'est plus disponible. Merci d'avoir répondu : votre classement et les demandes que vous recevrez n'en dépendent pas.</p>
+  `)
+  return send(p.email, `[OWISE Autocar] ${p.reference} : offre non retenue`, html)
 }

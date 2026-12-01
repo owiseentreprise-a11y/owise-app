@@ -32,7 +32,7 @@ export default async function PagePartenaires() {
               <span className="ac-chiffre" style={{ fontSize: 34, color: 'var(--gold, #C9A84C)' }}>{taux} %</span>
               <span className="ac-note"> du prix TTC, uniquement si le client vous choisit et que le voyage a lieu.</span>
             </p>
-            <p className="ac-petit">Inscription et réception des demandes gratuites. Facturée le mois suivant le voyage.</p>
+            <p className="ac-petit">Inscription et réception des demandes gratuites. Facturée après le voyage, payable par virement à 30 jours.</p>
           </section>
           <section className="ac-carte">
             <h3>Comment ça marche</h3>
@@ -48,7 +48,7 @@ export default async function PagePartenaires() {
             <p className="ac-note" style={{ margin: '6px 0 0' }}>
               Classement par prix, puis par note des clients — personne ne paie pour être mieux placé.
               Une moyenne sous {String(r.exclusion_note_min).replace('.', ',')}/5 après {r.exclusion_avis_min} avis peut entraîner l&apos;exclusion.
-              Aucune somme ne se réclame à bord : frais du conducteur, péages et parkings sont dans votre prix ou dans vos conditions écrites.
+              Votre prix couvre tout le voyage décrit : ce qu&apos;il ne comprend pas figure par écrit dans votre offre.
             </p>
           </section>
         </aside>
