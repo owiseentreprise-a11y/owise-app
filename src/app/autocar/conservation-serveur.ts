@@ -9,6 +9,8 @@
  *    offres non retenues), puis elle.
  *  - Une demande aboutie, un autocariste qui a fait des offres : on EFFACE les données
  *    personnelles, la ligne reste pour les commissions et les factures.
+ *  - Un avis est SUPPRIMÉ trois ans après le retour : rien n'y renvoie. Les conditions
+ *    clients l'annoncent (art. 11) ; jusqu'au 2026-12-04 rien ne l'appliquait.
  * Chaque étape vérifie son erreur : au premier échec, on s'arrête et on le dit, sans
  * laisser un effacement à moitié fait passer pour réussi.
  */
@@ -20,13 +22,15 @@ import { admin } from './serveur'
 export async function appliquerConservation(jour: string): Promise<DecisionsConservation & { erreurs: string[] }> {
   const db = admin()
   const erreurs: string[] = []
-  const [{ data: demandes }, { data: transporteurs }, { data: offres }, { data: sollicitations }, { data: infos }] = await Promise.all([
+  const [{ data: demandes }, { data: transporteurs }, { data: offres }, { data: sollicitations }, { data: infos }, { data: avis }] = await Promise.all([
     db.from('autocar_demandes').select('id, etat, cree_le, jour_retour, donnees_effacees_le'),
     db.from('autocar_transporteurs').select('id, statut, fin_participation_le, donnees_effacees_le'),
     db.from('autocar_offres').select('transporteur_id'),
     db.from('autocar_sollicitations').select('transporteur_id, envoyee_le'),
     /* Informations du conducteur encore présentes (lot 1). */
     db.from('autocar_offres').select('id, demande:autocar_demandes(jour_retour)').not('voyage_donne_le', 'is', null).is('voyage_efface_le', null),
+    /* Avis : le jour de retour se lit à deux niveaux, l'avis portant sur une offre. */
+    db.from('autocar_avis').select('id, offre:autocar_offres(demande:autocar_demandes(jour_retour))'),
   ])
   const derniere = new Map<string, string>()
   for (const s of sollicitations ?? []) {
@@ -45,6 +49,9 @@ export async function appliquerConservation(jour: string): Promise<DecisionsCons
       derniereSollicitation: derniere.get(t.id) ?? null, effacee: !!t.donnees_effacees_le,
     })),
     infosVoyage: (infos ?? []).map(o => ({ offreId: o.id, jourRetour: (o.demande as unknown as { jour_retour: string }).jour_retour })),
+    avis: (avis ?? [])
+      .map(a => ({ id: a.id as string, jourRetour: (a.offre as unknown as { demande: { jour_retour: string } } | null)?.demande?.jour_retour }))
+      .filter((a): a is { id: string; jourRetour: string } => !!a.jourRetour),
   })
 
   const ok = (r: { error: { message: string } | null }, quoi: string) => { if (r.error) erreurs.push(`${quoi} : ${r.error.message}`); return !r.error }
@@ -60,6 +67,11 @@ export async function appliquerConservation(jour: string): Promise<DecisionsCons
       voyage_conducteur: null, voyage_telephone: null, voyage_plaque: null, voyage_modele: null, voyage_lieu: null,
       jeton_voyage_hash: null, voyage_efface_le: new Date().toISOString(),
     }).eq('id', id), `informations du conducteur de l'offre ${id}`)) break
+  }
+  /* Les avis échus : rien n'y renvoie, une vraie suppression est donc la seule façon
+     de tenir la durée annoncée (RGPD art. 5.1 e et 13.2 a). */
+  for (const id of d.avisASupprimer) {
+    if (!ok(await db.from('autocar_avis').delete().eq('id', id), `avis ${id}`)) break
   }
   for (const id of d.demandesAEffacer) {
     if (!ok(await db.from('autocar_demandes').update({

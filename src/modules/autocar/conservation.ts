@@ -16,6 +16,10 @@
  *    qui n'a jamais fait d'offre : supprimé 5 ans après la dernière sollicitation.
  *  - Informations du conducteur données la veille (prénom, téléphone du jour, car) :
  *    EFFACÉES 30 jours après le retour — elles ne servent qu'au voyage.
+ *  - Avis d'un client sur un voyage : SUPPRIMÉ 3 ans après le retour (clients art. 11,
+ *    « Les avis sont conservés trois ans après le voyage »). Rien n'y renvoie. Un avis
+ *    qui sort de la fenêtre cesse donc de compter dans la note et dans l'exclusion :
+ *    c'est voulu, la note annoncée porte sur trois ans.
  *  - Les pièces comptables (factures) ne sont jamais touchées ici : 10 ans, ailleurs.
  */
 
@@ -23,6 +27,7 @@ export const CONSERVATION_SANS_SUITE_ANS = 3
 export const CONSERVATION_ABOUTIE_ANS = 5
 export const CONSERVATION_AUTOCARISTE_ANS = 5
 export const CONSERVATION_INFOS_VOYAGE_JOURS = 30
+export const CONSERVATION_AVIS_ANS = 3
 
 export type PhotoConservation = {
   aujourdhui: string
@@ -40,6 +45,8 @@ export type PhotoConservation = {
   }[]
   /** Offres dont les informations du conducteur sont ENCORE en base. */
   infosVoyage?: { offreId: string; jourRetour: string }[]
+  /** Avis encore en base, avec le jour de retour du voyage noté. */
+  avis?: { id: string; jourRetour: string }[]
 }
 
 export type DecisionsConservation = {
@@ -48,6 +55,7 @@ export type DecisionsConservation = {
   transporteursAEffacer: string[]
   transporteursASupprimer: string[]
   infosVoyageAEffacer: string[]
+  avisASupprimer: string[]
 }
 
 const valide = (j: string) => /^\d{4}-\d{2}-\d{2}$/.test(j)
@@ -64,10 +72,14 @@ export function decisionsConservation(p: PhotoConservation): DecisionsConservati
   const limiteSansSuite = ilYA(p.aujourdhui, CONSERVATION_SANS_SUITE_ANS)
   const limiteAboutie = ilYA(p.aujourdhui, CONSERVATION_ABOUTIE_ANS)
   const limiteAutocariste = ilYA(p.aujourdhui, CONSERVATION_AUTOCARISTE_ANS)
-  const r: DecisionsConservation = { demandesASupprimer: [], demandesAEffacer: [], transporteursAEffacer: [], transporteursASupprimer: [], infosVoyageAEffacer: [] }
+  const r: DecisionsConservation = { demandesASupprimer: [], demandesAEffacer: [], transporteursAEffacer: [], transporteursASupprimer: [], infosVoyageAEffacer: [], avisASupprimer: [] }
   const t0 = Date.UTC(+p.aujourdhui.slice(0, 4), +p.aujourdhui.slice(5, 7) - 1, +p.aujourdhui.slice(8, 10)) - CONSERVATION_INFOS_VOYAGE_JOURS * 86400000
   const limiteInfos = new Date(t0).toISOString().slice(0, 10)
   for (const i of p.infosVoyage ?? []) if (i.jourRetour < limiteInfos) r.infosVoyageAEffacer.push(i.offreId)
+
+  /* Les avis, trois ans après le retour (clients art. 11). */
+  const limiteAvis = ilYA(p.aujourdhui, CONSERVATION_AVIS_ANS)
+  for (const a of p.avis ?? []) if (a.jourRetour < limiteAvis) r.avisASupprimer.push(a.id)
 
   for (const d of p.demandes) {
     const dernier = d.creeLe > d.jourRetour ? d.creeLe : d.jourRetour
