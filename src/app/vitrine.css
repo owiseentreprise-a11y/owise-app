@@ -2057,7 +2057,12 @@ html:has(.vt-palette-a) body { background: var(--pa-fond-page); }
    `.bandeau-cookies` etait un TROISIEME selecteur ici — le second bandeau
    du site, aujourd'hui supprime au profit d'un composant unique. */
 html:has(.vt-palette-a) .cookie-banner,
-html:has(.vt-palette-a) .cookie-overlay {
+html:has(.vt-palette-a) .cookie-overlay,
+/* Les pages autocar (.ac) portent la meme palette A sans porter la classe .vt :
+   sans ces deux lignes le bandeau de consentement y restait en bleu nuit, seul
+   element de l ancienne charte a l ecran. Constate en photo le 2026-12-04. */
+html:has(.ac) .cookie-banner,
+html:has(.ac) .cookie-overlay {
 
   /* ── Surfaces : la page s'assombrit par paliers, en chaud ───────────── */
   --base:#17120E;             /* le fond de la page */

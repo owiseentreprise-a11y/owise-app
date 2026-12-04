@@ -62,7 +62,7 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
               <dl className="ac-kv">
                 <dt>Conducteur</dt><dd>{acceptee.voyage_conducteur}</dd>
                 <dt>Car</dt><dd><span className="ac-chiffre">{acceptee.voyage_plaque}</span>{acceptee.voyage_modele ? ` · ${acceptee.voyage_modele}` : ''}</dd>
-                <dt>Le jour même</dt><dd><a href={`tel:${acceptee.voyage_telephone?.replace(/[^\d+]/g, '')}`} style={{ color: 'var(--gold, #C9A84C)' }}>{acceptee.voyage_telephone}</a></dd>
+                <dt>Le jour même</dt><dd><a href={`tel:${acceptee.voyage_telephone?.replace(/[^\d+]/g, '')}`} style={{ color: 'var(--gold, #E8713C)' }}>{acceptee.voyage_telephone}</a></dd>
                 {acceptee.voyage_lieu && <><dt>Prise en charge</dt><dd>{acceptee.voyage_lieu}</dd></>}
               </dl>
               <p className="ac-petit" style={{ margin: '8px 0 0' }}>Informations données par {acceptee.transporteur.raison_sociale}. Partagez-les avec votre groupe.</p>
@@ -83,7 +83,7 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
                   <li key={o.id} className="ac-ligne" style={{ display: 'block' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
                       <h3>{o.transporteur.raison_sociale}</h3>
-                      <span className="ac-chiffre" style={{ fontSize: 24, color: i === 0 ? 'var(--gold, #C9A84C)' : 'var(--text, #EDE8DF)' }}>{formaterMontant(o.prix_ttc_centimes / 100)} <span className="ac-note">TTC</span></span>
+                      <span className="ac-chiffre" style={{ fontSize: 24, color: i === 0 ? 'var(--gold, #E8713C)' : 'var(--text, #F7F2EA)' }}>{formaterMontant(o.prix_ttc_centimes / 100)} <span className="ac-note">TTC</span></span>
                     </div>
                     <p className="ac-petit" style={{ margin: '2px 0 8px' }}>SIREN {o.transporteur.siren} · licence communautaire {o.transporteur.numero_registre ?? 'vérifiée'} au registre national · offre valable jusqu&apos;au {o.valable_jusqu_au.split('-').reverse().join('/')}</p>
                     <Confiance f={fiches.get(o.transporteur_id)} />

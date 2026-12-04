@@ -99,7 +99,7 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
             <p className="ac-sur" style={{ margin: 0 }}>Estimation Owise</p>
             {res.estimation ? (
               <>
-                <p style={{ margin: '6px 0 2px' }}><span className="ac-chiffre" style={{ fontSize: 34, color: 'var(--gold, #C9A84C)' }}>{res.estimation.totalTtc}</span> <span className="ac-note">TTC</span></p>
+                <p style={{ margin: '6px 0 2px' }}><span className="ac-chiffre" style={{ fontSize: 34, color: 'var(--gold, #E8713C)' }}>{res.estimation.totalTtc}</span> <span className="ac-note">TTC</span></p>
                 <p className="ac-note" style={{ margin: 0 }}>{res.estimation.vehicules.join(' + ')} · {res.estimation.conducteurs} conducteur{res.estimation.conducteurs > 1 ? 's' : ''} · {res.estimation.solution}</p>
                 <details style={{ marginTop: 12 }}>
                   <summary className="ac-note" style={{ cursor: 'pointer' }}>Voir le détail (HT)</summary>
@@ -122,7 +122,7 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
               <label>Nom ou structure<input name="nom" autoComplete="organization" required /></label>
               <label>E-mail<input name="email" type="email" autoComplete="email" required /></label>
               <label>Téléphone<input name="telephone" type="tel" autoComplete="tel" required /></label>
-              <label className="ac-coche"><input type="checkbox" name="conditions" required /><span>J&apos;accepte les <Link href="/autocar/conditions" style={{ color: 'var(--gold, #C9A84C)' }}>conditions de la plateforme</Link> : Owise transmet ma demande ; je contracte avec l&apos;autocariste que je choisis.</span></label>
+              <label className="ac-coche"><input type="checkbox" name="conditions" required /><span>J&apos;accepte les <Link href="/autocar/conditions" style={{ color: 'var(--gold, #E8713C)' }}>conditions de la plateforme</Link> : Owise transmet ma demande ; je contracte avec l&apos;autocariste que je choisis.</span></label>
               <Erreurs e={erreurs} />
               <div><button type="submit" className="ac-btn ac-btn-or" disabled={envoi}>{envoi ? 'Envoi…' : 'Envoyer ma demande aux autocaristes'}</button></div>
             </form>

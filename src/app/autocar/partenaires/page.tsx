@@ -29,7 +29,7 @@ export default async function PagePartenaires() {
           <section className="ac-carte">
             <h3>Ce que ça vous coûte</h3>
             <p style={{ margin: '6px 0 0' }}>
-              <span className="ac-chiffre" style={{ fontSize: 34, color: 'var(--gold, #C9A84C)' }}>{taux} %</span>
+              <span className="ac-chiffre" style={{ fontSize: 34, color: 'var(--gold, #E8713C)' }}>{taux} %</span>
               <span className="ac-note"> du prix TTC, uniquement si le client vous choisit et que le voyage a lieu.</span>
             </p>
             <p className="ac-petit">Inscription et réception des demandes gratuites. Facturée après le voyage, payable par virement à 30 jours.</p>

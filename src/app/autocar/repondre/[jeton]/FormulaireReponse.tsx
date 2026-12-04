@@ -19,7 +19,7 @@ export default function FormulaireReponse({ jeton, demain, jourDepart, annulatio
       <ChampsOffre annulationRequise={annulationRequise} />
       <label>Offre valable jusqu&apos;au<input name="validite" type="date" min={demain} max={jourDepart} required /></label>
       <p className="ac-petit" style={{ margin: 0 }}>Vous fixez librement votre prix et vos conditions.</p>
-      <label className="ac-coche"><input type="checkbox" name="cgu" required /><span>J&apos;accepte les <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>conditions des autocaristes</Link> : je suis seul vendeur et responsable du transport ; je dois la commission si le client me choisit et que le voyage a lieu.</span></label>
+      <label className="ac-coche"><input type="checkbox" name="cgu" required /><span>J&apos;accepte les <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #E8713C)' }}>conditions des autocaristes</Link> : je suis seul vendeur et responsable du transport ; je dois la commission si le client me choisit et que le voyage a lieu.</span></label>
       {e.length > 0 && <div className="ac-erreurs" role="alert"><ul>{e.map(x => <li key={x}>{x}</li>)}</ul></div>}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button type="submit" className="ac-btn ac-btn-or" disabled={en}>{en ? 'Envoi…' : 'Envoyer mon offre'}</button>

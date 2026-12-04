@@ -153,8 +153,8 @@ export default async function EspacePartenaire({ params, searchParams }: { param
                 {o.etat === 'acceptee' && (
                   <dl className="ac-kv">
                     <dt>Client</dt><dd>{d.client_nom}</dd>
-                    <dt>E-mail</dt><dd><a href={`mailto:${d.client_email}`} style={{ color: 'var(--gold, #C9A84C)' }}>{d.client_email}</a></dd>
-                    {d.client_telephone && <><dt>Téléphone</dt><dd><a href={`tel:${d.client_telephone}`} style={{ color: 'var(--gold, #C9A84C)' }}>{d.client_telephone}</a></dd></>}
+                    <dt>E-mail</dt><dd><a href={`mailto:${d.client_email}`} style={{ color: 'var(--gold, #E8713C)' }}>{d.client_email}</a></dd>
+                    {d.client_telephone && <><dt>Téléphone</dt><dd><a href={`tel:${d.client_telephone}`} style={{ color: 'var(--gold, #E8713C)' }}>{d.client_telephone}</a></dd></>}
                     <dt>Commission</dt><dd className="ac-chiffre">{formaterMontant((c?.montant_centimes ?? commissionCentimes(o.prix_ttc_centimes, tauxCommission(r, versDemande(d)))) / 100)}</dd>
                   </dl>
                 )}

@@ -155,7 +155,7 @@ export default async function PageCommentCaMarche() {
 
       <Bloc titre="Qui édite ce service">
         <p>{IDENTITE}</p>
-        <p style={{ fontSize: 13, color: '#848499' }}>
+        <p style={{ fontSize: 13, color: '#AFA496' }}>
           <Link href="/mentions-legales">Mentions légales</Link>{' · '}
           <Link href="/autocar/conditions">Conditions clients</Link>{' · '}
           <Link href="/autocar/conditions-autocaristes">Conditions autocaristes</Link>

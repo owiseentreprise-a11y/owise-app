@@ -14,7 +14,7 @@ function Erreurs({ e }: { e: string[] }) {
 export function BoutonConditions({ jeton }: { jeton: string }) {
   const [e, setE] = useState<string[]>([]); const [en, setEn] = useState(false); const router = useRouter()
   return (<>
-    <p className="ac-petit"><a href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>Lire les conditions</a></p>
+    <p className="ac-petit"><a href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #E8713C)' }}>Lire les conditions</a></p>
     <button className="ac-btn ac-btn-or" disabled={en} onClick={async () => { setEn(true); const r = await accepterConditionsAction(jeton); setEn(false); if (r.ok) router.refresh(); else setE(r.erreurs) }}>J&apos;accepte</button>
     <Erreurs e={e} />
   </>)

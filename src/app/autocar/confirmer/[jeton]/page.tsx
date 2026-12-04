@@ -29,7 +29,7 @@ export default async function PageConfirmer({ params }: { params: Promise<{ jeto
           : d.etat !== 'ouverte' ? <p className="ac-note">Le client a déjà choisi : cette demande est close.</p>
           : <FormulaireConfirmation jeton={jeton} detail={(o.detail_prix as DetailPrix | null) ?? { transport: o.prix_ttc_centimes }} equipements={(o.equipements as string[] | null) ?? []} validite={o.valable_jusqu_au} demain={decalerJour(aujourdhuiParis(), 1)} jourDepart={d.jour_depart} annulationRequise={annulationObligatoire(versDemande(d))}
               conditions={{ inclus: o.inclus ?? '', paiement: o.paiement ?? '', annulation: o.annulation ?? '', message: o.message ?? '' }} />}
-        <p className="ac-petit" style={{ marginTop: 14 }}>Vous restez libre de corriger ce prix avant de le confirmer. <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>Conditions des autocaristes</Link></p>
+        <p className="ac-petit" style={{ marginTop: 14 }}>Vous restez libre de corriger ce prix avant de le confirmer. <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #E8713C)' }}>Conditions des autocaristes</Link></p>
       </section>
     </main>
   )

@@ -53,11 +53,11 @@ export default function FormulaireInscription() {
           <label>Nombre de cars<input name="nb_vehicules" type="number" min={1} defaultValue={1} required /></label>
         </div>
         <label>Adresse du siège<input name="adresse_siege" autoComplete="street-address" placeholder="12 rue des Tilleuls, 60000 Beauvais" required /></label>
-        <label>Numéro de TVA intracommunautaire <span style={{ color: '#848499' }}>— laissez vide si vous n&apos;en avez pas</span><input name="tva_intracom" autoComplete="off" placeholder="FR12345678901" /></label>
+        <label>Numéro de TVA intracommunautaire <span style={{ color: '#AFA496' }}>— laissez vide si vous n&apos;en avez pas</span><input name="tva_intracom" autoComplete="off" placeholder="FR12345678901" /></label>
         <label>Départements de départ desservis<input name="departements" placeholder="60, 95, 80" required /></label>
         <label className="ac-coche">
           <input type="checkbox" name="cgu" required />
-          <span>J&apos;accepte les <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>conditions des autocaristes</Link>, dont la commission et l&apos;interdiction de conclure en dehors de la plateforme le voyage qu&apos;elle m&apos;a transmis.</span>
+          <span>J&apos;accepte les <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #E8713C)' }}>conditions des autocaristes</Link>, dont la commission et l&apos;interdiction de conclure en dehors de la plateforme le voyage qu&apos;elle m&apos;a transmis.</span>
         </label>
         {erreurs.length > 0 && <div className="ac-erreurs" role="alert"><ul>{erreurs.map(x => <li key={x}>{x}</li>)}</ul></div>}
         <div><button type="submit" className="ac-btn ac-btn-or" disabled={envoi}>{envoi ? 'Vérification…' : 'Créer mon espace'}</button></div>
