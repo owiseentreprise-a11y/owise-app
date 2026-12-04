@@ -29,7 +29,10 @@ export default async function EspacePartenaire({ params, searchParams }: { param
   )
   let carteMessage: string | null = null
   if (carte) {
-    carteMessage = (await confirmerCarte(jeton, carte)) ? 'Carte enregistrée. Elle ne sera débitée que des commissions dues, après les voyages réalisés.' : 'La carte n\'a pas pu être confirmée. Réessayez.'
+    /* Ce message annonçait un prélèvement qui n'existe nulle part : les conditions ne
+   prévoient que le virement à 30 jours (art. 9), et aucun code ne débite cette carte.
+   Relecture juridique du 2026-12-04. */
+    carteMessage = (await confirmerCarte(jeton, carte)) ? 'Carte enregistrée. Aucune somme n\'y est prélevée : les commissions vous sont facturées et payables par virement à 30 jours.' : 'La carte n\'a pas pu être confirmée. Réessayez.'
     t = (await transporteurParJeton(jeton))!
   }
 
@@ -105,7 +108,7 @@ export default async function EspacePartenaire({ params, searchParams }: { param
           )}
           {r.carte_obligatoire && <section className="ac-carte">
             <h3>Carte pour la commission</h3>
-            <p className="ac-note">{t.moyen_paiement_ok ? 'Enregistrée. Débitée seulement des commissions dues.' : 'Aucune carte : vous ne recevez pas de demandes.'}</p>
+            <p className="ac-note">{t.moyen_paiement_ok ? 'Enregistrée. Aucune somme n’y est prélevée : les commissions sont payables par virement.' : 'Aucune carte : vous ne recevez pas de demandes.'}</p>
             <BoutonCarte jeton={jeton} libelle={t.moyen_paiement_ok ? 'Changer de carte' : 'Enregistrer une carte'} />
           </section>}
           <section className="ac-carte">

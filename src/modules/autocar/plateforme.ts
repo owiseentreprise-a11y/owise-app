@@ -192,7 +192,9 @@ export type Transporteur = {
   /** Copies conformes valides de la licence communautaire (registre) : le nombre de cars qu'il peut faire rouler en même temps. */
   copies_lc: number
   documents: { type: TypeDocument; expire_le: string | null; valide: boolean }[]
-  /** Carte enregistrée pour le prélèvement des commissions. */
+  /** Un moyen de paiement est enregistré (carte). Il n'est JAMAIS débité : les
+   *  conditions ne prévoient que le virement à 30 jours (art. 9). Il ne sert qu'à
+   *  l'admission, et seulement si le réglage `carte_obligatoire` est activé. */
   moyen_paiement_ok: boolean
 }
 

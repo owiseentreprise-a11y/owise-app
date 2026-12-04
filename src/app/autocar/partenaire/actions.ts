@@ -125,6 +125,13 @@ export async function deposerDocumentAction(jeton: string, fd: FormData): Promis
 export async function lancerEnregistrementCarteAction(jeton: string): Promise<{ ok: true; url: string } | { ok: false; erreurs: string[] }> {
   const t = await transporteurParJeton(jeton)
   if (!t) return { ok: false, erreurs: ['Lien invalide.'] }
+  /* L'écran ne propose la carte que si le réglage l'exige, mais cette action serveur
+     était appelable directement : un appel avec un jeton valide créait une session
+     Stripe d'enregistrement alors que le contrat ne prévoit que le virement.
+     Relecture juridique du 2026-12-04. */
+  if (!(await reglagesPlateforme()).carte_obligatoire) {
+    return { ok: false, erreurs: ['Aucune carte ne vous est demandée : les commissions sont facturées après le voyage et payables par virement à 30 jours (article 9 de vos conditions).'] }
+  }
   const stripe = getStripe()
   let client = t.stripe_customer_id
   if (!client) {

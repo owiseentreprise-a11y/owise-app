@@ -117,3 +117,18 @@
 .ac-notes input:focus-visible + span { outline: 2px solid var(--gold, #C9A84C); outline-offset: 2px; }
 .ac-notes span:active { transform: translateY(1px); }
 .ac-ouinon { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Pied de page du gabarit autocar. Il porte la rubrique imposee par l'article
+   D.111-8 I du Code de la consommation, qui doit etre accessible depuis TOUTES les
+   pages du service et sans se connecter. Ajoute le 2026-12-04. */
+.ac-pied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 44px 0 8px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(9, 9, 26, .1);
+  font-size: 12.5px;
+}
+.ac-pied a { color: #848499; text-decoration: none; }
+.ac-pied a:hover, .ac-pied a:focus-visible { color: #09091A; text-decoration: underline; }

@@ -167,6 +167,52 @@ verifier(readFileSync('src/app/autocar/partenaires/FormulaireInscription.tsx', '
     'une version des conditions porte sa date d’entrée en vigueur (elle s’applique à la seconde aujourd’hui)')
 }
 
+/* ───── LES SIX DÉFAUTS CORRIGÉS LE 2026-12-04 ────────────────────────────────
+   Chacun de ces contrôles échouait avant sa correction. Ils sont là pour qu'aucun
+   ne revienne en silence. */
+{
+  const gabarit = readFileSync('src/app/autocar/layout.tsx', 'utf8')
+  const rubrique = existsSync('src/app/autocar/comment-ca-marche/page.tsx') ? readFileSync('src/app/autocar/comment-ca-marche/page.tsx', 'utf8') : ''
+  const mails = readFileSync('src/lib/email.ts', 'utf8')
+  const espace = readFileSync('src/app/autocar/partenaire/[jeton]/page.tsx', 'utf8')
+  const actionsPartenaire = readFileSync('src/app/autocar/partenaire/actions.ts', 'utf8')
+
+  /* 1. La rubrique imposée par D.111-8 I, et le lien depuis TOUTES les pages. */
+  verifier(!!rubrique, 'la rubrique « Comment fonctionne Owise » existe (D.111-8 I C. conso)')
+  for (const lien of ['/autocar/comment-ca-marche', '/autocar/conditions', '/autocar/conditions-autocaristes', '/mentions-legales']) {
+    verifier(gabarit.includes(lien), `le gabarit de TOUTES les pages autocar renvoie à ${lien}`)
+  }
+  /* Une rubrique qui ne dirait pas qui encaisse, ni ce qui n'est pas garanti, ne
+     remplirait pas le décret : ce sont les deux informations que le client cherche. */
+  verifier(/n’encaisse jamais le prix/.test(rubrique), 'la rubrique dit qu’Owise n’encaisse jamais le prix d’un voyage')
+  verifier(/ne garantit pas/.test(rubrique), 'la rubrique dit ce qui n’est PAS garanti')
+  verifier(/gratuit pour vous/.test(rubrique), 'la rubrique dit que le service est gratuit pour le client')
+  /* Les chiffres de la rubrique sont LUS en base, jamais recopiés : sinon elle
+     dériverait comme le reste (L.121-2 C. conso). */
+  verifier(rubrique.includes('reglagesPlateforme()') && rubrique.includes('{r.delai_reponse_heures}') && rubrique.includes('{r.offres_max}'), 'la rubrique lit les réglages au lieu de recopier les délais et le nombre d’offres')
+
+  /* 2. La dérogation expresse au contrat type, des DEUX côtés (B1). */
+  verifier(/n’est pas partie à ce contrat\. Vous et l’autocariste convenez expressément/.test(C), 'clients : la formation du contrat à l’acceptation est convenue expressément')
+  verifier(/valent stipulation écrite contraire au sens du contrat type/.test(A), 'autocaristes : la même dérogation, en miroir')
+  verifier(!/demandez à l’autocariste ses conditions d’annulation/.test(C), 'clients : le texte ne demande plus au client ce que le logiciel exige déjà')
+
+  /* 3. Les transferts hors UE, des deux côtés (RGPD art. 13 et 14). */
+  for (const [nom, t] of [['clients', C], ['autocaristes', A]] as const) {
+    verifier(/hors de l’Union européenne/.test(t), `${nom} : les transferts hors UE sont mentionnés`)
+  }
+
+  /* 4. L'information due à la PREMIÈRE communication (RGPD art. 14). */
+  verifier(/envoyerDemandeAutocariste[\s\S]{0,2600}registre national des entreprises de transport/.test(mails), 'le premier e-mail dit d’où vient l’adresse de l’autocariste')
+  verifier(/envoyerDemandeAutocariste[\s\S]{0,2600}ne plus être sollicité/.test(mails), 'le premier e-mail dit qu’il peut demander à ne plus être sollicité')
+
+  /* 5. Le droit d'opposition sur l'invitation à donner un avis (RGPD art. 21.4). */
+  verifier(/envoyerVoyageADeclarer[\s\S]{0,2200}vous opposer à ces invitations/.test(mails), 'l’invitation à donner un avis porte le droit d’opposition')
+
+  /* 6. Plus aucun écran ne promet un débit de carte, et l'action est gardée. */
+  verifier(!/sera débitée|Débitée seulement/.test(espace), 'l’espace de l’autocariste ne promet plus un prélèvement sur sa carte')
+  verifier(/lancerEnregistrementCarteAction[\s\S]{0,700}carte_obligatoire/.test(actionsPartenaire), 'l’enregistrement de carte est refusé si le réglage ne l’exige pas')
+}
+
 console.log(`${ok} contrôles au vert${echecs.length ? `, ${echecs.length} ÉCHEC(S)` : ''}`)
 for (const e of echecs) console.log('  ✗ ' + e)
 process.exit(echecs.length ? 1 : 0)

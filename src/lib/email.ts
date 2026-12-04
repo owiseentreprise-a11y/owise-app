@@ -1502,7 +1502,8 @@ export async function envoyerDemandeAutocariste(p: { email: string; raisonSocial
       </table>
     </div>
     <p style="margin:0 0 20px;">${bouton(p.lien, 'Répondre avec mon prix')}</p>
-    <p style="margin:0;font-size:12px;color:#848499;">Les coordonnées du client vous sont transmises s'il accepte votre offre.</p>
+    <p style="margin:0 0 12px;font-size:12px;color:#848499;">Les coordonnées du client vous sont transmises s'il accepte votre offre.</p>
+    <p style="margin:0;font-size:11.5px;color:#9B9B9B;line-height:1.6;">Pourquoi vous recevez cet e-mail : votre adresse professionnelle provient du <b>registre national des entreprises de transport public routier de personnes</b>, tenu par l'État, et de l'annuaire des entreprises. Owise l'utilise pour vous transmettre les demandes de votre zone, au titre de son intérêt légitime. <b>Vous pouvez demander à ne plus être sollicité à tout moment</b>, et exercer vos droits d'accès, de rectification, d'effacement et d'opposition, en écrivant à owise.entreprise@gmail.com. Le détail est à l'article 11 des conditions des autocaristes.</p>
   `)
   return send(p.email, `[OWISE Autocar] Demande ${p.reference} — ${p.lignes[0]?.[1] ?? ''}`, html)
 }
@@ -1654,7 +1655,7 @@ export async function envoyerVoyageADeclarer(p: { email: string; nom: string; re
     ${p.lien ? `<p style="margin:0 0 20px;">${bouton(p.lien, 'Donner mon avis')}</p>` : ''}
     <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">${p.role === 'autocariste'
       ? `Sans réponse de votre part ni du client d'ici le ${esc(p.reputeLe)}, le voyage est réputé avoir eu lieu et la commission est facturée, sauf preuve contraire de votre part (article 9 de vos conditions).`
-      : `Votre réponse sert uniquement à constater que le service a été rendu ; elle ne vous engage à rien. ${MENTION_INTERMEDIAIRE_AUTOCAR}`}</p>
+      : `Votre réponse sert uniquement à constater que le service a été rendu ; elle ne vous engage à rien. ${MENTION_INTERMEDIAIRE_AUTOCAR}<br><br>Vous pouvez vous opposer à ces invitations à tout moment, et exercer vos droits sur vos données, en écrivant à owise.entreprise@gmail.com.`}</p>
   `)
   return send(p.email, `${p.role === 'autocariste' ? '[OWISE Autocar] ' : ''}Voyage ${p.reference} : ${p.dernier ? `dernier rappel avant le ${p.reputeLe}` : 'a-t-il eu lieu ?'}`, html)
 }
