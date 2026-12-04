@@ -47,6 +47,9 @@ try {
   await page.$eval('input[name=places_max]', e => { e.value = '' }); await page.type('input[name=places_max]', '57')
   await page.$eval('input[name=nb_vehicules]', e => { e.value = '' }); await page.type('input[name=nb_vehicules]', '3')
   await page.type('input[name=departements]', '60, 95')
+  await page.type('input[name=adresse_siege]', '12 rue des Tilleuls, 60000 Beauvais')
+  /* Volontairement en minuscules et espacé : il doit être normalisé à l'enregistrement. */
+  await page.type('input[name=tva_intracom]', 'fr 123 456 789 01')
   await page.click('input[name=cgu]')
   await page.click('button[type="submit"]')
   await page.waitForFunction(() => document.querySelector('.ac-ok') || document.querySelector('.ac-erreurs')?.textContent.includes('autocar') || document.querySelector('.ac-erreurs')?.textContent.includes('invalide'), { timeout: 120000 })
@@ -60,6 +63,10 @@ try {
   verifier(t.au_registre && t.copies_lc > 0 && t.numero_registre, `registre lu à l'inscription : licence ${t.numero_registre}, ${t.copies_lc} copies`)
   verifier(t.departements.join() === '60,95' && t.places_max === 57 && t.nb_vehicules === 3, 'départements, places et nombre de cars enregistrés')
   verifier(!!t.jeton_hash && t.jeton_hash.length === 64, 'seule une empreinte du lien privé est stockée')
+  /* Données de plateforme promises à l'article 11 des conditions autocaristes comme
+     recueillies À L'INSCRIPTION (DAC7, 1649 ter A et s. CGI ; facture, L441-9 C. com.). */
+  verifier(t.adresse_siege === '12 rue des Tilleuls, 60000 Beauvais', `adresse du siège recueillie dès l'inscription (${t.adresse_siege})`)
+  verifier(t.tva_intracom === 'FR12345678901', `numéro de TVA normalisé à l'enregistrement : « fr 123 456 789 01 » devient « ${t.tva_intracom} »`)
 
   /* Le jeton n'est envoyé que par e-mail (désactivé ici) : on en pose un connu sur la ligne d'essai. */
   const jeton = randomBytes(32).toString('base64url')
@@ -123,7 +130,15 @@ try {
   verifier(txt2.includes('15 % du prix TTC'), 'la commission de 15 % est annoncée sur la demande')
   await page.screenshot({ path: `${DOSSIER}/3-demande-a-chiffrer.png`, fullPage: true })
 
-  await page.type('input[name=prix]', '1 850')
+  /* Lot 1 (2026-12-02) : le champ « prix » n'existe plus. L'autocariste répartit son prix
+     sur les lignes imposées, et le prix EST leur somme, recalculée par le serveur :
+     1 500 + 200 + 70 + 80 = 1 850 €. */
+  for (const [poste, montant] of [['transport', '1 500'], ['peages', '200'], ['stationnements', '70'], ['frais_conducteurs', '80'], ['autres', '0']]) {
+    await page.$eval(`input[name=detail_${poste}]`, (e, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, v); e.dispatchEvent(new Event('input', { bubbles: true })) }, montant)
+  }
+  verifier((await page.evaluate(() => document.body.innerText.replace(/[\u00a0\u202f]/g, ' '))).includes('1 850,00'), 'le total de l’offre se recalcule en direct pendant la saisie : 1 850,00 €')
+  /* Les équipements du car proposé (lot 1). */
+  for (const eq of ['toilettes', 'wifi']) await page.click(`input[name=equipement][value=${eq}]`)
   await page.evaluate(() => { const d = document.querySelector('input[name=validite]'); const s = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; s.call(d, '2026-12-20'); d.dispatchEvent(new Event('input', { bubbles: true })) })
   await page.type('textarea[name=message]', 'Appelez au 06 12 34 56 78')
   await page.type('textarea[name=inclus]', 'Deux conducteurs, péages, parkings et hôtel des conducteurs compris.')
@@ -133,9 +148,20 @@ try {
   verifier(true, 'téléphone glissé dans le message : offre refusée (contournement)')
   await page.evaluate(() => { const t = document.querySelector('textarea[name=message]'); const s = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; s.call(t, 'Car de 2024, 2 conducteurs, péages compris.'); t.dispatchEvent(new Event('input', { bubbles: true })) })
   await page.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Envoyer mon offre')).click())
-  await page.waitForFunction(() => document.body.innerText.includes('Vos offres') && document.body.innerText.replace(/[  ]/g, ' ').includes('1 850,00 €'), { timeout: 30000 })
+  /* L'ancienne attente cherchait « 1 850,00 € » dans la page. Depuis le lot 1, le
+     FORMULAIRE affiche lui-même ce total en direct : l'attente se validait donc sur la
+     saisie, pas sur l'enregistrement. On attend désormais un vrai signal — le formulaire
+     disparaît au succès (router.refresh) — et en cas d'échec on DIT l'erreur. */
+  await page.waitForFunction(() => !document.querySelector('input[name=detail_transport]') || document.querySelector('.ac-erreurs'), { timeout: 30000 }).catch(() => {})
+  const refusOffre = await page.$eval('.ac-erreurs', e => e.textContent).catch(() => null)
+  if (refusOffre) throw new Error('offre refusée au second envoi : ' + refusOffre)
   const { data: offres } = await db.from('autocar_offres').select('*').eq('demande_id', dem.id)
   verifier(offres.length === 1 && offres[0].prix_ttc_centimes === 185000 && offres[0].etat === 'envoyee', 'offre enregistrée : 1 850,00 € TTC, envoyée')
+  /* Deux promesses du contrat, vérifiées sur une offre réelle déposée depuis l'espace. */
+  const somme = ['transport', 'peages', 'stationnements', 'frais_conducteurs', 'autres'].reduce((s, p) => s + (offres[0].detail_prix?.[p] ?? 0), 0)
+  verifier(somme === 185000, `le prix EST la somme des lignes, recalculée par le serveur (${somme / 100} €)`)
+  verifier(Number(offres[0].taux) === 15, `le taux est FIGÉ sur l'offre dès son dépôt (art. 8) : ${offres[0].taux} %`)
+  verifier((offres[0].equipements ?? []).includes('toilettes') && (offres[0].equipements ?? []).includes('wifi'), `les équipements du car sont enregistrés (${(offres[0].equipements ?? []).join(', ')})`)
   await page.screenshot({ path: `${DOSSIER}/4-offre-envoyee.png`, fullPage: true })
 
   await page.setViewport({ width: 390, height: 844, isMobile: true })
