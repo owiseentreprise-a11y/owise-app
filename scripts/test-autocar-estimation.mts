@@ -62,7 +62,31 @@ if (d2.ok && Array.isArray(s2)) {
   verifier(resteSurPlace.ok && resteSurPlace.vehicules[0].lignes.some(l => l.code === 'nuit'), 'quand le car reste sur place, la nuit du conducteur est comptée')
 } else verifier(false, 'estimation sur deux jours : ' + (d2 as any).raison)
 const s4 = solutions({ type_prestation: 'aller_retour', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8), jour_retour: '2027-03-14', heure_retour: H(16) }, CREIL_LILLE, LILLE_CREIL, FIXE.parametres.coef_temps_car, RP)
-verifier(Array.isArray(s4) && s4.length === 1 && s4[0].nom.includes('rentre à vide'), 'retour 4 jours plus tard : le car rentre à vide et revient (pas 4 jours d\'attente facturés)')
+/* Avant le 2026-12-05, « le car reste sur place » n'était proposé QUE pour un retour le
+   lendemain, et ce contrôle exigeait une seule solution au-delà. L'intention était juste :
+   ne pas facturer des journées d'immobilisation là où le car peut rentrer au dépôt. Mais
+   le verrou traitait mal cette crainte — il faisait refuser TOUT séjour lointain. Mesuré
+   le 2026-12-05 : Lourdes sur 4 jours et une semaine au ski ne recevaient AUCUN PRIX,
+   parce que la seule solution restante oblige à faire deux fois la distance dans la même
+   journée (1 860 km pour Lourdes), ce que la loi refuse.
+
+   La COMPARAISON suffit à protéger l'intention d'origine. Mesuré le même jour sur
+   Creil → Lille : le car rentre à vide dès 4 jours (5 478 € contre 5 819 €), et à 7 jours
+   (8 613 € contre 9 317 €). L'immobilisation n'est donc jamais facturée pour rien. */
+verifier(Array.isArray(s4) && s4.length === 2, 'retour 4 jours plus tard : les DEUX façons de faire sont proposées')
+if (Array.isArray(s4) && s4.length === 2) {
+  const p4 = s4.map(x => { const c = calculerDevis(FIXE, { passagers: 50, enfants: false, jourDevis: JOUR, jours: x.jours }); return c.ok ? c.totalTtcCentimes : Infinity })
+  const gagnante = s4[p4.indexOf(Math.min(...p4))]
+  verifier(gagnante.nom.includes('rentre à vide'), `destination PROCHE sur 4 jours : le car rentre à vide, l'immobilisation n'est pas facturée (${p4.map(p => (p / 100).toFixed(0)).join(' € / ')} €)`)
+}
+
+/* Et l'inverse : une destination LOINTAINE doit recevoir un prix, au lieu d'un refus.
+   Creil → Lourdes, mesuré sur Google le 2026-12-05 : 930 km, 9 h, 850 km à péage. */
+const CREIL_LOURDES = { km: 930, minutesVoiture: 540, kmPeage: 850, franceSeulement: true, codePostalArrivee: '65100', communeArrivee: 'Lourdes' }
+const sejourLoin = estimer(FIXE, RP, { type_prestation: 'aller_retour', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(6), jour_retour: '2027-03-14', heure_retour: H(14) }, CREIL_LOURDES as never, CREIL_LOURDES as never, JOUR)
+verifier(sejourLoin.ok, 'Lourdes sur 4 jours : un prix sort, au lieu d\'un refus' + (sejourLoin.ok ? ` (${(sejourLoin.totalTtcCentimes / 100).toFixed(0)} €)` : ` — ${(sejourLoin as { raison: string }).raison}`))
+verifier(sejourLoin.ok && sejourLoin.solution.includes('restent sur place'), 'Lourdes : le car reste sur place — rentrer à vide y est illégal (1 860 km dans la journée)')
+verifier(sejourLoin.ok && sejourLoin.devis.vehicules.some(v => v.lignes.some(l => l.code === 'nuit')), 'Lourdes : les nuits d\'hôtel du conducteur sont comptées')
 
 console.log('\n— Ce qu\'on ne chiffre pas (estimation sur offres)')
 const circ = estimer(FIXE, RP, { type_prestation: 'circuit', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, CREIL_LILLE, LILLE_CREIL, JOUR)

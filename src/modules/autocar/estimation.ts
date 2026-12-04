@@ -9,6 +9,9 @@
  * Ce n'est jamais un prix de la plateforme : c'est une ESTIMATION de référence ; le prix est
  * celui que l'autocariste propose (rapport « Prix instantané plateforme autocar »).
  *
+ * Un séjour de plusieurs nuits est chiffré de DEUX façons, et la moins chère gagne : le car
+ * rentre à vide et revient chercher le groupe, ou il reste sur place avec son conducteur.
+ *
  * Pur : les mesures d'itinéraire (km, durée, km sur route à péage) sont passées en paramètre.
  * Pas d'estimation (refus explicite) pour un circuit, une mise à disposition ou un voyage hors
  * de France : mieux vaut « estimation sur offres » qu'un chiffre faux.
@@ -53,6 +56,10 @@ export type Estimation =
 
 const SERVICE_DEBUT = 30
 const SERVICE_FIN = 15
+/** Au-delà, le moteur refuse de toute façon la durée du voyage : garde-fou de boucle. */
+const NUITS_MAX = 30
+const jourPlus = (j: string, n: number) => { const d = new Date(j + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
+const ecartJours = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86_400_000)
 
 function trajet(libelle: string, m: MesureTrajet, rp: ReglagesPlateforme): Trajet {
   /* Péage d'une VOITURE sur les km à péage ; le moteur le convertit en tarif autocar (classes 3 et 4). */
@@ -99,11 +106,40 @@ export function solutions(
     { date: f.jour_aller, heureDebut: debut, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(tAller), route(videRetour), service(SERVICE_FIN, 'Fin de service')] },
     { date: f.jour_retour, heureDebut: finRetourDebut, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(videAller), route(tRetour), service(SERVICE_FIN, 'Fin de service')] },
   ] })
-  const lendemain = new Date(f.jour_aller + 'T00:00:00Z'); lendemain.setUTCDate(lendemain.getUTCDate() + 1)
-  if (f.jour_retour === lendemain.toISOString().slice(0, 10)) sol.push({ nom: 'le car et le conducteur restent sur place', jours: [
-    { date: f.jour_aller, heureDebut: debut, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(tAller), service(SERVICE_FIN, 'Fin de service')], nuit: nuitDest },
-    { date: f.jour_retour, heureDebut: f.heure_retour - SERVICE_DEBUT, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(tRetour), service(SERVICE_FIN, 'Fin de service')] },
-  ] })
+  /* Le car et le conducteur restent sur place, QUEL QUE SOIT le nombre de nuits.
+
+     Avant le 2026-12-05, cette solution n'était proposée que si le retour avait lieu le
+     LENDEMAIN. Mesuré ce jour-là sur les cas que le cahier (§ 1) demande de savoir
+     chiffrer : Lourdes sur 4 jours et une semaine au ski ne recevaient AUCUN PRIX. Non
+     parce que le voyage serait impossible, mais parce que la seule solution restante —
+     le car rentre à vide et revient — oblige à faire deux fois la distance dans la même
+     journée : 1 860 km pour Lourdes, que la loi refuse (conduite, amplitude, travail
+     effectif). Le moteur refusait donc le voyage entier faute d'avoir essayé l'évidence.
+
+     Les jours intermédiaires ne sont PAS des jours de conduite : le conducteur prend un
+     court service pour vérifier et déplacer le car, puis il est au repos. On ne promet
+     donc pas au groupe que le car est à sa disposition dans la journée — ce serait une
+     mise à disposition, qui se chiffre autrement.
+
+     L'immobilisation du car est payée sans qu'on ait à l'inventer ici : le plancher de
+     facturation compte les jours de CALENDRIER (`minimum_journee × joursService` dans
+     devis.ts), pas les jours roulés. Et chaque nuit porte l'hôtel du conducteur. */
+  const nuits = ecartJours(f.jour_aller, f.jour_retour)
+  if (nuits >= 1 && nuits <= NUITS_MAX) {
+    const surPlace: JourVoyage[] = [
+      { date: f.jour_aller, heureDebut: debut, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(tAller), service(SERVICE_FIN, 'Fin de service')], nuit: nuitDest },
+    ]
+    /* Une journée par nuit passée sur place, la dernière exceptée : elle est le retour. */
+    for (let n = 1; n < nuits; n++) {
+      surPlace.push({
+        date: jourPlus(f.jour_aller, n), heureDebut: 9 * 60,
+        segments: [service(SERVICE_DEBUT, 'Prise de service'), service(SERVICE_FIN, 'Fin de service')],
+        nuit: nuitDest,
+      })
+    }
+    surPlace.push({ date: f.jour_retour, heureDebut: f.heure_retour - SERVICE_DEBUT, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(tRetour), service(SERVICE_FIN, 'Fin de service')] })
+    sol.push({ nom: 'le car et le conducteur restent sur place', jours: surPlace })
+  }
   if (!sol.length) return 'retour trop tôt le matin pour que le car revienne à temps : estimation sur offres'
   return sol
 }
