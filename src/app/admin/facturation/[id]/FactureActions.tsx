@@ -16,7 +16,7 @@ export default function FactureActions({
   factureId: string
   /** Sert de mot de passe a la suppression : on le retape pour confirmer. */
   numero: string
-  statut: 'en_attente' | 'payee' | 'retard'
+  statut: 'en_attente' | 'payee' | 'retard' | 'annulee'
   stripePaymentLink: string | null
 }) {
   const router = useRouter()

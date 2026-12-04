@@ -9,6 +9,7 @@ const statutBadge = (statut: string) => {
     en_attente: { color: 'var(--amb)', bg: 'rgba(232,160,48,.1)', label: 'En attente' },
     payee:      { color: 'var(--grn)', bg: 'rgba(60,196,124,.1)', label: 'Payée' },
     retard:     { color: 'var(--red-txt)', bg: 'rgba(217,80,80,.1)',  label: 'En retard' },
+    annulee:    { color: '#848499',        bg: 'rgba(132,132,153,.1)', label: 'Annulée' },
   }
   return map[statut] ?? map.en_attente
 }

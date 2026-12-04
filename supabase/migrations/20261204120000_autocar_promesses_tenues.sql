@@ -73,3 +73,25 @@ alter table public.autocar_plateforme add constraint autocar_plateforme_version_
     and cgu_transporteur_version_en_vigueur_le >= cgu_transporteur_version_annoncee_le + 15)
 );
 comment on column public.autocar_plateforme.cgu_transporteur_version_en_vigueur_le is 'Date à laquelle la version annoncée remplace la version en vigueur. La contrainte impose au moins 15 jours après l''annonce (art. 15 ; règlement (UE) 2019/1150 art. 3 § 2).';
+
+/* ───── 5. L'assiette corrigible, et sa trace ─────
+   Conditions autocaristes, art. 8 : « Si le voyage n'est exécuté qu'en partie et que
+   l'autocariste rembourse une partie du prix, la commission est calculée sur le prix
+   qu'il conserve, sur présentation de la facture rectificative. »
+   Jusqu'ici l'assiette était figée à l'acceptation du client et aucune action ne la
+   changeait : la clause favorable à l'autocariste était inexécutable. */
+alter table public.autocar_commissions add column if not exists assiette_motif text;
+comment on column public.autocar_commissions.assiette_motif is 'Sur quoi l''exploitant s''appuie pour avoir corrigé l''assiette (facture rectificative de l''autocariste…). La trace de la preuve apportée, art. 8.';
+
+/* ───── 6. ATTENTION — la seule ligne qui touche une table PARTAGÉE ─────
+   « annulee » doit devenir un statut possible d'une facture Owise, sinon l'annulation
+   promise à l'article 9 échoue au moment de l'écriture.
+
+   La table `factures` et le type `statut_facture` servent AUSSI à la facturation VTC,
+   qui est EN SERVICE. Cet ajout est purement additif : aucune ligne existante ne
+   change, aucun comportement VTC n'est modifié, et les trois écrans qui affichent un
+   statut savent désormais nommer « Annulée » (même commit).
+
+   `add value` ne peut pas s'exécuter dans la même transaction que son premier usage :
+   si l'outil de migration refuse, passer cette seule instruction à part. */
+alter type public.statut_facture add value if not exists 'annulee';

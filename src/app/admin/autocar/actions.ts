@@ -300,3 +300,72 @@ export async function retirerPhotoAdminAction(photoId: string, motif: string): P
   revalidatePath('/admin/autocar')
   return { ok: true, message: 'Photo retirée.' }
 }
+
+/**
+ * Corriger l'assiette de la commission quand le voyage n'a été exécuté qu'en partie.
+ *
+ * Conditions autocaristes, art. 8 : « Si le voyage n'est exécuté qu'en partie et que
+ * l'autocariste rembourse une partie du prix, la commission est calculée sur le prix
+ * qu'il conserve, sur présentation de la facture rectificative. » Sans cette action la
+ * promesse était INEXÉCUTABLE : l'assiette était figée à l'acceptation du client et
+ * rien ne la changeait — la commission restait 15 % de 100 % du prix, malgré l'écrit
+ * (relecture juridique du 2026-12-04, point 6).
+ *
+ * Possible seulement AVANT la facturation. Après, la voie est l'annulation (art. 9),
+ * puis une nouvelle facture : on ne réécrit pas une facture émise.
+ */
+export async function corrigerAssietteCommissionAction(commissionId: string, assietteCentimes: number, motif: string): Promise<R> {
+  await requireAdminClient()
+  const db = admin()
+  const { data: c } = await db.from('autocar_commissions')
+    .select('taux, assiette_ttc_centimes, facture_numero, offre:autocar_offres(prix_ttc_centimes)')
+    .eq('id', commissionId).single()
+  if (!c) return { ok: false, erreurs: ['Commission introuvable.'] }
+  if (c.facture_numero) return { ok: false, erreurs: [`Déjà facturée (${c.facture_numero}) : annulez d'abord la facture.`] }
+
+  /* Le plafond est le prix de l'offre : la commission ne porte jamais sur plus que ce
+     que le client devait. */
+  const plein = (c.offre as unknown as { prix_ttc_centimes: number } | null)?.prix_ttc_centimes ?? c.assiette_ttc_centimes
+  const erreurs: string[] = []
+  if (!Number.isInteger(assietteCentimes) || assietteCentimes <= 0) erreurs.push('Le prix conservé doit être un montant, supérieur à zéro.')
+  else if (assietteCentimes > plein) erreurs.push(`Le prix conservé ne peut pas dépasser le prix de l'offre (${formaterMontant(plein / 100)}).`)
+  if (motif.trim().length < 10) erreurs.push("Dites en une phrase sur quoi vous vous appuyez — la facture rectificative de l'autocariste, par exemple. C'est la trace de la preuve apportée.")
+  if (erreurs.length) return { ok: false, erreurs }
+
+  const montant = Math.round(assietteCentimes * Number(c.taux) / 100)
+  const { error } = await db.from('autocar_commissions').update({
+    assiette_ttc_centimes: assietteCentimes, montant_centimes: montant, assiette_motif: motif.trim(),
+  }).eq('id', commissionId)
+  if (error) return { ok: false, erreurs: [error.message] }
+  revalidatePath('/admin/autocar')
+  return { ok: true, message: `Commission recalculée : ${String(Number(c.taux)).replace('.', ',')} % de ${formaterMontant(assietteCentimes / 100)}.` }
+}
+
+/**
+ * Annuler une commission, et la facture émise s'il y en a une.
+ *
+ * Conditions autocaristes, art. 9 : la preuve que le voyage n'a pas eu lieu « peut être
+ * apportée jusqu'à l'échéance de la facture et entraîne alors son annulation ». L'état
+ * « annulee » n'était pas permis en base : la promesse était inexécutable, alors que
+ * relances-plateforme.ts testait déjà cet état — une branche morte.
+ *
+ * Jamais de suppression : la facture reste, son état change, et le motif est conservé.
+ */
+export async function annulerCommissionAction(commissionId: string, motif: string): Promise<R> {
+  await requireAdminClient()
+  const db = admin()
+  const { data: c } = await db.from('autocar_commissions').select('etat, facture_numero').eq('id', commissionId).single()
+  if (!c) return { ok: false, erreurs: ['Commission introuvable.'] }
+  if (c.etat === 'annulee') return { ok: false, erreurs: ['Déjà annulée.'] }
+  if (c.etat === 'payee') return { ok: false, erreurs: ['Déjà payée : un remboursement se traite à part, pas par une annulation.'] }
+  if (motif.trim().length < 10) return { ok: false, erreurs: ["Dites en une phrase pourquoi la commission est annulée : c'est la trace de la preuve apportée."] }
+
+  const { error } = await db.from('autocar_commissions').update({
+    etat: 'annulee', annulee_le: new Date().toISOString(), annulee_motif: motif.trim(),
+  }).eq('id', commissionId)
+  if (error) return { ok: false, erreurs: [error.message] }
+  if (c.facture_numero) await db.from('factures').update({ statut: 'annulee' }).eq('numero', c.facture_numero)
+  revalidatePath('/admin/autocar')
+  revalidatePath('/admin/facturation')
+  return { ok: true, message: c.facture_numero ? `Commission et facture ${c.facture_numero} annulées.` : 'Commission annulée.' }
+}
