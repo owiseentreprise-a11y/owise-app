@@ -10,7 +10,7 @@ import { aujourdhuiParis } from '@/lib/heure'
 import { getStripe } from '@/lib/stripe'
 import { envoyerLienAutocariste, envoyerAdminNouvelAutocariste, envoyerOffreRecueClient } from '@/lib/email'
 import {
-  erreursInscription, preparerOffreDetaillee, raisonsInadmissible, peutDeposerOffre, tauxCommission, TYPES_DOCUMENT,
+  erreursInscription, preparerOffreDetaillee, raisonsInadmissible, peutDeposerOffre, tauxCommission, versionCguEnVigueur, TYPES_DOCUMENT,
   type Inscription, type TypeDocument, type Offre, type SaisieOffreDetaillee,
 } from '@/modules/autocar/plateforme'
 import { etatAutocariste } from '@/modules/autocar/registre'
@@ -61,7 +61,10 @@ export async function inscrireAutocaristeAction(f: Inscription): Promise<Resulta
   const { error } = await db.from('autocar_transporteurs').insert({
     siren, raison_sociale: f.raison_sociale.trim(), email: f.email.trim().toLowerCase(), telephone: f.telephone.trim(),
     departements: [...new Set(f.departements)].sort(), places_max: f.places_max, nb_vehicules: f.nb_vehicules,
-    cgu_version: r.cgu_transporteur_version, cgu_acceptees_le: new Date().toISOString(), cgu_ip: await ipPartenaire(),
+    adresse_siege: f.adresse_siege.trim(), tva_intracom: f.tva_intracom.replace(/\s/g, '').toUpperCase() || null,
+    /* La version RÉELLEMENT en vigueur ce jour-là, pas celle qui est annoncée : c'est
+       celle que l'autocariste vient de lire (art. 15, préavis de 15 jours). */
+    cgu_version: versionCguEnVigueur(r, aujourdhuiParis()), cgu_acceptees_le: new Date().toISOString(), cgu_ip: await ipPartenaire(),
     jeton_hash: hash, jeton_cree_le: new Date().toISOString(), ...infos,
   })
   if (error) {

@@ -42,6 +42,11 @@ export type ReglagesPlateforme = {
   registre_age_max_jours: number
   /** Version des conditions autocaristes en vigueur : un autocariste qui ne l'a pas acceptée ne reçoit rien. */
   cgu_transporteur_version: string
+  /** Version ANNONCÉE, pas encore applicable, et le jour où elle le devient. L'article 15
+   *  promet au moins 15 jours de préavis (règlement (UE) 2019/1150, art. 3 § 2) : une
+   *  version ne s'applique donc jamais le jour où on la pose. */
+  cgu_transporteur_version_suivante?: string | null
+  cgu_transporteur_version_en_vigueur_le?: string | null
   /** Pièces sans lesquelles un autocariste ne reçoit aucune demande. */
   documents_obligatoires: TypeDocument[]
   /** Fourchette d'estimation montrée au client : de (estimation × (1 − x %)) à l'estimation. */
@@ -135,6 +140,8 @@ export function normaliserPlateforme(brut: { parametres: Record<string, unknown>
     exclusion_avis_min: n('exclusion_avis_min'),
     registre_age_max_jours: n('registre_age_max_jours'),
     cgu_transporteur_version: String(p.cgu_transporteur_version ?? ''),
+    cgu_transporteur_version_suivante: (p.cgu_transporteur_version_suivante as string | null) ?? null,
+    cgu_transporteur_version_en_vigueur_le: (p.cgu_transporteur_version_en_vigueur_le as string | null) ?? null,
     documents_obligatoires: (p.documents_obligatoires as TypeDocument[]) ?? [],
     estimation_ecart_bas_pourcent: n('estimation_ecart_bas_pourcent'),
     anti_contournement_mois: n('anti_contournement_mois'),
@@ -207,12 +214,27 @@ const jours = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:00Z')
  * Pourquoi cet autocariste ne doit PAS recevoir cette demande — vide s'il peut la recevoir.
  * Strict par principe : le moindre doute écarte l'autocariste.
  */
+/**
+ * La version des conditions autocaristes RÉELLEMENT en vigueur un jour donné.
+ *
+ * L'article 15 promet un préavis d'au moins 15 jours avant qu'une modification
+ * s'applique. Avant le 2026-12-04, changer `cgu_transporteur_version` prenait effet à
+ * la seconde et coupait aussitôt la réception des demandes jusqu'à acceptation :
+ * l'inverse exact de la promesse. Une nouvelle version est désormais ANNONCÉE avec sa
+ * date d'entrée en vigueur, et ne remplace l'ancienne qu'à cette date.
+ */
+export function versionCguEnVigueur(r: ReglagesPlateforme, aujourdhui: string): string {
+  const suivante = r.cgu_transporteur_version_suivante
+  const le = r.cgu_transporteur_version_en_vigueur_le
+  return suivante && le && aujourdhui >= le ? suivante : r.cgu_transporteur_version
+}
+
 export function raisonsInadmissible(r: ReglagesPlateforme, t: Transporteur, d: DemandePlateforme, aujourdhui: string): string[] {
   const p: string[] = []
   if (t.statut !== 'verifie') p.push(`statut « ${t.statut} »`)
   if (!t.au_registre) p.push('absent du registre des transporteurs')
   if (!t.registre_lu_le || jours(t.registre_lu_le, aujourdhui) > r.registre_age_max_jours) p.push('registre non relu récemment')
-  if (t.cgu_version !== r.cgu_transporteur_version) p.push('conditions en vigueur non acceptées')
+  if (t.cgu_version !== versionCguEnVigueur(r, aujourdhui)) p.push('conditions en vigueur non acceptées')
   if (r.carte_obligatoire && !t.moyen_paiement_ok) p.push('aucun moyen de paiement des commissions')
   for (const type of r.documents_obligatoires) {
     const doc = t.documents.find(x => x.type === type && x.valide)
@@ -387,6 +409,12 @@ export type Inscription = {
   departements: string[]
   places_max: number
   nb_vehicules: number
+  /** Adresse du siège : obligatoire sur la facture de commission (art. L441-9 C. com.)
+   *  et annoncée à l'article 11 comme recueillie à l'inscription. Le registre ne la donne pas. */
+  adresse_siege: string
+  /** Numéro de TVA intracommunautaire, pour la déclaration de plateforme (DAC7,
+   *  1649 ter A et s. CGI). Peut être vide : un autocariste en franchise n'en a pas. */
+  tva_intracom: string
   accepte_cgu: boolean
 }
 
@@ -402,6 +430,10 @@ export function erreursInscription(f: Inscription): string[] {
   for (const d of f.departements) if (!departementValide(d)) e.push(`Département inconnu : ${d}.`)
   if (!Number.isInteger(f.places_max) || f.places_max < 10 || f.places_max > 95) e.push('Places du plus grand véhicule : entre 10 et 95 (un véhicule de moins de 10 places n\'est pas un autocar).')
   if (!Number.isInteger(f.nb_vehicules) || f.nb_vehicules < 1 || f.nb_vehicules > 2000) e.push('Nombre de véhicules invalide.')
+  if (f.adresse_siege.trim().length < 8) e.push('Adresse du siège manquante : elle est obligatoire sur la facture de commission.')
+  /* La TVA peut manquer (franchise), mais si elle est donnée elle doit ressembler à un
+     numéro européen : deux lettres de pays puis 2 à 13 caractères. */
+  if (f.tva_intracom.trim() && !/^[A-Z]{2}[0-9A-Z]{2,13}$/.test(f.tva_intracom.replace(/\s/g, '').toUpperCase())) e.push('Numéro de TVA intracommunautaire invalide (exemple : FR12345678901). Laissez vide si vous n\'en avez pas.')
   if (!f.accepte_cgu) e.push('Les conditions des autocaristes doivent être acceptées.')
   return e
 }
@@ -490,7 +522,7 @@ export function raisonsAvantSignature(r: ReglagesPlateforme, t: Transporteur, d:
   if (t.statut === 'suspendu' || t.statut === 'exclu') p.push(`autocariste ${t.statut}`)
   if (!t.au_registre) p.push('licence communautaire non trouvée au registre')
   if (!t.registre_lu_le || jours(t.registre_lu_le, aujourdhui) > r.registre_age_max_jours) p.push('registre non relu récemment')
-  if (t.cgu_version !== r.cgu_transporteur_version) p.push('conditions des autocaristes non acceptées')
+  if (t.cgu_version !== versionCguEnVigueur(r, aujourdhui)) p.push('conditions des autocaristes non acceptées')
   for (const type of r.pieces_avant_signature) {
     const doc = t.documents.find(x => x.type === type && x.valide)
     if (!doc) p.push(`pièce non vérifiée : ${type}`)

@@ -138,12 +138,31 @@ verifier(!P.sirenValide('414125558'), 'un chiffre changé : invalide')
 verifier(!P.sirenValide('41412555'), '8 chiffres : invalide')
 verifier(P.departementValide('60') && P.departementValide('2A') && P.departementValide('974'), 'départements 60, 2A et 974 reconnus')
 verifier(!P.departementValide('20') && !P.departementValide('96') && !P.departementValide('975'), 'départements 20, 96 et 975 refusés')
-const insc = { siren: '414 125 559', raison_sociale: 'Cars Test', email: 'contact@cars-test.fr', telephone: '03 44 00 00 00', departements: ['60', '95'], places_max: 57, nb_vehicules: 12, accepte_cgu: true }
+const insc = { siren: '414 125 559', raison_sociale: 'Cars Test', email: 'contact@cars-test.fr', telephone: '03 44 00 00 00', departements: ['60', '95'], places_max: 57, nb_vehicules: 12, adresse_siege: '12 rue des Tilleuls, 60000 Beauvais', tva_intracom: 'FR12345678901', accepte_cgu: true }
 verifier(P.erreursInscription(insc).length === 0, `inscription complète acceptée (${P.erreursInscription(insc).join(' ') || 'rien'})`)
 verifier(P.erreursInscription({ ...insc, places_max: 8 }).some(x => x.includes('autocar')), 'plus grand véhicule de 8 places : refusé, ce n\'est pas un autocar')
 verifier(P.erreursInscription({ ...insc, accepte_cgu: false }).some(x => x.includes('conditions')), 'conditions non cochées : refusé')
 verifier(P.erreursInscription({ ...insc, departements: ['60', '99'] }).some(x => x.includes('99')), 'département 99 : refusé')
 verifier(P.erreursInscription({ ...insc, email: 'contact@' }).length === 1, 'e-mail incomplet : refusé')
+/* Données fiscales de plateforme (DAC7, 1649 ter A et s. CGI), promises à l'article 11
+   des conditions autocaristes comme recueillies à l'inscription. */
+verifier(P.erreursInscription({ ...insc, adresse_siege: '' }).some(x => x.includes('siège')), 'adresse du siège vide : refusée (obligatoire sur la facture, art. L441-9 C. com.)')
+verifier(P.erreursInscription({ ...insc, adresse_siege: '2 rue' }).some(x => x.includes('siège')), 'adresse du siège trop courte : refusée')
+verifier(P.erreursInscription({ ...insc, tva_intracom: '' }).length === 0, 'TVA vide : ACCEPTÉE — un autocariste en franchise n\'en a pas')
+verifier(P.erreursInscription({ ...insc, tva_intracom: 'fr 123 456 789 01' }).length === 0, 'TVA en minuscules et espacée : acceptée, elle est normalisée')
+verifier(P.erreursInscription({ ...insc, tva_intracom: '12345678901' }).some(x => x.includes('TVA')), 'TVA sans code pays : refusée')
+verifier(P.erreursInscription({ ...insc, tva_intracom: 'FR1' }).some(x => x.includes('TVA')), 'TVA trop courte : refusée')
+
+console.log('\n— Préavis de 15 jours sur les conditions (art. 15 ; P2B art. 3 § 2)')
+{
+  const base = { ...R, cgu_transporteur_version: '2026-12-03' }
+  verifier(P.versionCguEnVigueur(base, '2026-12-20') === '2026-12-03', 'sans version annoncée : la version en vigueur ne change pas')
+  const annonce = { ...base, cgu_transporteur_version_suivante: '2027-01-05', cgu_transporteur_version_en_vigueur_le: '2027-01-05' }
+  verifier(P.versionCguEnVigueur(annonce, '2027-01-04') === '2026-12-03', 'la veille de l\'entrée en vigueur : c\'est encore l\'ANCIENNE qui s\'applique')
+  verifier(P.versionCguEnVigueur(annonce, '2027-01-05') === '2027-01-05', 'le jour dit : la nouvelle s\'applique')
+  verifier(P.versionCguEnVigueur(annonce, '2027-02-01') === '2027-01-05', 'après : la nouvelle reste')
+  verifier(P.versionCguEnVigueur({ ...base, cgu_transporteur_version_suivante: '2027-01-05' }, '2027-06-01') === '2026-12-03', 'version annoncée SANS date : jamais appliquée (la base l\'interdit aussi)')
+}
 
 console.log('\n— Offre d\'un autocariste')
 const so = { prix_ttc_centimes: 185000, valable_jusqu_au: '2026-12-15', message: 'Car de 2024, Wi-Fi, prises USB.', inclus: 'Conducteurs, carburant, péages ; hors heures en plus (90 €/h)', paiement: '30 % à la commande, solde 8 jours avant, par virement', annulation: '' }
