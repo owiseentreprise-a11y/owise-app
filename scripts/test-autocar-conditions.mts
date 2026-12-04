@@ -108,6 +108,65 @@ verifier(existsSync('src/app/autocar/conditions/page.tsx') && existsSync('src/ap
 verifier(readFileSync('src/app/autocar/FormulaireDemande.tsx', 'utf8').includes('/autocar/conditions'), 'le formulaire client renvoie aux conditions clients')
 verifier(readFileSync('src/app/autocar/partenaires/FormulaireInscription.tsx', 'utf8').includes('/autocar/conditions-autocaristes'), 'l’inscription renvoie aux conditions autocaristes')
 
+/* ───── LES PROMESSES DE COMPORTEMENT ─────────────────────────────────────────
+   Ajouté le 2026-12-04, après la relecture juridique.
+
+   Tous les contrôles ci-dessus vérifient des CHIFFRES et des LIBELLÉS. Aucun ne
+   vérifiait un ACTE. La réécriture des conditions du 2026-12-03 a donc pu écrire
+   sept engagements précis que le logiciel ne savait pas accomplir, sans qu'un seul
+   contrôle s'en plaigne.
+
+   Une protection écrite qu'on ne peut pas tenir est PIRE que pas de protection :
+   sans la clause il n'y a qu'une lacune ; avec la clause il y a une promesse non
+   tenue (L.121-2 C. conso) et une clause dont le professionnel se réserve en fait
+   l'inexécution (L.442-1 I 2° C. com.).
+
+   Règle de lecture : un contrôle échoue SI le texte promet l'acte ET que le logiciel
+   ne sait pas l'accomplir. Deux réparations possibles, au choix — faire faire l'acte
+   au logiciel, ou retirer la promesse du texte. Jamais garder les deux. */
+{
+  const relances = readFileSync('src/modules/autocar/relances-plateforme.ts', 'utf8')
+  const pilotage = readFileSync('src/app/admin/autocar/actions.ts', 'utf8')
+  const regles = readFileSync('src/modules/autocar/plateforme.ts', 'utf8')
+  const conservation = readFileSync('src/modules/autocar/conservation.ts', 'utf8')
+  const inscription = readFileSync('src/app/autocar/partenaires/FormulaireInscription.tsx', 'utf8')
+
+  /** Échoue seulement si le texte le promet et que le logiciel ne le fait pas. */
+  const promesse = (promis: boolean, tenue: boolean, quoi: string) =>
+    verifier(!promis || tenue, 'promesse tenue — ' + quoi)
+
+  /* 1. La seconde relance, avant que le silence rende la commission due (autocaristes, art. 9). */
+  const clesVoyage = new Set([...relances.matchAll(/voy:\$\{[^}]+\}:([a-z-]+)/g)].map(m => m[1]))
+  promesse(A.includes('cinquième jour'), clesVoyage.size >= 3,
+    'la relance de l’autocariste au cinquième jour existe (une seule part aujourd’hui, le lendemain du retour)')
+
+  /* 2. La commission sur le prix réellement conservé, non sur 100 % de l’offre (art. 8). */
+  promesse(A.includes('qu’il conserve'), /update\(\{[^}]*assiette_ttc_centimes/.test(pilotage),
+    'le poste de pilotage peut corriger l’assiette de la commission')
+
+  /* 3. L’annulation d’une facture de commission (art. 9). */
+  promesse(A.includes('son annulation'), /annulee/.test(pilotage),
+    'une facture de commission peut être annulée')
+
+  /* 4. Le taux figé au dépôt de l’offre, pas recalculé à l’acceptation (art. 8). */
+  const AVEC_TAUX = /from\('autocar_offres'\)\.insert\(\{[^}]*\btaux\b/
+  const naissances = ['src/app/admin/autocar/actions.ts', 'src/app/autocar/partenaire/actions.ts', 'src/app/autocar/repondre/actions.ts']
+  promesse(A.includes('ne change plus ensuite'), naissances.every(p => AVEC_TAUX.test(readFileSync(p, 'utf8'))),
+    'le taux est enregistré sur l’offre dès son dépôt, aux trois endroits où une offre naît')
+
+  /* 5. Les avis effacés au bout de trois ans (clients, art. 11). */
+  promesse(C.includes('conservés trois ans'), conservation.includes('CONSERVATION_AVIS_ANS'),
+    'le module de conservation efface les avis')
+
+  /* 6. Les données fiscales de plateforme recueillies à l’inscription (DAC7 ; autocaristes, art. 11). */
+  promesse(A.includes('TVA intracommunautaire'), /tva_intra/.test(inscription) && /tva_intra/.test(regles),
+    'l’inscription demande le numéro de TVA intracommunautaire')
+
+  /* 7. Le préavis de 15 jours avant qu’une version s’applique (art. 15 ; P2B art. 3 § 2). */
+  promesse(A.includes('15 jours avant'), /version_en_vigueur_le/.test(regles),
+    'une version des conditions porte sa date d’entrée en vigueur (elle s’applique à la seconde aujourd’hui)')
+}
+
 console.log(`${ok} contrôles au vert${echecs.length ? `, ${echecs.length} ÉCHEC(S)` : ''}`)
 for (const e of echecs) console.log('  ✗ ' + e)
 process.exit(echecs.length ? 1 : 0)
