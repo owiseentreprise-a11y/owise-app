@@ -192,6 +192,59 @@ verifier(P.departementDuCodePostal('60100') === '60' && P.departementDuCodePosta
 verifier(P.departementDuCodePostal('20090') === '2A' && P.departementDuCodePostal('20200') === '2B', 'Ajaccio 20090 → 2A, Bastia 20200 → 2B')
 verifier(P.departementDuCodePostal('97400') === '974' && P.departementDuCodePostal(null) === null && P.departementDuCodePostal('6010') === null, 'La Réunion 97400 → 974 ; code absent ou faux → rien')
 
+console.log('\n— Lot 1 : détail du prix, équipements, informations de la veille, délai de réponse')
+{
+  const d = { transport: 150000, peages: 12000, stationnements: 0, frais_conducteurs: 8000 }
+  verifier(P.sommeDetail(d) === 170000, 'somme du détail : 1 500 + 120 + 0 + 80 = 1 700 €')
+  verifier(P.erreursDetailPrix(d).length === 0, `détail correct accepté (${P.erreursDetailPrix(d).join(' ') || 'rien'})`)
+  verifier(P.erreursDetailPrix({ peages: 12000 }).some(x => x.includes('transport')), 'sans ligne « transport » : refusé')
+  verifier(P.erreursDetailPrix({ transport: 0 }).some(x => x.includes('transport')), 'transport à 0 € : refusé')
+  verifier(P.erreursDetailPrix({ transport: 150000, peages: -100 }).length > 0, 'montant négatif : refusé')
+  verifier(P.erreursDetailPrix({ transport: 150000.5 }).length > 0, 'montant non entier (en centimes) : refusé')
+  verifier(P.erreursDetailPrix({ transport: 150000, pourboire: 500 } as never).some(x => x.includes('inconnue')), 'ligne inventée hors liste : refusée')
+  verifier(P.lignesDetailVisibles(d).map(l => l.poste).join(',') === 'transport,peages,frais_conducteurs', 'au client : seules les lignes non nulles, dans l’ordre imposé')
+  verifier(P.POSTES_PRIX.every(p => P.LIBELLE_POSTE[p].length > 3), 'chaque ligne a un libellé')
+  verifier(P.erreursEquipements(['toilettes', 'wifi']).length === 0, 'équipements de la liste : acceptés')
+  verifier(P.erreursEquipements(['jacuzzi']).length === 1, 'équipement hors liste : refusé')
+  verifier(P.erreursEquipements(['wifi', 'wifi']).length === 1, 'équipement en double : refusé')
+
+  const iv = { conducteur: 'Karim', plaque: 'ab-123-cd', modele: 'Setra 517 HD', telephone: '06 12 34 56 78', lieu: 'Parking de la gare, côté taxis' }
+  verifier(P.erreursInfosVoyage(iv).length === 0, `informations de la veille correctes (${P.erreursInfosVoyage(iv).join(' ') || 'rien'})`)
+  verifier(P.normaliserPlaque('ab 123-cd') === 'AB-123-CD', 'plaque française remise en forme : AB-123-CD')
+  verifier(P.normaliserPlaque('b-xy 1234') === 'B-XY 1234', 'plaque étrangère : gardée telle quelle, en majuscules')
+  verifier(P.erreursInfosVoyage({ ...iv, conducteur: '' }).some(x => x.includes('conducteur')), 'sans prénom du conducteur : refusé')
+  verifier(P.erreursInfosVoyage({ ...iv, plaque: 'X' }).some(x => x.includes('immatriculation')), 'immatriculation trop courte : refusée')
+  verifier(P.erreursInfosVoyage({ ...iv, telephone: '1234' }).some(x => x.includes('téléphone')), 'téléphone faux : refusé')
+  verifier(P.erreursInfosVoyage({ ...iv, telephone: '+32 470 12 34 56' }).length === 0, 'téléphone étranger : accepté')
+
+  verifier(P.centimesDepuisSaisie('1 234,50') === 123450 && P.centimesDepuisSaisie('1500') === 150000 && P.centimesDepuisSaisie('') === 0, 'saisie en euros lue en centimes (« 1 234,50 », « 1500 », vide)')
+  verifier(Number.isNaN(P.centimesDepuisSaisie('12,345')) && Number.isNaN(P.centimesDepuisSaisie('douze')), 'saisie illisible (3 décimales, lettres) : NaN')
+  const dd = P.detailDepuisSaisie({ transport: '1 500', peages: '', autres: 'abc' })
+  verifier(dd.transport === 150000 && !('peages' in dd) && P.erreursDetailPrix(dd).length > 0, 'détail saisi : ligne vide ignorée, ligne illisible REFUSÉE (jamais lue comme 0)')
+  const sd = { detail: { transport: '1500', peages: '120', stationnements: '', frais_conducteurs: '80', autres: '' }, equipements: ['wifi'], valable_jusqu_au: '2027-03-05', message: '', inclus: 'Car de 57 places, 2 conducteurs.', paiement: '30 % à la commande, solde au départ.', annulation: '' }
+  const pr = P.preparerOffreDetaillee(sd, dem, AUJ)
+  verifier(pr.erreurs.length === 0 && pr.offre.prix_ttc_centimes === 170000, `offre détaillée : prix = somme des lignes, 1 700 € (${pr.erreurs.join(' ') || 'rien'})`)
+  const pr2 = P.preparerOffreDetaillee({ ...sd, detail: { ...sd.detail, transport: '' } }, dem, AUJ)
+  verifier(pr2.erreurs.some(x => x.includes('transport')) && !pr2.erreurs.some(x => x.startsWith('Prix TTC')), 'sans ligne transport : UNE explication claire, pas une erreur de prix en plus')
+  verifier(P.preparerOffreDetaillee({ ...sd, equipements: ['piscine'] }, dem, AUJ).erreurs.length === 1, 'équipement inventé : refusé')
+  verifier(P.preparerOffreDetaillee({ ...sd, detail: { transport: '30' } }, dem, AUJ).erreurs.some(x => x.startsWith('Prix TTC')), 'total sous 50 € : refusé par la règle du prix minimum')
+  const av = { realise: true, carConforme: true, prixConforme: false, note: 4, noteConducteur: null, texte: 'Très bien.' }
+  verifier(P.erreursAvis(av).length === 0, 'avis complet accepté (note du conducteur facultative)')
+  verifier(P.erreursAvis({ ...av, note: null }).length === 1, 'voyage réalisé sans note : refusé')
+  verifier(P.erreursAvis({ ...av, carConforme: null }).length === 1, 'voyage réalisé sans dire si le car était conforme : refusé')
+  verifier(P.erreursAvis({ ...av, note: 6 }).length === 1 && P.erreursAvis({ ...av, noteConducteur: 0 }).length === 1, 'note hors de 1 à 5 : refusée')
+  verifier(P.erreursAvis({ realise: false, carConforme: null, prixConforme: null, note: null, noteConducteur: null, texte: 'Le car n’est jamais venu.' }).length === 0, 'voyage NON réalisé : rien à noter, accepté')
+  verifier(P.erreursPhoto({ type: 'image/jpeg', size: 300000 }, 2).length === 0, 'photo JPEG de 300 Ko, 2 déjà en ligne : acceptée')
+  verifier(P.erreursPhoto({ type: 'application/pdf', size: 300000 }, 0).length === 1, 'PDF au lieu d’une photo : refusé')
+  verifier(P.erreursPhoto({ type: 'image/jpeg', size: 2000000 }, 0).length === 1, 'photo de 2 Mo (non réduite) : refusée avant d’atteindre la limite du serveur')
+  verifier(P.erreursPhoto({ type: 'image/jpeg', size: 300000 }, 6).length === 1, '7e photo : refusée')
+  const h = (de: string, a: string) => ({ demandeLe: de, offreLe: a })
+  verifier(P.delaiReponseMedianHeures([h('2027-01-01T10:00:00Z', '2027-01-01T14:00:00Z'), h('2027-01-02T10:00:00Z', '2027-01-02T12:00:00Z')]).heures === null, 'moins de 3 réponses : aucun délai affiché')
+  const trois = [h('2027-01-01T10:00:00Z', '2027-01-01T14:00:00Z'), h('2027-01-02T10:00:00Z', '2027-01-02T12:00:00Z'), h('2027-01-03T10:00:00Z', '2027-01-05T10:00:00Z')]
+  verifier(P.delaiReponseMedianHeures(trois).heures === 4 && P.delaiReponseMedianHeures(trois).nb === 3, 'médiane de 2 h, 4 h, 48 h = 4 h (un retard isolé ne fausse pas le chiffre)')
+  verifier(P.delaiReponseMedianHeures([...trois, h('2027-01-04T10:00:00Z', '2027-01-04T08:00:00Z')]).nb === 3, 'offre datée AVANT la demande (saisie fausse) : écartée')
+}
+
 if (process.argv.includes('--base')) {
   console.log('\n— Réglages RÉELS en base')
   const { readFileSync } = await import('node:fs')

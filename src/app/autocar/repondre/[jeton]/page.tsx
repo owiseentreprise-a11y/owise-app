@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import { aujourdhuiParis, decalerJour } from '@/lib/heure'
 import { tauxCommission } from '@/modules/autocar/plateforme'
-import { admin, empreinte, reglagesPlateforme, versDemande, LIBELLE_PRESTATION, type LigneDemande } from '../../serveur'
+import { admin, empreinte, reglagesPlateforme, versDemande, photosDe, LIBELLE_PRESTATION, type LigneDemande } from '../../serveur'
 import FormulaireReponse from './FormulaireReponse'
+import DepotPhotos from '../../DepotPhotos'
+import { deposerPhotoSollicitationAction } from '../actions'
 
 export const metadata: Metadata = { title: 'Répondre à une demande | Owise Autocar', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -42,6 +44,11 @@ export default async function PageRepondre({ params }: { params: Promise<{ jeton
         {d.etat !== 'ouverte' ? <p className="ac-note">Le client a déjà choisi : cette demande est close. Merci pour votre réactivité.</p>
           : deja ? <div className="ac-ok">Votre offre est enregistrée et présentée au client. Vous serez prévenu s&apos;il la choisit.</div>
           : <FormulaireReponse jeton={jeton} demain={decalerJour(jour, 1)} jourDepart={d.jour_depart} horsFrance={versDemande(d).hors_france === true} />}
+      </section>
+      <section className="ac-carte">
+        <h2>Photos de vos cars</h2>
+        <p className="ac-note">Facultatif, mais les offres avec de vraies photos rassurent davantage les groupes. Elles servent pour toutes vos offres.</p>
+        <DepotPhotos depot={deposerPhotoSollicitationAction.bind(null, jeton)} photos={await photosDe(s.transporteur_id)} />
       </section>
     </main>
   )

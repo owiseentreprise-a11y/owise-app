@@ -11,7 +11,7 @@ import { formaterMontant } from '@/lib/montant'
 import { etatAutocariste } from '@/modules/autocar/registre'
 import { delaiAnnonceHeures, offreVisibleClient, raisonsNonSollicitable, etatCommission, type OrigineOffre, type Offre } from '@/modules/autocar/plateforme'
 import { admin, reglagesPlateforme, registreRecent, versDemande, LIBELLE_PRESTATION, LIBELLE_DOCUMENT, type LigneDemande } from '../../autocar/serveur'
-import { Solliciter, SaisirPrix, Refus, Piece, Commission, Fermer, Decision } from './Pilotage'
+import { Solliciter, SaisirPrix, Refus, Piece, Commission, Fermer, Decision, PhotoCar } from './Pilotage'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,6 +31,10 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
 
   const { data: docs } = await db.from('autocar_transporteur_documents').select('*, transporteur:autocar_transporteurs(raison_sociale)').is('verifie_le', null).order('depose_le')
   const { data: commissions } = await db.from('autocar_commissions').select('*, offre:autocar_offres(prix_ttc_centimes, demande:autocar_demandes(reference, jour_retour), transporteur:autocar_transporteurs(id, raison_sociale, adresse_siege))').in('etat', ['attente_voyage', 'a_confirmer', 'due', 'facturee', 'litige', 'echec_paiement']).order('cree_le')
+  const { data: photosBrutes } = await db.from('autocar_transporteur_photos').select('id, fichier, transporteur:autocar_transporteurs(raison_sociale)')
+    .is('retiree_le', null).gte('ajoutee_le', new Date(Date.now() - 30 * 86400000).toISOString()).order('ajoutee_le', { ascending: false }).limit(40)
+  const liens = photosBrutes?.length ? (await db.storage.from('autocar-documents').createSignedUrls(photosBrutes.map(p => p.fichier), 3600)).data ?? [] : []
+  const photosRecentes = (photosBrutes ?? []).map((p, i) => ({ id: p.id, url: liens[i]?.signedUrl ?? '', autocariste: (p.transporteur as unknown as { raison_sociale: string }).raison_sociale })).filter(p => p.url)
   const { data: partenaires } = await db.from('autocar_transporteurs').select('id, raison_sociale, siren, statut, motif_statut, origine, fin_participation_le').order('raison_sociale')
 
   /* La demande choisie : sollicitations, offres, autocaristes autorisés de la zone. */
@@ -186,6 +190,16 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
               ))}
               {!docs?.length && <li className="ac-note">Rien à vérifier.</li>}
             </ul>
+          </section>
+
+          <section className="ac-carte">
+            <h2>Photos de cars récentes ({photosRecentes.length})</h2>
+            <p className="ac-note">Déposées ces 30 derniers jours et visibles des clients. Retirez une photo prise sur internet, montrant un visage, ou qui ne montre pas un car.</p>
+            {photosRecentes.length ? (
+              <div className="ac-photos" style={{ marginTop: 10, gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))' }}>
+                {photosRecentes.map(p => <PhotoCar key={p.id} photoId={p.id} url={p.url} autocariste={p.autocariste} />)}
+              </div>
+            ) : <p className="ac-note">Aucune photo récente.</p>}
           </section>
 
           <section className="ac-carte">

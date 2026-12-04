@@ -10,13 +10,13 @@ import { aujourdhuiParis } from '@/lib/heure'
 import { getStripe } from '@/lib/stripe'
 import { envoyerLienAutocariste, envoyerAdminNouvelAutocariste, envoyerOffreRecueClient } from '@/lib/email'
 import {
-  erreursInscription, erreursOffre, raisonsInadmissible, peutDeposerOffre, TYPES_DOCUMENT,
-  type Inscription, type TypeDocument, type Offre,
+  erreursInscription, preparerOffreDetaillee, raisonsInadmissible, peutDeposerOffre, TYPES_DOCUMENT,
+  type Inscription, type TypeDocument, type Offre, type SaisieOffreDetaillee,
 } from '@/modules/autocar/plateforme'
 import { etatAutocariste } from '@/modules/autocar/registre'
 import {
   admin, SITE, nouveauJeton, reglagesPlateforme, registreRecent, transporteurParJeton, documentsDe, versRegles,
-  versDemande, type LigneDemande,
+  versDemande, enregistrerPhoto, type LigneDemande,
 } from '../serveur'
 
 /** Preuve de l acceptation des conditions : version, instant ET adresse IP (article 1 des conditions des autocaristes). */
@@ -157,7 +157,7 @@ export async function confirmerCarte(jeton: string, sessionId: string): Promise<
 
 /* ───── Offres ───── */
 
-export async function deposerOffreAction(jeton: string, demandeId: string, saisie: { prix_ttc_euros: string; valable_jusqu_au: string; message: string; inclus: string; paiement: string; annulation: string }): Promise<Resultat> {
+export async function deposerOffreAction(jeton: string, demandeId: string, saisie: SaisieOffreDetaillee): Promise<Resultat> {
   const t = await transporteurParJeton(jeton)
   if (!t) return { ok: false, erreurs: ['Lien invalide.'] }
   const db = admin()
@@ -171,9 +171,7 @@ export async function deposerOffreAction(jeton: string, demandeId: string, saisi
   const inadmissible = raisonsInadmissible(r, versRegles(t, await documentsDe(t.id)), versDemande(demande), jour)
   if (inadmissible.length) return { ok: false, erreurs: ['Vous ne pouvez pas répondre à cette demande : ' + inadmissible.join(', ') + '.'] }
 
-  const prix = Math.round(Number(saisie.prix_ttc_euros.replace(/\s/g, '').replace(',', '.')) * 100)
-  const offre = { prix_ttc_centimes: prix, valable_jusqu_au: saisie.valable_jusqu_au, message: saisie.message.trim(), inclus: saisie.inclus.trim(), paiement: saisie.paiement.trim(), annulation: saisie.annulation.trim() }
-  const erreurs = erreursOffre(offre, versDemande(demande), jour)
+  const { erreurs, offre } = preparerOffreDetaillee(saisie, versDemande(demande), jour)
   if (erreurs.length) return { ok: false, erreurs }
 
   const { data: existantes } = await db.from('autocar_offres').select('id, transporteur_id, prix_ttc_centimes, valable_jusqu_au, etat, recue_le').eq('demande_id', demandeId)
@@ -232,4 +230,37 @@ export async function renvoyerLienAction(siren: string): Promise<{ ok: true }> {
     }
   }
   return { ok: true }
+}
+
+/* ───── Photos des cars (lot 1) ───── */
+
+export async function deposerPhotoAction(jeton: string, fd: FormData): Promise<Resultat> {
+  const t = await transporteurParJeton(jeton)
+  if (!t) return { ok: false, erreurs: ['Lien invalide.'] }
+  const erreurs = await enregistrerPhoto(t.id, fd.get('photo'))
+  if (erreurs.length) return { ok: false, erreurs }
+  revalidatePath(`/autocar/partenaire/${jeton}`)
+  return { ok: true }
+}
+
+/** L'autocariste retire une de SES photos (jamais de suppression de ligne : retiree_le). */
+export async function retirerPhotoAction(jeton: string, photoId: string): Promise<Resultat> {
+  const t = await transporteurParJeton(jeton)
+  if (!t) return { ok: false, erreurs: ['Lien invalide.'] }
+  const { data } = await admin().from('autocar_transporteur_photos').update({ retiree_le: new Date().toISOString(), retiree_motif: 'retirée par l’autocariste' })
+    .eq('id', photoId).eq('transporteur_id', t.id).is('retiree_le', null).select('id')
+  if (!data?.length) return { ok: false, erreurs: ['Photo introuvable.'] }
+  revalidatePath(`/autocar/partenaire/${jeton}`)
+  return { ok: true }
+}
+
+/** Depuis son espace : ouvre la page « conducteur et car » d'une offre acceptée (nouveau lien, l'ancien est remplacé). */
+export async function ouvrirVoyageAction(jeton: string, offreId: string): Promise<{ ok: true; url: string } | { ok: false; erreurs: string[] }> {
+  const t = await transporteurParJeton(jeton)
+  if (!t) return { ok: false, erreurs: ['Lien invalide.'] }
+  const v = nouveauJeton()
+  const { data } = await admin().from('autocar_offres').update({ jeton_voyage_hash: v.hash })
+    .eq('id', offreId).eq('transporteur_id', t.id).eq('etat', 'acceptee').select('id')
+  if (!data?.length) return { ok: false, erreurs: ['Offre introuvable.'] }
+  return { ok: true, url: `/autocar/voyage/${v.jeton}` }
 }

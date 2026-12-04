@@ -2,7 +2,7 @@
  * Durées de conservation de la plateforme autocar (src/modules/autocar/conservation.ts).
  * Pur. Usage : npx tsx scripts/test-autocar-conservation.mts
  */
-import { decisionsConservation, ilYA, CONSERVATION_SANS_SUITE_ANS, CONSERVATION_ABOUTIE_ANS, CONSERVATION_AUTOCARISTE_ANS, type PhotoConservation } from '../src/modules/autocar/conservation'
+import { decisionsConservation, ilYA, CONSERVATION_SANS_SUITE_ANS, CONSERVATION_ABOUTIE_ANS, CONSERVATION_AUTOCARISTE_ANS, CONSERVATION_INFOS_VOYAGE_JOURS, type PhotoConservation } from '../src/modules/autocar/conservation'
 
 let ok = 0
 const echecs: string[] = []
@@ -39,6 +39,16 @@ verifier(decisionsConservation(photo({ transporteurs: [tr({ aFaitUneOffre: true,
 verifier(decisionsConservation(photo({ transporteurs: [tr({ statut: 'en_attente', derniereSollicitation: '2026-06-14' })] })).transporteursASupprimer.join() === 'T', 'sollicité sans jamais répondre, il y a 5 ans et 1 jour : supprimé')
 verifier(decisionsConservation(photo({ transporteurs: [tr({ statut: 'en_attente', derniereSollicitation: '2026-06-15' })] })).transporteursASupprimer.length === 0, 'sollicité il y a 5 ans pile : gardé')
 verifier(decisionsConservation(photo({ transporteurs: [tr({ statut: 'verifie', derniereSollicitation: '2020-01-01' })] })).transporteursASupprimer.length === 0, 'autocariste validé : jamais supprimé, même sans offre')
+
+/* Informations du conducteur (lot 1) : effacées 30 jours après le retour. */
+{
+  const iv = (jourRetour: string) => photo({ infosVoyage: [{ offreId: 'O', jourRetour }] })
+  verifier(CONSERVATION_INFOS_VOYAGE_JOURS === 30, 'durée : 30 jours pour les informations du conducteur')
+  verifier(decisionsConservation(iv('2031-05-15')).infosVoyageAEffacer.join() === 'O', 'retour il y a 31 jours : prénom et téléphone du conducteur effacés')
+  verifier(decisionsConservation(iv('2031-05-16')).infosVoyageAEffacer.length === 0, 'retour il y a 30 jours pile : gardés')
+  verifier(decisionsConservation(iv('2031-07-01')).infosVoyageAEffacer.length === 0, 'voyage à venir : jamais touchés')
+  verifier(decisionsConservation(photo()).infosVoyageAEffacer.length === 0, 'rien à effacer : liste vide')
+}
 
 console.log(`${ok} contrôles au vert${echecs.length ? `, ${echecs.length} ÉCHEC(S)` : ''}`)
 for (const e of echecs) console.log('  ✗ ' + e)

@@ -18,11 +18,11 @@ import { mesurerTrajet } from '@/modules/autocar/adaptateurs/google-itineraire'
 import { estimer, type FormulaireEstimation } from '@/modules/autocar/estimation'
 import {
   TYPES_PRESTATION, departementDuCodePostal, delaiAnnonceHeures, raisonsAvantSignature, tauxCommission, commissionCentimes,
-  offreVisibleClient, type TypePrestation, type OrigineOffre, type Offre,
+  offreVisibleClient, erreursAvis, type TypePrestation, type OrigineOffre, type Offre, type SaisieAvis,
   ANNULATION_CONTRAT_TYPE,
 } from '@/modules/autocar/plateforme'
 import {
-  admin, SITE, reglagesPlateforme, documentsDe, versRegles, versDemande, LIBELLE_PRESTATION,
+  admin, SITE, nouveauJeton, reglagesPlateforme, documentsDe, versRegles, versDemande, LIBELLE_PRESTATION,
   type LigneDemande, type LigneTransporteur,
 } from './serveur'
 
@@ -177,7 +177,9 @@ export async function accepterOffreClientAction(jetonDemande: string, offreId: s
   }
 
   /* Une seule offre acceptée par demande : garantie aussi par un index unique en base. */
-  const { data: prise, error: e1 } = await db.from('autocar_offres').update({ etat: 'acceptee' }).eq('id', offre.id).in('etat', ['envoyee', 'vue']).select('id')
+  /* Le lien personnel où l'autocariste donnera conducteur, car et numéro du jour (lot 1). */
+  const voyage = nouveauJeton()
+  const { data: prise, error: e1 } = await db.from('autocar_offres').update({ etat: 'acceptee', jeton_voyage_hash: voyage.hash }).eq('id', offre.id).in('etat', ['envoyee', 'vue']).select('id')
   if (e1 || !prise?.length) return { ok: false, erreurs: ['Une offre a déjà été choisie pour cette demande.'] }
   const { data: nonRetenues } = await db.from('autocar_offres').update({ etat: 'refusee' }).eq('demande_id', demande.id).neq('id', offre.id).in('etat', ['envoyee', 'vue'])
     .select('transporteur:autocar_transporteurs(email, raison_sociale)')
@@ -187,13 +189,13 @@ export async function accepterOffreClientAction(jetonDemande: string, offreId: s
   await db.from('autocar_commissions').insert({ offre_id: offre.id, taux, assiette_ttc_centimes: offre.prix_ttc_centimes, montant_centimes: montant, moyen: rp.carte_obligatoire ? 'carte' : 'virement' })
 
   const prog = demande.programme as { depart?: string; arrivee?: string; heure_aller?: string }
-  const voyage: [string, string][] = [['Voyage', `${LIBELLE_PRESTATION[demande.type_prestation]} · ${demande.passagers} passagers`], ['Départ', `${demande.jour_depart} ${prog.heure_aller ?? ''} — ${prog.depart ?? ''}`], ['Destination', prog.arrivee ?? '—'], ['Retour', demande.jour_retour]]
+  const lignesVoyage: [string, string][] = [['Voyage', `${LIBELLE_PRESTATION[demande.type_prestation]} · ${demande.passagers} passagers`], ['Départ', `${demande.jour_depart} ${prog.heure_aller ?? ''} — ${prog.depart ?? ''}`], ['Destination', prog.arrivee ?? '—'], ['Retour', demande.jour_retour]]
   const conditions = { inclus: offre.inclus ?? '—', paiement: offre.paiement ?? '—', annulation: offre.annulation || ANNULATION_CONTRAT_TYPE }
-  await envoyerOffreAccepteeClient({ email: demande.client_email, reference: demande.reference, autocariste: tr.raison_sociale, siren: tr.siren, telephone: tr.telephone, emailAutocariste: tr.email, prix: formaterMontant(offre.prix_ttc_centimes / 100), voyage, ...conditions, message: offre.message ?? null })
+  await envoyerOffreAccepteeClient({ email: demande.client_email, reference: demande.reference, autocariste: tr.raison_sociale, siren: tr.siren, telephone: tr.telephone, emailAutocariste: tr.email, prix: formaterMontant(offre.prix_ttc_centimes / 100), voyage: lignesVoyage, ...conditions, message: offre.message ?? null })
   await envoyerOffreAccepteeAutocariste({
     email: tr.email, raisonSociale: tr.raison_sociale, reference: demande.reference, client: demande.client_nom, emailClient: demande.client_email, telephoneClient: demande.client_telephone,
     prix: formaterMontant(offre.prix_ttc_centimes / 100), commission: `${formaterMontant(montant / 100)} (${String(taux).replace('.', ',')} %)`,
-    lignes: voyage, ...conditions,
+    lignes: lignesVoyage, ...conditions, lienVoyage: `${SITE}/autocar/voyage/${voyage.jeton}`,
   })
   /* Les autres sont prévenus qu'ils ne sont pas retenus : rien d'autre (ni le gagnant, ni son prix — art. 2 des conditions des autocaristes). */
   for (const n of nonRetenues ?? []) {
@@ -205,3 +207,32 @@ export async function accepterOffreClientAction(jetonDemande: string, offreId: s
 
 /** Date minimale proposée dans le formulaire (demain). */
 export async function demainParis(): Promise<string> { return decalerJour(aujourdhuiParis(), 1) }
+
+/* ───── Après le voyage : l'avis du client (lot 1) ───── */
+
+/**
+ * Le client dit si le voyage a eu lieu, si le car et le prix étaient ceux promis, et note.
+ * Une seule fois par voyage, et seulement après la date de retour (MENTION_AVIS). Sa réponse
+ * « réalisé / non réalisé » compte aussi pour la commission (client_dit), sans jamais écraser
+ * une réponse déjà donnée par un autre chemin.
+ */
+export async function donnerAvisAction(jetonDemande: string, saisie: SaisieAvis): Promise<{ ok: true } | { ok: false; erreurs: string[] }> {
+  if (!/^[A-Za-z0-9_-]{20,60}$/.test(jetonDemande)) return { ok: false, erreurs: ['Lien invalide.'] }
+  const db = admin()
+  const { data: d } = await db.from('autocar_demandes').select('id, etat, jour_retour').eq('jeton_acces', jetonDemande).maybeSingle()
+  if (!d || d.etat !== 'offre_acceptee') return { ok: false, erreurs: ['Lien invalide.'] }
+  if (d.jour_retour >= aujourdhuiParis()) return { ok: false, erreurs: ['Vous pourrez donner votre avis à partir du lendemain du retour.'] }
+  const a: SaisieAvis = { ...saisie, texte: (saisie.texte ?? '').trim() }
+  if (!a.realise) { a.note = null; a.carConforme = null; a.prixConforme = null; a.noteConducteur = null }
+  const e = erreursAvis(a)
+  if (e.length) return { ok: false, erreurs: e }
+  const { data: o } = await db.from('autocar_offres').select('id').eq('demande_id', d.id).eq('etat', 'acceptee').single()
+  if (!o) return { ok: false, erreurs: ['Lien invalide.'] }
+  const { error } = await db.from('autocar_avis').insert({
+    offre_id: o.id, voyage_realise: a.realise, note: a.note, car_conforme: a.carConforme, prix_conforme: a.prixConforme,
+    note_conducteur: a.noteConducteur, texte: a.texte || null,
+  })
+  if (error) return { ok: false, erreurs: [error.message.includes('duplicate') ? 'Votre avis a déjà été enregistré. Merci.' : 'Avis impossible à enregistrer. Réessayez.'] }
+  await db.from('autocar_commissions').update({ client_dit: a.realise ? 'realise' : 'non_realise' }).eq('offre_id', o.id).is('client_dit', null)
+  return { ok: true }
+}

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { aujourdhuiParis } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
-import { classerOffres, offreVisibleClient, CRITERES_CLASSEMENT, delaiAnnonceHeures, type Offre, type OrigineOffre, ANNULATION_CONTRAT_TYPE } from '@/modules/autocar/plateforme'
-import { admin, reglagesPlateforme, versDemande, LIBELLE_PRESTATION, type LigneDemande } from '../../serveur'
+import { classerOffres, offreVisibleClient, CRITERES_CLASSEMENT, delaiAnnonceHeures, lignesDetailVisibles, sommeDetail, LIBELLE_EQUIPEMENT, type Offre, type OrigineOffre, type DetailPrix, type Equipement, ANNULATION_CONTRAT_TYPE, MENTION_AVIS } from '@/modules/autocar/plateforme'
+import { admin, reglagesPlateforme, versDemande, fichesConfiance, LIBELLE_PRESTATION, type LigneDemande, type FicheConfiance } from '../../serveur'
 import AccepterOffre from './AccepterOffre'
+import AvisVoyage from './AvisVoyage'
 
 export const metadata: Metadata = { title: 'Vos offres d’autocar | Owise', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -21,11 +22,19 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
   const rp = await reglagesPlateforme()
 
   const { data: brutes } = await db.from('autocar_offres').select('*, transporteur:autocar_transporteurs(raison_sociale, siren, copies_lc, numero_registre)').eq('demande_id', demande.id)
-  type O = Offre & { origine: OrigineOffre; confirmee_le: string | null; message: string | null; inclus: string | null; paiement: string | null; annulation: string | null; transporteur: { raison_sociale: string; siren: string; copies_lc: number; numero_registre: string | null } }
-  const toutes = ((brutes ?? []) as O[]).map(o => ({ ...o, note: null, nb_avis: 0 }))
+  type O = Offre & {
+    origine: OrigineOffre; confirmee_le: string | null; message: string | null; inclus: string | null; paiement: string | null; annulation: string | null
+    detail_prix: DetailPrix | null; equipements: Equipement[] | null
+    voyage_conducteur: string | null; voyage_plaque: string | null; voyage_modele: string | null; voyage_telephone: string | null; voyage_lieu: string | null
+    transporteur: { raison_sociale: string; siren: string; copies_lc: number; numero_registre: string | null }
+  }
+  const fiches = await fichesConfiance([...new Set((brutes ?? []).map(o => o.transporteur_id as string))])
+  /* La VRAIE note des clients sert au classement annoncé (prix, puis note, puis arrivée). */
+  const toutes = ((brutes ?? []) as O[]).map(o => ({ ...o, note: fiches.get(o.transporteur_id)?.note ?? null, nb_avis: fiches.get(o.transporteur_id)?.nbAvis ?? 0 }))
   const visibles = toutes.filter(o => offreVisibleClient(o, jour))
   const classees = classerOffres(visibles, jour) as O[]
   const acceptee = toutes.find(o => o.etat === 'acceptee')
+  const avisDonne = acceptee ? !!(await db.from('autocar_avis').select('id').eq('offre_id', acceptee.id).maybeSingle()).data : false
   /* Le client a ouvert sa page : ses offres sont « vues » (l'autocariste le voit dans son espace). */
   const aMarquer = visibles.filter(o => o.etat === 'envoyee').map(o => o.id)
   if (aMarquer.length) await db.from('autocar_offres').update({ etat: 'vue', vue_le: new Date().toISOString() }).in('id', aMarquer)
@@ -47,12 +56,28 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
               Le contrat de transport est conclu avec l&apos;autocariste, aux conditions de son offre. Il vous contacte pour organiser le voyage et vous adresser sa facture ou sa demande d&apos;acompte. Ses coordonnées vous ont été envoyées par e-mail.
             </div>
           )}
+          {acceptee && acceptee.voyage_conducteur && demande.jour_retour >= jour && (
+            <div className="ac-veille" style={{ marginTop: 14 }}>
+              <h3>Qui vient vous chercher</h3>
+              <dl className="ac-kv">
+                <dt>Conducteur</dt><dd>{acceptee.voyage_conducteur}</dd>
+                <dt>Car</dt><dd><span className="ac-chiffre">{acceptee.voyage_plaque}</span>{acceptee.voyage_modele ? ` · ${acceptee.voyage_modele}` : ''}</dd>
+                <dt>Le jour même</dt><dd><a href={`tel:${acceptee.voyage_telephone?.replace(/[^\d+]/g, '')}`} style={{ color: 'var(--gold, #C9A84C)' }}>{acceptee.voyage_telephone}</a></dd>
+                {acceptee.voyage_lieu && <><dt>Prise en charge</dt><dd>{acceptee.voyage_lieu}</dd></>}
+              </dl>
+              <p className="ac-petit" style={{ margin: '8px 0 0' }}>Informations données par {acceptee.transporteur.raison_sociale}. Partagez-les avec votre groupe.</p>
+            </div>
+          )}
+          {acceptee && !acceptee.voyage_conducteur && demande.jour_depart >= jour && (
+            <p className="ac-note" style={{ marginTop: 12 }}>Au plus tard la veille du départ, vous recevrez ici et par e-mail le prénom du conducteur, l&apos;immatriculation du car et un numéro joignable le jour même.</p>
+          )}
+          {acceptee && demande.jour_retour < jour && <AvisVoyage jeton={jeton} autocariste={acceptee.transporteur.raison_sociale} dejaDonne={avisDonne} />}
           {!acceptee && classees.length === 0 && (
             <p className="ac-note">Nous sollicitons les autocaristes. Ils sont invités à répondre sous {delaiAnnonceHeures(rp, versDemande(demande))} h ; leurs offres arrivent ici et par e-mail.</p>
           )}
           {!acceptee && classees.length > 0 && (
             <>
-              <p className="ac-petit">{CRITERES_CLASSEMENT}</p>
+              <p className="ac-petit">{CRITERES_CLASSEMENT} {MENTION_AVIS}</p>
               <ul className="ac-liste" style={{ marginTop: 10 }}>
                 {classees.map((o, i) => (
                   <li key={o.id} className="ac-ligne" style={{ display: 'block' }}>
@@ -60,7 +85,15 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
                       <h3>{o.transporteur.raison_sociale}</h3>
                       <span className="ac-chiffre" style={{ fontSize: 24, color: i === 0 ? 'var(--gold, #C9A84C)' : 'var(--text, #EDE8DF)' }}>{formaterMontant(o.prix_ttc_centimes / 100)} <span className="ac-note">TTC</span></span>
                     </div>
-                    <p className="ac-petit" style={{ margin: '2px 0 8px' }}>SIREN {o.transporteur.siren} · licence communautaire {o.transporteur.numero_registre ?? 'vérifiée'} · offre valable jusqu&apos;au {o.valable_jusqu_au.split('-').reverse().join('/')}</p>
+                    <p className="ac-petit" style={{ margin: '2px 0 8px' }}>SIREN {o.transporteur.siren} · licence communautaire {o.transporteur.numero_registre ?? 'vérifiée'} au registre national · offre valable jusqu&apos;au {o.valable_jusqu_au.split('-').reverse().join('/')}</p>
+                    <Confiance f={fiches.get(o.transporteur_id)} />
+                    {o.detail_prix && sommeDetail(o.detail_prix) === o.prix_ttc_centimes && (
+                      <ul className="ac-postes" aria-label="Détail du prix, fixé par l’autocariste">
+                        {lignesDetailVisibles(o.detail_prix).map(l => <li key={l.poste}><span>{l.libelle}</span><span className="ac-chiffre">{formaterMontant(l.centimes / 100)}</span></li>)}
+                        <li className="total"><span>Prix TTC</span><span className="ac-chiffre">{formaterMontant(o.prix_ttc_centimes / 100)}</span></li>
+                      </ul>
+                    )}
+                    {!!o.equipements?.length && <ul className="ac-puces" aria-label="Équipements du car proposé">{o.equipements.map(e => <li key={e}>{LIBELLE_EQUIPEMENT[e] ?? e}</li>)}</ul>}
                     {/* Ses conditions, AVANT le bouton : elles font partie du contrat (L.221-14 ; conditions clients art. 5 et 7). */}
                     <dl className="ac-kv" style={{ margin: '0 0 10px' }}>
                       <dt>Ce que comprend le prix</dt><dd>{o.inclus ?? '—'}</dd>
@@ -96,4 +129,23 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
       </div>
     </main>
   )
+}
+
+/** Ce que la plateforme a MESURÉ sur cet autocariste — rien de ce qu'il déclare lui-même. */
+function Confiance({ f }: { f: FicheConfiance | undefined }) {
+  if (!f) return null
+  const morceaux: React.ReactNode[] = []
+  if (f.note !== null) morceaux.push(<span key="n"><b className="ac-chiffre">{String(f.note).replace('.', ',')}/5</b> sur {f.nbAvis} avis</span>)
+  if (f.carConforme.sur) morceaux.push(<span key="c">car conforme <b>{f.carConforme.oui} fois sur {f.carConforme.sur}</b></span>)
+  if (f.prixConforme.sur) morceaux.push(<span key="p">prix respecté <b>{f.prixConforme.oui} fois sur {f.prixConforme.sur}</b></span>)
+  if (f.delaiHeures !== null) morceaux.push(<span key="d">répond en <b>{f.delaiHeures} h</b> en général</span>)
+  return (<>
+    {f.photos.length > 0 && (
+      <div className="ac-photos">
+        {/* eslint-disable-next-line @next/next/no-img-element -- liens signés et temporaires du stockage privé : next/image ne peut pas les optimiser */}
+        {f.photos.map((u, i) => <img key={u} src={u} alt={`Car de l’autocariste, photo ${i + 1}`} loading="lazy" />)}
+      </div>
+    )}
+    {morceaux.length > 0 ? <p className="ac-confiance">{morceaux}</p> : <p className="ac-confiance">Nouvel autocariste sur Owise : pas encore d’avis.</p>}
+  </>)
 }

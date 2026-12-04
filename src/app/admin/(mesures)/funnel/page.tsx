@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
+import { serieParJour } from '@/lib/serie-jours'
 
 export const dynamic = 'force-dynamic'
 
@@ -133,14 +134,10 @@ export default async function FunnelPage() {
     }
   }
 
-  // Répartition par jour (14 derniers jours)
-  const byDay: Record<string, number> = {}
-  for (const e of events) {
-    const day = e.created_at.slice(0, 10)
-    byDay[day] = (byDay[day] ?? 0) + 1
-  }
-  const days = Object.entries(byDay).sort((a, b) => a[0].localeCompare(b[0])).slice(-14)
-  const maxDay = Math.max(1, ...days.map(([, n]) => n))
+  // Répartition par jour : les 14 jours du calendrier de Paris, jours vides compris (src/lib/serie-jours.ts)
+  const days = serieParJour(events.map(e => e.created_at), 14)
+  const maxDay = Math.max(1, ...days.map(d => d.n))
+  const joursVides = days.filter(d => d.n === 0).length
 
   const card = {
     background: 'var(--surface)',
@@ -243,16 +240,18 @@ export default async function FunnelPage() {
         <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--t2)', marginBottom: 16, letterSpacing: '.08em', textTransform: 'uppercase' }}>
           Activité par jour (14 derniers jours)
         </div>
-        {days.length === 0 ? (
-          <div style={{ fontSize: 12, color: 'var(--t3)' }}>Aucune donnée</div>
-        ) : (
+        <p style={{ fontSize: 12, color: 'var(--t2)', margin: '-8px 0 14px', lineHeight: 1.5 }}>
+          Seulement les visiteurs qui ont <strong>accepté les cookies</strong> (environ 1 sur 5). Pour TOUS les prix calculés, voir l&apos;onglet Estimations.
+          {joursVides > 0 && <> {joursVides} jour{joursVides > 1 ? 's' : ''} sans aucun visiteur mesuré sur 14.</>}
+        </p>
+        {(
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, height: 100 }}>
-            {days.map(([day, n]) => (
+            {days.map(({ jour: day, n }) => (
               <div key={day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                 <span style={{ fontSize: 9, fontFamily: 'monospace', color: 'var(--t3)' }}>{n}</span>
                 <div style={{
-                  width: '100%', height: Math.max(4, (n / maxDay) * 70),
-                  background: 'linear-gradient(180deg, #DDB95A, #C9A84C)', borderRadius: '3px 3px 0 0',
+                  width: '100%', height: n === 0 ? 2 : Math.max(4, (n / maxDay) * 70),
+                  background: n === 0 ? 'rgba(201,168,76,.18)' : 'linear-gradient(180deg, #DDB95A, #C9A84C)', borderRadius: '3px 3px 0 0',
                 }} />
                 <span style={{ fontSize: 9, color: 'var(--t3)' }}>{day.slice(5).replace('-', '/')}</span>
               </div>

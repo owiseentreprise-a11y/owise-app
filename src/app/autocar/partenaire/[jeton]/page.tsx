@@ -4,11 +4,12 @@ import { aujourdhuiParis } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
 import { raisonsInadmissible, tauxCommission, commissionCentimes, TYPES_DOCUMENT } from '@/modules/autocar/plateforme'
 import {
-  admin, reglagesPlateforme, transporteurParJeton, documentsDe, versRegles, versDemande,
+  admin, reglagesPlateforme, transporteurParJeton, documentsDe, versRegles, versDemande, photosDe,
   LIBELLE_PRESTATION, LIBELLE_DOCUMENT, type LigneDemande,
 } from '../../serveur'
-import { confirmerCarte } from '../actions'
-import { BoutonConditions, BoutonCarte, FormulaireDocument, FormulaireOffre, BoutonRetirer, DeclarationVoyage } from './Interactions'
+import { confirmerCarte, deposerPhotoAction, retirerPhotoAction } from '../actions'
+import DepotPhotos from '../../DepotPhotos'
+import { BoutonConditions, BoutonCarte, FormulaireDocument, FormulaireOffre, BoutonRetirer, DeclarationVoyage, BoutonVoyage } from './Interactions'
 
 export const metadata: Metadata = { title: 'Espace autocariste | Owise', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -108,6 +109,10 @@ export default async function EspacePartenaire({ params, searchParams }: { param
             <BoutonCarte jeton={jeton} libelle={t.moyen_paiement_ok ? 'Changer de carte' : 'Enregistrer une carte'} />
           </section>}
           <section className="ac-carte">
+            <h3>Photos de vos cars</h3>
+            <DepotPhotos depot={deposerPhotoAction.bind(null, jeton)} retirer={retirerPhotoAction.bind(null, jeton)} photos={await photosDe(t.id)} />
+          </section>
+          <section className="ac-carte">
             <h3>Vos pièces</h3>
             <ul className="ac-liste" style={{ marginTop: 10 }}>
               {TYPES_DOCUMENT.filter(ty => r.documents_obligatoires.includes(ty)).map(ty => {
@@ -151,6 +156,10 @@ export default async function EspacePartenaire({ params, searchParams }: { param
                   </dl>
                 )}
                 {(o.etat === 'envoyee' || o.etat === 'vue') && <BoutonRetirer jeton={jeton} offreId={o.id} />}
+                {o.etat === 'acceptee' && d.jour_depart >= jour && (<>
+                  <p className="ac-petit" style={{ margin: '6px 0' }}>{o.voyage_donne_le ? `Conducteur annoncé : ${o.voyage_conducteur} · ${o.voyage_plaque}.` : 'Au plus tard la veille : prénom du conducteur, immatriculation et numéro du jour, pour le client.'}</p>
+                  <BoutonVoyage jeton={jeton} offreId={o.id} fait={!!o.voyage_donne_le} />
+                </>)}
                 {o.etat === 'acceptee' && c && !c.transporteur_dit && d.jour_retour < jour && <DeclarationVoyage jeton={jeton} offreId={o.id} />}
                 {o.etat === 'acceptee' && c?.transporteur_dit && <p className="ac-petit">Voyage déclaré {c.transporteur_dit === 'realise' ? 'réalisé' : 'non réalisé'}.</p>}
               </li>

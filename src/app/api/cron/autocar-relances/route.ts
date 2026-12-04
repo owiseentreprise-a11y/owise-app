@@ -15,6 +15,7 @@ import { formaterMontant } from '@/lib/montant'
 import {
   envoyerRappelSollicitationAutocariste, envoyerRappelConfirmationPrix, envoyerAdminDemandeSansOffre,
   envoyerOffreBientotExpireeClient, envoyerVoyageADeclarer, envoyerRelanceCommission, envoyerAdminCommissionImpayee,
+  envoyerInfosVoyageDemandees, envoyerAdminInfosVoyageManquantes, envoyerInfosVoyageClient,
 } from '@/lib/email'
 import { relancesDues, type Relance } from '@/modules/autocar/relances-plateforme'
 import { joursEntre } from '@/modules/autocar/reglages'
@@ -43,13 +44,14 @@ export async function GET(req: Request) {
   const [{ data: demandes }, { data: sollicitations }, { data: offres }, { data: commissions }, { data: envoyees }] = await Promise.all([
     db.from('autocar_demandes').select('*').gte('jour_retour', depuis),
     db.from('autocar_sollicitations').select('id, demande_id, transporteur_id, canal, envoyee_le, reponse'),
-    db.from('autocar_offres').select('id, demande_id, transporteur_id, prix_ttc_centimes, valable_jusqu_au, etat, origine, confirmee_le, recue_le'),
+    db.from('autocar_offres').select('id, demande_id, transporteur_id, prix_ttc_centimes, valable_jusqu_au, etat, origine, confirmee_le, recue_le, voyage_conducteur, voyage_plaque, voyage_modele, voyage_telephone, voyage_lieu, voyage_donne_le'),
     db.from('autocar_commissions').select('id, etat, transporteur_dit, client_dit, echeance, facture_numero, montant_centimes, offre:autocar_offres(transporteur_id, demande_id)').not('etat', 'in', '(payee,annulee)'),
     db.from('autocar_relances_envoyees').select('cle'),
   ])
   const lesDemandes = (demandes ?? []) as LigneDemande[]
   const parDemande = new Map(lesDemandes.map(d => [d.id, d]))
-  const lesOffres = (offres ?? []) as (Offre & { id: string; demande_id: string; transporteur_id: string; origine: OrigineOffre; confirmee_le: string | null; recue_le: string })[]
+  type InfosOffre = { voyage_conducteur: string | null; voyage_plaque: string | null; voyage_modele: string | null; voyage_telephone: string | null; voyage_lieu: string | null; voyage_donne_le: string | null }
+  const lesOffres = (offres ?? []) as (Offre & InfosOffre & { id: string; demande_id: string; transporteur_id: string; origine: OrigineOffre; confirmee_le: string | null; recue_le: string })[]
   const offreDe = (demandeId: string, transporteurId: string) => lesOffres.find(o => o.demande_id === demandeId && o.transporteur_id === transporteurId)
   const visibles = (demandeId: string) => lesOffres.filter(o => o.demande_id === demandeId && offreVisibleClient(o, jour))
   const lesCommissions = (commissions ?? []).map(c => ({ ...c, offre: c.offre as unknown as { transporteur_id: string; demande_id: string } }))
@@ -72,10 +74,12 @@ export async function GET(req: Request) {
       id: c.id, jourRetour: parDemande.get(c.offre.demande_id)!.jour_retour, etat: c.etat,
       transporteurDit: c.transporteur_dit, clientDit: c.client_dit, echeance: c.echeance,
     })),
+    voyages: lesOffres.filter(o => o.etat === 'acceptee' && parDemande.get(o.demande_id)?.etat === 'offre_acceptee')
+      .map(o => ({ offreId: o.id, jourDepart: parDemande.get(o.demande_id)!.jour_depart, infosDonnees: !!o.voyage_donne_le && !!o.voyage_conducteur })),
     dejaEnvoyees: new Set((envoyees ?? []).map(e => e.cle)),
   })
 
-  const transporteur = async (id: string) => (await db.from('autocar_transporteurs').select('email, raison_sociale').eq('id', id).single()).data
+  const transporteur = async (id: string) => (await db.from('autocar_transporteurs').select('email, raison_sociale, telephone').eq('id', id).single()).data
 
   async function envoyer(r: Relance): Promise<boolean> {
     switch (r.type) {
@@ -116,10 +120,41 @@ export async function GET(req: Request) {
         const d = parDemande.get(c.offre.demande_id)!
         const reputeLe = fr(decalerJour(d.jour_retour, rp.confirmation_tacite_jours))
         if (r.destinataire === 'client') {
-          return envoyerVoyageADeclarer({ email: d.client_email, nom: d.client_nom, reference: d.reference, role: 'client', jourRetour: fr(d.jour_retour), reputeLe })
+          return envoyerVoyageADeclarer({ email: d.client_email, nom: d.client_nom, reference: d.reference, role: 'client', jourRetour: fr(d.jour_retour), reputeLe, lien: `${SITE}/autocar/offres/${d.jeton_acces}` })
         }
         const t = await transporteur(c.offre.transporteur_id)
         return !!t && envoyerVoyageADeclarer({ email: t.email, nom: t.raison_sociale, reference: d.reference, role: 'autocariste', jourRetour: fr(d.jour_retour), reputeLe })
+      }
+      case 'infos_voyage_demande':
+      case 'infos_voyage_rappel': {
+        const o = lesOffres.find(x => x.id === r.cible)!
+        const d = parDemande.get(o.demande_id)!
+        const t = await transporteur(o.transporteur_id)
+        if (!t) return false
+        /* Comme pour les sollicitations : le nouveau lien ne remplace l'ancien QUE si l'e-mail est parti. */
+        const { jeton, hash } = nouveauJeton()
+        const parti = await envoyerInfosVoyageDemandees({ email: t.email, raisonSociale: t.raison_sociale, reference: d.reference, jourDepart: fr(d.jour_depart), lien: `${SITE}/autocar/voyage/${jeton}`, rappel: r.type === 'infos_voyage_rappel' })
+        if (parti) await db.from('autocar_offres').update({ jeton_voyage_hash: hash }).eq('id', o.id)
+        return parti
+      }
+      case 'infos_voyage_alerte': {
+        const o = lesOffres.find(x => x.id === r.cible)!
+        const d = parDemande.get(o.demande_id)!
+        const t = await transporteur(o.transporteur_id)
+        return envoyerAdminInfosVoyageManquantes({ reference: d.reference, raisonSociale: t?.raison_sociale ?? '(autocariste inconnu)', telephone: t?.telephone ?? null, jourDepart: fr(d.jour_depart) })
+      }
+      case 'infos_voyage_client': {
+        const o = lesOffres.find(x => x.id === r.cible)!
+        const d = parDemande.get(o.demande_id)!
+        const t = await transporteur(o.transporteur_id)
+        if (!t || !o.voyage_conducteur || !o.voyage_plaque || !o.voyage_telephone) return false
+        const parti = await envoyerInfosVoyageClient({
+          email: d.client_email, nom: d.client_nom, reference: d.reference, autocariste: t.raison_sociale, jourDepart: fr(d.jour_depart),
+          conducteur: o.voyage_conducteur, plaque: o.voyage_plaque, modele: o.voyage_modele, telephone: o.voyage_telephone, lieu: o.voyage_lieu,
+          lien: `${SITE}/autocar/offres/${d.jeton_acces}`, miseAJour: false,
+        })
+        if (parti) await db.from('autocar_offres').update({ voyage_client_prevenu_le: new Date().toISOString() }).eq('id', o.id)
+        return parti
       }
       case 'commission_impayee':
       case 'commission_impayee_second':
@@ -156,6 +191,7 @@ export async function GET(req: Request) {
     conservation: {
       demandesSupprimees: conservation.demandesASupprimer.length, demandesEffacees: conservation.demandesAEffacer.length,
       autocaristesEffaces: conservation.transporteursAEffacer.length, autocaristesSupprimes: conservation.transporteursASupprimer.length,
+      infosConducteurEffacees: conservation.infosVoyageAEffacer.length,
       erreurs: conservation.erreurs,
     },
   })

@@ -1562,7 +1562,7 @@ export async function envoyerOffreAccepteeClient(p: { email: string; reference: 
 }
 
 /** L'autocariste est choisi : coordonnées du client, et rappel de la commission. */
-export async function envoyerOffreAccepteeAutocariste(p: { email: string; raisonSociale: string; reference: string; client: string; emailClient: string; telephoneClient: string | null; prix: string; commission: string; lignes: [string, string][]; inclus: string; paiement: string; annulation: string }): Promise<boolean> {
+export async function envoyerOffreAccepteeAutocariste(p: { email: string; raisonSociale: string; reference: string; client: string; emailClient: string; telephoneClient: string | null; prix: string; commission: string; lignes: [string, string][]; inclus: string; paiement: string; annulation: string; lienVoyage: string }): Promise<boolean> {
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Le client vous a choisi</h2>
     <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, le contrat de transport est conclu aux conditions de votre offre. Contactez le client pour organiser le voyage et lui adresser votre facture ou votre demande d'acompte. Vous êtes son seul transporteur et vendeur.</p>
@@ -1571,6 +1571,8 @@ export async function envoyerOffreAccepteeAutocariste(p: { email: string; raison
         ${row('Référence', p.reference)}${row('Client', esc(p.client))}${row('E-mail', esc(p.emailClient))}${p.telephoneClient ? row('Téléphone', esc(p.telephoneClient)) : ''}${p.lignes.map(([k, v]) => row(esc(k), esc(v))).join('')}${row('Votre prix', `${p.prix} TTC`)}${row('Ce que comprend le prix', esc(p.inclus))}${row('Paiement', esc(p.paiement))}${row('Annulation', esc(p.annulation))}${row('Commission due si le voyage a lieu', p.commission)}
       </table>
     </div>
+    <p style="margin:0 0 8px;font-size:14px;color:#555;line-height:1.6;"><strong>Au plus tard la veille du départ</strong>, indiquez le prénom du conducteur, l'immatriculation du car et un numéro joignable le jour même : le client les reçoit pour rassurer son groupe (article 7 de vos conditions). Gardez ce lien, il vous servira aussi en cas de changement.</p>
+    <p style="margin:0 0 20px;">${bouton(p.lienVoyage, 'Indiquer le conducteur et le car')}</p>
     <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Client présenté par la plateforme : conclure ce voyage en dehors de la plateforme reste soumis à la commission (article 10 de vos conditions).</p>
     <p style="margin:12px 0 0;font-size:12px;color:#848499;line-height:1.6;">Il vous appartient de déclarer les revenus tirés de ce voyage et d'acquitter les impôts et cotisations correspondants (article 242 bis du Code général des impôts) : <a href="https://www.impots.gouv.fr" style="color:#C9A84C;">impots.gouv.fr</a> · <a href="https://www.urssaf.fr" style="color:#C9A84C;">urssaf.fr</a>.</p>
   `)
@@ -1645,10 +1647,11 @@ export async function envoyerOffreBientotExpireeClient(p: { email: string; nom: 
 }
 
 /** Après le retour : le voyage a-t-il eu lieu ? Réponse par simple retour d'e-mail. */
-export async function envoyerVoyageADeclarer(p: { email: string; nom: string; reference: string; role: 'client' | 'autocariste'; jourRetour: string; reputeLe: string }): Promise<boolean> {
+export async function envoyerVoyageADeclarer(p: { email: string; nom: string; reference: string; role: 'client' | 'autocariste'; jourRetour: string; reputeLe: string; lien?: string }): Promise<boolean> {
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Votre voyage a-t-il eu lieu ?</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, le voyage ${p.reference} était prévu jusqu'au ${esc(p.jourRetour)}. Répondez simplement à cet e-mail par « oui » ou par « non » (en précisant, si besoin, ce qui s'est passé).</p>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, le voyage ${p.reference} était prévu jusqu'au ${esc(p.jourRetour)}. ${p.lien ? 'Dites-nous en deux minutes s’il a eu lieu, si le car et le prix étaient ceux promis, et notez l’autocariste : vos réponses guideront les prochains groupes.' : 'Répondez simplement à cet e-mail par « oui » ou par « non » (en précisant, si besoin, ce qui s’est passé).'}</p>
+    ${p.lien ? `<p style="margin:0 0 20px;">${bouton(p.lien, 'Donner mon avis')}</p>` : ''}
     <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">${p.role === 'autocariste'
       ? `Sans réponse de votre part ni du client d'ici le ${esc(p.reputeLe)}, le voyage est réputé avoir eu lieu et la commission est facturée, sauf preuve contraire de votre part (article 9 de vos conditions).`
       : `Votre réponse sert uniquement à constater que le service a été rendu ; elle ne vous engage à rien. ${MENTION_INTERMEDIAIRE_AUTOCAR}`}</p>
@@ -1727,4 +1730,43 @@ export async function envoyerAdminRegistreIllisible(p: { raison: string }): Prom
     <div style="background:#F8F6F1;border-radius:10px;padding:16px 20px;font-size:13px;color:#09091A;">${esc(p.raison)}</div>
   `)
   return send(ADMIN_EMAIL, '[OWISE Autocar] Registre des transporteurs : lecture impossible', html)
+}
+
+// ── AUTOCAR : la veille du départ (lot 1 « Vous savez exactement qui vient ») ──
+
+/** L'autocariste choisi est invité (ou relancé) à donner conducteur, car et numéro du jour. */
+export async function envoyerInfosVoyageDemandees(p: { email: string; raisonSociale: string; reference: string; jourDepart: string; lien: string; rappel: boolean }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">${p.rappel ? 'Le client attend son conducteur' : 'Qui conduit le ' + esc(p.jourDepart) + ' ?'}</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.raisonSociale)}, le voyage ${p.reference} part le ${esc(p.jourDepart)}. ${p.rappel ? 'Nous n’avons pas encore reçu' : 'Indiquez dès que possible'} le prénom du conducteur, l’immatriculation du car et un numéro joignable le jour même : le client les reçoit la veille pour rassurer son groupe (article 7 de vos conditions). Une minute suffit.</p>
+    <p style="margin:0 0 20px;">${bouton(p.lien, 'Indiquer le conducteur et le car')}</p>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Ce lien remplace les précédents. Il sert aussi à signaler un changement de conducteur ou de car : le client est alors prévenu aussitôt.</p>
+  `)
+  return send(p.email, `[OWISE Autocar] ${p.reference} : ${p.rappel ? 'rappel — ' : ''}conducteur et car du ${p.jourDepart}`, html)
+}
+
+/** Alerte à l'exploitant : départ demain (ou aujourd'hui) et toujours aucun conducteur annoncé. */
+export async function envoyerAdminInfosVoyageManquantes(p: { reference: string; raisonSociale: string; telephone: string | null; jourDepart: string }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Conducteur non annoncé</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Le voyage ${p.reference} part le ${esc(p.jourDepart)} et ${esc(p.raisonSociale)} n’a toujours pas indiqué le conducteur ni le car, malgré l’invitation et le rappel. Appelez-le${p.telephone ? ` au ${esc(p.telephone)}` : ''} pour vous assurer que le voyage est bien prévu.</p>
+    ${bouton(`${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://owise.fr'}/admin/autocar`, 'Ouvrir le pilotage')}
+  `)
+  return send(ADMIN_EMAIL, `[Autocar] ${p.reference} : conducteur non annoncé, départ le ${p.jourDepart}`, html)
+}
+
+/** Le client reçoit qui vient le chercher : la veille, ou aussitôt en cas de changement. */
+export async function envoyerInfosVoyageClient(p: { email: string; nom: string; reference: string; autocariste: string; jourDepart: string; conducteur: string; plaque: string; modele: string | null; telephone: string; lieu: string | null; lien: string; miseAJour: boolean }): Promise<boolean> {
+  const html = base(`
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">${p.miseAJour ? 'Changement pour votre voyage' : 'Voici qui vient vous chercher'}</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, ${p.miseAJour ? `${esc(p.autocariste)} a modifié les informations de votre voyage du ${esc(p.jourDepart)}. Les voici à jour :` : `votre voyage part le ${esc(p.jourDepart)}. ${esc(p.autocariste)} vous indique :`}</p>
+    <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
+      <table width="100%" cellpadding="0" cellspacing="0">
+        ${row('Conducteur', esc(p.conducteur))}${row('Car', esc(p.plaque) + (p.modele ? ' · ' + esc(p.modele) : ''))}${row('Joignable le jour même', esc(p.telephone))}${p.lieu ? row('Prise en charge', esc(p.lieu)) : ''}${row('Référence', p.reference)}
+      </table>
+    </div>
+    <p style="margin:0 0 20px;">${bouton(p.lien, 'Voir mon voyage')}</p>
+    <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Transférez cet e-mail à votre groupe : chacun saura reconnaître le car. ${MENTION_INTERMEDIAIRE_AUTOCAR}</p>
+  `)
+  return send(p.email, `Votre voyage ${p.reference} : ${p.miseAJour ? 'changement de conducteur ou de car' : `votre conducteur du ${p.jourDepart}`}`, html)
 }

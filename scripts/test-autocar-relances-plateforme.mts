@@ -17,6 +17,7 @@ const base = (): PhotoRelances => ({
   demandes: [],
   sollicitations: [],
   prixAConfirmer: [],
+  voyages: [],
   commissions: [],
   dejaEnvoyees: new Set(),
 })
@@ -99,6 +100,34 @@ function dem(o: Partial<Demande> = {}): Demande {
   verifier(cles(p).join() === 'com:C:r1', '14 jours après → toujours le premier rappel seulement')
   c.etat = 'payee'; c.echeance = '2027-02-01'
   verifier(cles(p).length === 0, 'commission payée → rien')
+}
+
+/* ── La veille du départ : conducteur, car, numéro du jour (lot 1) ── */
+{
+  /* Aujourd'hui = 10 mars ; départ le 13 → J-3. */
+  const p = base(); const v = { offreId: 'O', jourDepart: '2027-03-13', infosDonnees: false }
+  p.voyages = [v]
+  verifier(cles(p).join() === 'veil:O:demande', 'J-3 sans informations → l’autocariste est invité à les donner')
+  v.jourDepart = '2027-03-14'
+  verifier(cles(p).length === 0, 'J-4 → rien encore')
+  v.jourDepart = '2027-03-12'
+  verifier(cles(p).join() === 'veil:O:demande', 'J-2, rien envoyé → l’invitation part d’abord (pas d’invitation et de rappel le même jour)')
+  p.dejaEnvoyees = new Set(['veil:O:demande'])
+  verifier(cles(p).join() === 'veil:O:rappel', 'J-2, invitation déjà partie → rappel')
+  v.jourDepart = '2027-03-11'; p.dejaEnvoyees = new Set(['veil:O:demande', 'veil:O:rappel'])
+  verifier(cles(p).join() === 'veil:O:alerte', 'J-1 toujours rien → alerte à l’exploitant')
+  v.infosDonnees = true
+  verifier(cles(p).join() === 'veil:O:client', 'J-1, informations données → le client les reçoit')
+  p.dejaEnvoyees = new Set(['veil:O:client'])
+  verifier(cles(p).length === 0, 'client déjà prévenu → rien de plus')
+  v.jourDepart = '2027-03-13'; p.dejaEnvoyees = new Set()
+  verifier(cles(p).length === 0, 'J-3, informations déjà données → ni invitation ni envoi au client (trop tôt)')
+  v.jourDepart = '2027-03-10'; v.infosDonnees = false; p.dejaEnvoyees = new Set(['veil:O:demande'])
+  verifier(cles(p).join() === 'veil:O:alerte', 'jour du départ, toujours rien → alerte à l’exploitant')
+  v.jourDepart = '2027-03-09'
+  verifier(cles(p).length === 0, 'départ passé → plus aucune relance')
+  const q = base(); q.voyages = [{ offreId: 'O', jourDepart: '2027-03-11', infosDonnees: false }]
+  verifier(cles(q).join() === 'veil:O:demande', 'offre acceptée la veille → invitation seulement, pas d’alerte avant que l’autocariste l’ait reçue')
 }
 
 let jete = false

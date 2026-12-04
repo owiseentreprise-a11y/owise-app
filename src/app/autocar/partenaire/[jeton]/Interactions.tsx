@@ -1,10 +1,10 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import ChampsOffre, { lireConditionsOffre } from '../../ChampsOffre'
+import ChampsOffre, { lireConditionsOffre, lireDetailOffre } from '../../ChampsOffre'
 import {
   accepterConditionsAction, lancerEnregistrementCarteAction, deposerDocumentAction, deposerOffreAction,
-  retirerOffreAction, declarerVoyageAction,
+  retirerOffreAction, declarerVoyageAction, ouvrirVoyageAction,
 } from '../actions'
 
 function Erreurs({ e }: { e: string[] }) {
@@ -54,14 +54,11 @@ export function FormulaireOffre({ jeton, demandeId, jourDepart, demain, horsFran
   return (
     <form className="ac-champs" style={{ marginTop: 12 }} onSubmit={async ev => {
       ev.preventDefault(); const fd = new FormData(ev.currentTarget); setEn(true); setE([])
-      const r = await deposerOffreAction(jeton, demandeId, { prix_ttc_euros: String(fd.get('prix')), valable_jusqu_au: String(fd.get('validite')), ...lireConditionsOffre(fd) })
+      const r = await deposerOffreAction(jeton, demandeId, { valable_jusqu_au: String(fd.get('validite')), ...lireConditionsOffre(fd), ...lireDetailOffre(fd) })
       setEn(false); if (r.ok) router.refresh(); else setE(r.erreurs)
     }}>
-      <div className="ac-champs ac-champs-2">
-        <label>Votre prix TTC (€), tout compris<input name="prix" inputMode="decimal" placeholder="1 850" required /></label>
-        <label>Offre valable jusqu&apos;au<input name="validite" type="date" min={demain} max={jourDepart} required /></label>
-      </div>
       <ChampsOffre horsFrance={horsFrance} />
+      <label>Offre valable jusqu&apos;au<input name="validite" type="date" min={demain} max={jourDepart} required /></label>
       <div><button type="submit" className="ac-btn ac-btn-or" disabled={en}>{en ? "Envoi…" : "Envoyer mon offre"}</button></div>
       <Erreurs e={e} />
     </form>
@@ -90,4 +87,14 @@ export function DeclarationVoyage({ jeton, offreId }: { jeton: string; offreId: 
       <Erreurs e={e} />
     </div>
   )
+}
+
+export function BoutonVoyage({ jeton, offreId, fait }: { jeton: string; offreId: string; fait: boolean }) {
+  const [e, setE] = useState<string[]>([]); const router = useRouter()
+  return (<>
+    <button className={`ac-btn ${fait ? 'ac-btn-ligne' : 'ac-btn-or'}`} onClick={async () => { const r = await ouvrirVoyageAction(jeton, offreId); if (r.ok) router.push(r.url); else setE(r.erreurs) }}>
+      {fait ? 'Modifier le conducteur ou le car' : 'Indiquer le conducteur et le car'}
+    </button>
+    <Erreurs e={e} />
+  </>)
 }

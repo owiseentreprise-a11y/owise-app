@@ -10,6 +10,7 @@ import { lirePlateforme } from '@/modules/autocar/adaptateurs/supabase'
 import { telechargerRegistre } from '@/modules/autocar/adaptateurs/registre-etat'
 import type { Registre } from '@/modules/autocar/registre'
 import type { Transporteur, ReglagesPlateforme, TypeDocument, DemandePlateforme } from '@/modules/autocar/plateforme'
+import { delaiReponseMedianHeures, erreursPhoto, TYPES_PHOTO } from '@/modules/autocar/plateforme'
 
 export const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://owise.fr'
 
@@ -101,4 +102,93 @@ export const lignesDemande = (d: LigneDemande): [string, string][] => {
     ['Retour', d.jour_retour !== d.jour_depart || p.heure_retour ? `${d.jour_retour}${p.heure_retour ? ' à ' + p.heure_retour : ''}` : '—'],
     ...(p.resume ? [['Programme', p.resume] as [string, string]] : []),
   ]
+}
+
+/* ───── Lot 1 : la fiche de confiance d'un autocariste, telle que le client la voit ───── */
+
+export type FicheConfiance = {
+  /** Moyenne des notes sur 5, à une décimale ; null sans avis. */
+  note: number | null; nbAvis: number
+  /** Voyages notés « car conforme » sur ceux où la question a reçu une réponse. */
+  carConforme: { oui: number; sur: number }
+  prixConforme: { oui: number; sur: number }
+  /** Délai de réponse médian en heures ; null sous le seuil d'affichage. */
+  delaiHeures: number | null
+  /** Liens signés (1 h) des photos de ses cars, 4 au plus. */
+  photos: string[]
+}
+
+/**
+ * Tout ce qui rassure sur un autocariste, mesuré par la plateforme et jamais déclaré par lui :
+ * avis des clients qui l'ont choisi, délai de réponse réel, photos qu'il garantit être les siennes.
+ */
+export async function fichesConfiance(transporteurIds: string[]): Promise<Map<string, FicheConfiance>> {
+  const db = admin()
+  const fiches = new Map<string, FicheConfiance>()
+  if (!transporteurIds.length) return fiches
+  const [{ data: avis }, { data: offres }, { data: sollic }, { data: photos }] = await Promise.all([
+    db.from('autocar_avis').select('note, car_conforme, prix_conforme, offre:autocar_offres!inner(transporteur_id)').in('offre.transporteur_id', transporteurIds),
+    db.from('autocar_offres').select('transporteur_id, demande_id, recue_le, origine, confirmee_le, demande:autocar_demandes(cree_le)').in('transporteur_id', transporteurIds),
+    db.from('autocar_sollicitations').select('transporteur_id, demande_id, envoyee_le').in('transporteur_id', transporteurIds),
+    db.from('autocar_transporteur_photos').select('transporteur_id, fichier').in('transporteur_id', transporteurIds).is('retiree_le', null).order('ajoutee_le', { ascending: false }),
+  ])
+  for (const id of transporteurIds) {
+    const a = (avis ?? []).filter(x => (x.offre as unknown as { transporteur_id: string }).transporteur_id === id)
+    const notes = a.map(x => x.note).filter((n): n is number => typeof n === 'number')
+    const compte = (k: 'car_conforme' | 'prix_conforme') => ({ oui: a.filter(x => x[k] === true).length, sur: a.filter(x => x[k] !== null).length })
+    /* Le délai part de la sollicitation (ou de la création de la demande) et finit à l'offre de l'autocariste
+       — à sa CONFIRMATION pour un prix donné au téléphone : c'est là que le client peut le voir. */
+    const reponses = (offres ?? []).filter(o => o.transporteur_id === id).map(o => {
+      const s = (sollic ?? []).find(x => x.transporteur_id === id && x.demande_id === o.demande_id)
+      const depart = s?.envoyee_le ?? (o.demande as unknown as { cree_le: string } | null)?.cree_le
+      const fin = o.origine === 'saisie_exploitant' ? o.confirmee_le : o.recue_le
+      return depart && fin ? { demandeLe: depart, offreLe: fin } : null
+    }).filter((x): x is { demandeLe: string; offreLe: string } => !!x)
+    const fichiers = (photos ?? []).filter(p => p.transporteur_id === id).slice(0, 4).map(p => p.fichier)
+    const signes = fichiers.length ? (await db.storage.from('autocar-documents').createSignedUrls(fichiers, 3600)).data ?? [] : []
+    fiches.set(id, {
+      note: notes.length ? Math.round(notes.reduce((s, n) => s + n, 0) / notes.length * 10) / 10 : null,
+      nbAvis: notes.length,
+      carConforme: compte('car_conforme'), prixConforme: compte('prix_conforme'),
+      delaiHeures: delaiReponseMedianHeures(reponses).heures,
+      photos: signes.map(s => s.signedUrl).filter(Boolean) as string[],
+    })
+  }
+  return fiches
+}
+
+/** L'offre ACCEPTÉE à laquelle ouvre ce lien « conducteur et car » (lot 1), ou null. */
+export async function offreParJetonVoyage(jeton: string) {
+  if (!/^[A-Za-z0-9_-]{40,60}$/.test(jeton)) return null
+  const { data } = await admin().from('autocar_offres')
+    .select('*, demande:autocar_demandes(*), transporteur:autocar_transporteurs(raison_sociale)')
+    .eq('jeton_voyage_hash', empreinte(jeton)).eq('etat', 'acceptee').maybeSingle()
+  return data
+}
+
+/**
+ * Photo d'un car (lot 1), déjà réduite par le navigateur. Rangée dans le stockage PRIVÉ des
+ * pièces ; elle n'est montrée au client que par un lien signé et temporaire.
+ */
+export async function enregistrerPhoto(transporteurId: string, f: unknown): Promise<string[]> {
+  if (!(f instanceof File)) return ['Choisissez une photo.']
+  const db = admin()
+  const { count } = await db.from('autocar_transporteur_photos').select('id', { count: 'exact', head: true }).eq('transporteur_id', transporteurId).is('retiree_le', null)
+  const e = erreursPhoto({ type: f.type, size: f.size }, count ?? 0)
+  if (e.length) return e
+  const chemin = `transporteurs/${transporteurId}/photos/${randomBytes(9).toString('base64url')}.${TYPES_PHOTO[f.type]}`
+  const up = await db.storage.from('autocar-documents').upload(chemin, Buffer.from(await f.arrayBuffer()), { contentType: f.type, upsert: false })
+  if (up.error) return ['Envoi impossible pour le moment. Réessayez.']
+  const { error } = await db.from('autocar_transporteur_photos').insert({ transporteur_id: transporteurId, fichier: chemin })
+  if (error) { await db.storage.from('autocar-documents').remove([chemin]); return ['Envoi impossible pour le moment. Réessayez.'] }
+  return []
+}
+
+/** Ses photos en ligne, avec un lien signé pour les lui montrer. */
+export async function photosDe(transporteurId: string): Promise<{ id: string; url: string }[]> {
+  const db = admin()
+  const { data } = await db.from('autocar_transporteur_photos').select('id, fichier').eq('transporteur_id', transporteurId).is('retiree_le', null).order('ajoutee_le', { ascending: false })
+  if (!data?.length) return []
+  const { data: s } = await db.storage.from('autocar-documents').createSignedUrls(data.map(p => p.fichier), 3600)
+  return data.map((p, i) => ({ id: p.id, url: s?.[i]?.signedUrl ?? '' })).filter(p => p.url)
 }

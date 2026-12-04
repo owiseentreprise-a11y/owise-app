@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { aujourdhuiParis, decalerJour } from '@/lib/heure'
 import { admin, empreinte, versDemande, LIBELLE_PRESTATION, type LigneDemande } from '../../serveur'
 import FormulaireConfirmation from './FormulaireConfirmation'
+import type { DetailPrix } from '@/modules/autocar/plateforme'
 
 export const metadata: Metadata = { title: 'Confirmer votre prix | Owise Autocar', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -25,7 +26,7 @@ export default async function PageConfirmer({ params }: { params: Promise<{ jeto
       <section className="ac-carte">
         {o.confirmee_le ? <div className="ac-ok">Prix confirmé : il est présenté au client.</div>
           : d.etat !== 'ouverte' ? <p className="ac-note">Le client a déjà choisi : cette demande est close.</p>
-          : <FormulaireConfirmation jeton={jeton} prix={(o.prix_ttc_centimes / 100).toFixed(2).replace('.', ',')} validite={o.valable_jusqu_au} demain={decalerJour(aujourdhuiParis(), 1)} jourDepart={d.jour_depart} horsFrance={versDemande(d).hors_france === true}
+          : <FormulaireConfirmation jeton={jeton} detail={(o.detail_prix as DetailPrix | null) ?? { transport: o.prix_ttc_centimes }} equipements={(o.equipements as string[] | null) ?? []} validite={o.valable_jusqu_au} demain={decalerJour(aujourdhuiParis(), 1)} jourDepart={d.jour_depart} horsFrance={versDemande(d).hors_france === true}
               conditions={{ inclus: o.inclus ?? '', paiement: o.paiement ?? '', annulation: o.annulation ?? '', message: o.message ?? '' }} />}
         <p className="ac-petit" style={{ marginTop: 14 }}>Vous restez libre de corriger ce prix avant de le confirmer. <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>Conditions des autocaristes</Link></p>
       </section>

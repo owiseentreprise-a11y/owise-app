@@ -20,11 +20,13 @@ import { admin } from './serveur'
 export async function appliquerConservation(jour: string): Promise<DecisionsConservation & { erreurs: string[] }> {
   const db = admin()
   const erreurs: string[] = []
-  const [{ data: demandes }, { data: transporteurs }, { data: offres }, { data: sollicitations }] = await Promise.all([
+  const [{ data: demandes }, { data: transporteurs }, { data: offres }, { data: sollicitations }, { data: infos }] = await Promise.all([
     db.from('autocar_demandes').select('id, etat, cree_le, jour_retour, donnees_effacees_le'),
     db.from('autocar_transporteurs').select('id, statut, fin_participation_le, donnees_effacees_le'),
     db.from('autocar_offres').select('transporteur_id'),
     db.from('autocar_sollicitations').select('transporteur_id, envoyee_le'),
+    /* Informations du conducteur encore présentes (lot 1). */
+    db.from('autocar_offres').select('id, demande:autocar_demandes(jour_retour)').not('voyage_donne_le', 'is', null).is('voyage_efface_le', null),
   ])
   const derniere = new Map<string, string>()
   for (const s of sollicitations ?? []) {
@@ -42,6 +44,7 @@ export async function appliquerConservation(jour: string): Promise<DecisionsCons
       id: t.id, statut: t.statut, finParticipation: t.fin_participation_le, aFaitUneOffre: avecOffreQuelconque.has(t.id),
       derniereSollicitation: derniere.get(t.id) ?? null, effacee: !!t.donnees_effacees_le,
     })),
+    infosVoyage: (infos ?? []).map(o => ({ offreId: o.id, jourRetour: (o.demande as unknown as { jour_retour: string }).jour_retour })),
   })
 
   const ok = (r: { error: { message: string } | null }, quoi: string) => { if (r.error) erreurs.push(`${quoi} : ${r.error.message}`); return !r.error }
@@ -51,6 +54,12 @@ export async function appliquerConservation(jour: string): Promise<DecisionsCons
     if (!ok(await db.from('autocar_sollicitations').delete().eq('demande_id', id), `sollicitations de ${id}`)) break
     if (!ok(await db.from('autocar_offres').delete().eq('demande_id', id).neq('etat', 'acceptee'), `offres de ${id}`)) break
     if (!ok(await db.from('autocar_demandes').delete().eq('id', id).neq('etat', 'offre_acceptee'), `demande ${id}`)) break
+  }
+  for (const id of d.infosVoyageAEffacer) {
+    if (!ok(await db.from('autocar_offres').update({
+      voyage_conducteur: null, voyage_telephone: null, voyage_plaque: null, voyage_modele: null, voyage_lieu: null,
+      jeton_voyage_hash: null, voyage_efface_le: new Date().toISOString(),
+    }).eq('id', id), `informations du conducteur de l'offre ${id}`)) break
   }
   for (const id of d.demandesAEffacer) {
     if (!ok(await db.from('autocar_demandes').update({
@@ -87,5 +96,14 @@ async function effacerPieces(transporteurId: string, erreurs: string[]): Promise
   }
   const r2 = await db.from('autocar_transporteur_documents').delete().eq('transporteur_id', transporteurId)
   if (r2.error) { erreurs.push(`pièces de ${transporteurId} : ${r2.error.message}`); return false }
+  /* Les photos de ses cars (lot 1) : rien n'y renvoie, fichiers puis lignes. */
+  const { data: photos, error: e3 } = await db.from('autocar_transporteur_photos').select('fichier').eq('transporteur_id', transporteurId)
+  if (e3) { erreurs.push(`photos de ${transporteurId} : ${e3.message}`); return false }
+  if (photos?.length) {
+    const r = await db.storage.from('autocar-documents').remove(photos.map(p => p.fichier))
+    if (r.error) { erreurs.push(`fichiers photo de ${transporteurId} : ${r.error.message}`); return false }
+  }
+  const r4 = await db.from('autocar_transporteur_photos').delete().eq('transporteur_id', transporteurId)
+  if (r4.error) { erreurs.push(`photos de ${transporteurId} : ${r4.error.message}`); return false }
   return true
 }

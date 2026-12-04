@@ -511,3 +511,178 @@ export function departementDuCodePostal(cp: string | null | undefined): string |
   if (cp.startsWith('20')) return Number(cp.slice(0, 3)) < 202 ? '2A' : '2B'
   return cp.slice(0, 2)
 }
+
+/* ───────────── Lot 1 « Vous savez exactement qui vient » (2026-12-02) ───────────── */
+
+/**
+ * Le détail du prix : l'autocariste répartit SON prix TTC sur des lignes imposées.
+ * La forme est celle de la plateforme, les montants sont les siens (art. 5 des conditions
+ * des autocaristes). Le prix de l'offre EST la somme des lignes.
+ */
+export const POSTES_PRIX = ['transport', 'peages', 'stationnements', 'frais_conducteurs', 'autres'] as const
+export type PostePrix = typeof POSTES_PRIX[number]
+export const LIBELLE_POSTE: Record<PostePrix, string> = {
+  transport: 'Car et conducteurs (carburant compris)',
+  peages: 'Péages',
+  stationnements: 'Stationnements et accès (parkings, aéroports)',
+  frais_conducteurs: 'Repas et hébergement des conducteurs',
+  autres: 'Autres frais prévus au programme',
+}
+/** Montants en centimes TTC, par ligne. Une ligne absente vaut 0. */
+export type DetailPrix = Partial<Record<PostePrix, number>>
+
+export function sommeDetail(d: DetailPrix): number {
+  return POSTES_PRIX.reduce((s, p) => s + (d[p] ?? 0), 0)
+}
+
+export function erreursDetailPrix(d: DetailPrix): string[] {
+  const e: string[] = []
+  for (const k of Object.keys(d)) if (!(POSTES_PRIX as readonly string[]).includes(k)) e.push(`Ligne inconnue : ${k}.`)
+  for (const p of POSTES_PRIX) {
+    const v = d[p]
+    if (v === undefined) continue
+    if (!Number.isInteger(v) || v < 0) e.push(`« ${LIBELLE_POSTE[p]} » : montant invalide.`)
+  }
+  if (!d.transport || d.transport <= 0) e.push('La ligne transport (car et conducteurs) doit avoir un montant.')
+  return e
+}
+
+/** Ce que le client voit : les lignes non nulles, dans l'ordre imposé. */
+export function lignesDetailVisibles(d: DetailPrix): { poste: PostePrix; libelle: string; centimes: number }[] {
+  return POSTES_PRIX.filter(p => (d[p] ?? 0) > 0).map(p => ({ poste: p, libelle: LIBELLE_POSTE[p], centimes: d[p]! }))
+}
+
+/** Les équipements du car proposé dans l'offre (liste fermée). */
+export const EQUIPEMENTS = ['toilettes', 'climatisation', 'wifi', 'prises', 'ecrans', 'refrigerateur', 'acces_fauteuil'] as const
+export type Equipement = typeof EQUIPEMENTS[number]
+export const LIBELLE_EQUIPEMENT: Record<Equipement, string> = {
+  toilettes: 'Toilettes', climatisation: 'Climatisation', wifi: 'Wi-Fi', prises: 'Prises USB ou électriques',
+  ecrans: 'Écrans vidéo', refrigerateur: 'Réfrigérateur', acces_fauteuil: 'Accès fauteuil roulant',
+}
+export function erreursEquipements(liste: string[]): string[] {
+  const e: string[] = []
+  for (const x of liste) if (!(EQUIPEMENTS as readonly string[]).includes(x)) e.push(`Équipement inconnu : ${x}.`)
+  if (new Set(liste).size !== liste.length) e.push('Équipement indiqué deux fois.')
+  return e
+}
+
+/**
+ * Les informations que l'autocariste donne au plus tard la veille du départ :
+ * qui conduit, quel car, quel numéro appeler le jour même.
+ */
+export type InfosVoyage = { conducteur: string; plaque: string; modele: string; telephone: string; lieu: string }
+
+/** « ab 123-cd » → « AB-123-CD » (format français) ; toute autre plaque est gardée, en majuscules. */
+export function normaliserPlaque(p: string): string {
+  const brut = p.trim().toUpperCase().replace(/\s+/g, ' ')
+  const fr = brut.replace(/[\s-]/g, '').match(/^([A-Z]{2})(\d{3})([A-Z]{2})$/)
+  return fr ? `${fr[1]}-${fr[2]}-${fr[3]}` : brut
+}
+
+export function erreursInfosVoyage(i: InfosVoyage): string[] {
+  const e: string[] = []
+  const c = i.conducteur.trim()
+  if (c.length < 2 || c.length > 60) e.push('Indiquez le prénom du conducteur.')
+  const pl = normaliserPlaque(i.plaque).replace(/[\s-]/g, '')
+  if (!/^[A-Z0-9]{4,12}$/.test(pl)) e.push('Numéro d\'immatriculation invalide.')
+  if (i.modele.trim().length > 80) e.push('Modèle du car : 80 caractères au plus.')
+  const chiffres = i.telephone.replace(/[\s.\-()]/g, '')
+  if (!/^(\+\d{9,15}|0\d{9})$/.test(chiffres)) e.push('Numéro de téléphone invalide (joignable le jour du départ).')
+  if (i.lieu.trim().length > 300) e.push('Lieu de prise en charge : 300 caractères au plus.')
+  return e
+}
+
+/** Nombre de réponses à partir duquel le délai de réponse d'un autocariste est affiché. */
+export const DELAI_REPONSE_MIN_REPONSES = 3
+
+/**
+ * Délai de réponse MÉDIAN d'un autocariste, en heures arrondies, sur ses offres réelles
+ * (instants ISO). La médiane et non la moyenne : un retard isolé ne fausse pas le chiffre.
+ * N'entre pas dans le classement des offres (critères annoncés : CRITERES_CLASSEMENT).
+ */
+export function delaiReponseMedianHeures(reponses: { demandeLe: string; offreLe: string }[]): { heures: number | null; nb: number } {
+  const durees = reponses
+    .map(r => (Date.parse(r.offreLe) - Date.parse(r.demandeLe)) / 3600000)
+    .filter(h => Number.isFinite(h) && h >= 0)
+    .sort((a, b) => a - b)
+  const nb = durees.length
+  if (nb < DELAI_REPONSE_MIN_REPONSES) return { heures: null, nb }
+  const m = nb % 2 ? durees[(nb - 1) / 2] : (durees[nb / 2 - 1] + durees[nb / 2]) / 2
+  return { heures: Math.max(1, Math.round(m)), nb }
+}
+
+/** Saisie d'un montant en euros : « 1 234,50 » → 123450 centimes ; vide → 0 ; illisible → NaN. */
+export function centimesDepuisSaisie(v: string): number {
+  const t = v.replace(/[\s €]/g, '').replace(',', '.')
+  if (t === '') return 0
+  if (!/^\d+(\.\d{1,2})?$/.test(t)) return NaN
+  return Math.round(Number(t) * 100)
+}
+
+/** Le détail saisi ligne par ligne, en centimes. Une ligne vide ou à 0 n'est pas gardée. */
+export function detailDepuisSaisie(d: Record<string, string>): DetailPrix {
+  const r: Record<string, number> = {}
+  for (const [k, v] of Object.entries(d)) { const c = centimesDepuisSaisie(v); if (c !== 0) r[k] = c }
+  return r as DetailPrix
+}
+
+export type SaisieOffreDetaillee = {
+  detail: Record<string, string>; equipements: string[]
+  valable_jusqu_au: string; message: string; inclus: string; paiement: string; annulation: string
+}
+export type OffreDetaillee = SaisieOffre & { detail_prix: DetailPrix; equipements: Equipement[] }
+
+/**
+ * Une offre écrite par l'autocariste lui-même (espace, lien de sollicitation, confirmation
+ * d'un prix donné au téléphone) : le prix EST la somme du détail, jamais un champ à part.
+ * Une seule règle pour les trois chemins.
+ */
+export function preparerOffreDetaillee(s: SaisieOffreDetaillee, d: DemandePlateforme, aujourdhui: string): { erreurs: string[]; offre: OffreDetaillee } {
+  const detail = detailDepuisSaisie(s.detail)
+  const eDetail = erreursDetailPrix(detail)
+  const prix = eDetail.length ? 0 : sommeDetail(detail)
+  const offre: OffreDetaillee = {
+    prix_ttc_centimes: prix, valable_jusqu_au: s.valable_jusqu_au, message: s.message.trim(),
+    inclus: s.inclus.trim(), paiement: s.paiement.trim(), annulation: s.annulation.trim(),
+    detail_prix: detail, equipements: s.equipements as Equipement[],
+  }
+  const eOffre = erreursOffre(offre, d, aujourdhui).filter(x => !(eDetail.length && x.startsWith('Prix TTC')))
+  return { erreurs: [...eDetail, ...erreursEquipements(s.equipements), ...eOffre], offre }
+}
+
+/**
+ * Avis en ligne : comment ils sont recueillis (art. L.111-7-2 et D.111-17 du Code de la
+ * consommation). Affiché à côté des notes.
+ */
+export const MENTION_AVIS = 'Avis : seuls les clients qui ont choisi un autocariste sur la plateforme peuvent le noter, après la date de leur voyage, une fois par voyage ; aucun avis n’est retiré ni modifié en raison de sa note.'
+
+export type SaisieAvis = { realise: boolean; carConforme: boolean | null; prixConforme: boolean | null; note: number | null; noteConducteur: number | null; texte: string }
+
+/** Les erreurs d'un avis — vide s'il est correct. Si le voyage n'a pas eu lieu, rien n'est à noter. */
+export function erreursAvis(a: SaisieAvis): string[] {
+  const e: string[] = []
+  const note5 = (n: number | null) => n === null || (Number.isInteger(n) && n >= 1 && n <= 5)
+  if (a.realise) {
+    if (a.note === null) e.push('Donnez une note à l’autocariste (1 à 5).')
+    if (a.carConforme === null) e.push('Dites si le car était celui promis.')
+    if (a.prixConforme === null) e.push('Dites si le prix payé était celui de l’offre.')
+  }
+  if (!note5(a.note) || !note5(a.noteConducteur)) e.push('Note invalide (1 à 5).')
+  if (a.texte.length > 1000) e.push('Commentaire : 1 000 caractères au plus.')
+  return e
+}
+
+/** Photos des cars : 6 au plus par autocariste, réduites dans le navigateur avant l'envoi. */
+export const PHOTOS_MAX = 6
+/** Sous la limite d'un envoi vers une action serveur (1 Mo par défaut). */
+export const PHOTO_OCTETS_MAX = 950_000
+export const TYPES_PHOTO: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+
+export function erreursPhoto(f: { type: string; size: number }, dejaEnLigne: number): string[] {
+  const e: string[] = []
+  if (!TYPES_PHOTO[f.type]) e.push('Format accepté : JPEG, PNG ou WebP.')
+  if (f.size <= 0) e.push('Choisissez une photo.')
+  if (f.size > PHOTO_OCTETS_MAX) e.push('Photo trop lourde, même réduite : essayez-en une autre.')
+  if (dejaEnLigne >= PHOTOS_MAX) e.push(`${PHOTOS_MAX} photos au plus : retirez-en une d’abord.`)
+  return e
+}

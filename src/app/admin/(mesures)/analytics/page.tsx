@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { completerSerie } from '@/lib/serie-jours'
+import { aujourdhuiParis, debutJourParis, decalerJour } from '@/lib/heure'
 
 export const dynamic = 'force-dynamic'
 
@@ -94,7 +96,7 @@ export default async function AnalyticsPage() {
     // Visiteurs par jour (14j)
     phQuery(`
       SELECT
-        toDate(timestamp)              AS day,
+        toDate(toTimeZone(timestamp, 'Europe/Paris')) AS day,
         count(distinct person_id)      AS visitors,
         count()                        AS pageviews
       FROM events
@@ -196,6 +198,7 @@ export default async function AnalyticsPage() {
         const r = await createAdminClient()
           .from('estimations')
           .select('id', { count: 'exact', head: true })
+          .gte('created_at', debutJourParis(decalerJour(aujourdhuiParis(), -29)).toISOString())
         return r.count ?? 0
       } catch { return 0 }
     })(),
@@ -208,7 +211,9 @@ export default async function AnalyticsPage() {
   const sessions  = num(kpiRows[0]?.[2])
   const pagesPerV = sessions > 0 ? (pageviews / sessions).toFixed(1) : '—'
 
-  const maxVisitors = dailyRows.length > 0 ? Math.max(...dailyRows.map((r: unknown[]) => num(r[1])), 1) : 1
+  // Les 14 jours du calendrier de Paris, jours vides compris (src/lib/serie-jours.ts) : PostHog ne renvoie que les jours actifs.
+  const serieVisiteurs = completerSerie(new Map(dailyRows.map((r: unknown[]) => [str(r[0]).slice(0, 10), num(r[1])] as [string, number])), 14)
+  const maxVisitors = Math.max(1, ...serieVisiteurs.map(d => d.n))
 
   const card = {
     background: 'var(--surface)',
@@ -264,9 +269,8 @@ export default async function AnalyticsPage() {
             Visiteurs uniques · 14 derniers jours
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 80 }}>
-            {dailyRows.map((row: unknown[], i: number) => {
-              const day = str(row[0]).slice(5)
-              const v   = num(row[1])
+            {serieVisiteurs.map(({ jour, n: v }, i: number) => {
+              const day = jour.slice(5)
               const pct = maxVisitors > 0 ? (v / maxVisitors) * 100 : 0
               return (
                 <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
@@ -432,7 +436,7 @@ export default async function AnalyticsPage() {
           <div style={{ fontFamily: 'monospace', fontSize: 36, fontWeight: 600, color: '#C9A84C', lineHeight: 1, marginBottom: 8 }}>
             {(estCount as number).toLocaleString('fr-FR')}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--t3)', marginBottom: 16 }}>recherches de prix sans réservation</div>
+          <div style={{ fontSize: 11, color: 'var(--t3)', marginBottom: 16 }}>prix calculés sur le site, 30 derniers jours — tous visiteurs, cookies acceptés ou non</div>
           <Link href="/admin/estimations" style={{
             display: 'inline-block', fontSize: 11, color: '#C9A84C',
             textDecoration: 'none', fontWeight: 500,

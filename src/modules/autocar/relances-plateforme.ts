@@ -18,6 +18,11 @@
  *  - voy:<com>:autocariste / voy:<com>:client
  *                          après le retour : « le voyage a-t-il eu lieu ? »
  *                          (sans réponse, il est réputé réalisé au bout du délai tacite) ;
+ *  - veil:<offre>:demande  J-3 (ou dès l'acceptation si plus tard) : l'autocariste choisi est
+ *                          invité à donner conducteur, immatriculation, numéro du jour ;
+ *  - veil:<offre>:rappel   J-2 : rappel, s'il n'a toujours rien donné ;
+ *  - veil:<offre>:alerte   J-1 et jour J : alerte exploitant, s'il n'a toujours rien donné ;
+ *  - veil:<offre>:client   J-1 et jour J : le client reçoit ces informations ;
  *  - com:<id>:r1           commission échue impayée : rappel le lendemain de l'échéance ;
  *  - com:<id>:r2 + com:<id>:alerte
  *                          15 jours après l'échéance : second rappel, et alerte exploitant.
@@ -34,6 +39,10 @@ export type TypeRelance =
   | 'commission_impayee'
   | 'commission_impayee_second'
   | 'commission_impayee_alerte'
+  | 'infos_voyage_demande'
+  | 'infos_voyage_rappel'
+  | 'infos_voyage_alerte'
+  | 'infos_voyage_client'
 
 export type Relance = { cle: string; type: TypeRelance; destinataire: DestinataireRelance; cible: string }
 
@@ -61,6 +70,8 @@ export type PhotoRelances = {
     clientDit: string | null
     echeance: string | null
   }[]
+  /** Offres ACCEPTÉES dont le départ approche : l'autocariste a-t-il donné conducteur et car ? */
+  voyages: { offreId: string; jourDepart: string; infosDonnees: boolean }[]
   dejaEnvoyees: ReadonlySet<string>
 }
 
@@ -117,6 +128,19 @@ export function relancesDues(p: PhotoRelances): Relance[] {
         ajouter({ cle: `com:${c.id}:r1`, type: 'commission_impayee', destinataire: 'autocariste', cible: c.id })
       }
     }
+  }
+  for (const v of p.voyages) {
+    const avant = ecart(auj, v.jourDepart)
+    if (avant < 0 || avant > 3) continue
+    const demande = `veil:${v.offreId}:demande`
+    if (v.infosDonnees) {
+      if (avant <= 1) ajouter({ cle: `veil:${v.offreId}:client`, type: 'infos_voyage_client', destinataire: 'client', cible: v.offreId })
+      continue
+    }
+    /* Une étape à la fois : le rappel et l'alerte supposent que l'invitation est partie un jour précédent. */
+    if (!p.dejaEnvoyees.has(demande)) { ajouter({ cle: demande, type: 'infos_voyage_demande', destinataire: 'autocariste', cible: v.offreId }); continue }
+    if (avant <= 1) ajouter({ cle: `veil:${v.offreId}:alerte`, type: 'infos_voyage_alerte', destinataire: 'exploitant', cible: v.offreId })
+    else if (avant === 2) ajouter({ cle: `veil:${v.offreId}:rappel`, type: 'infos_voyage_rappel', destinataire: 'autocariste', cible: v.offreId })
   }
   return dues
 }

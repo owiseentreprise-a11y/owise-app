@@ -289,3 +289,14 @@ export async function fermerDemandeAction(demandeId: string): Promise<R> {
   revalidatePath('/admin/autocar')
   return { ok: true }
 }
+
+/** Photo d'un car jugée douteuse (photo prise sur internet, visage, publicité) : retirée, jamais supprimée en base. */
+export async function retirerPhotoAdminAction(photoId: string, motif: string): Promise<R> {
+  await requireAdminClient()
+  if (motif.trim().length < 3) return { ok: false, erreurs: ['Indiquez le motif du retrait.'] }
+  const { data, error } = await admin().from('autocar_transporteur_photos').update({ retiree_le: new Date().toISOString(), retiree_motif: motif.trim() })
+    .eq('id', photoId).is('retiree_le', null).select('id')
+  if (error || !data?.length) return { ok: false, erreurs: ['Photo introuvable ou déjà retirée.'] }
+  revalidatePath('/admin/autocar')
+  return { ok: true, message: 'Photo retirée.' }
+}

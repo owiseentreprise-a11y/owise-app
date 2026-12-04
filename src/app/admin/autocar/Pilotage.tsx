@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import {
   solliciterParEmailAction, saisirPrixRecuAction, noterRefusAction, verifierPieceAction, lienPieceAction,
   fermerDemandeAction, facturerCommissionAction, envoyerFactureCommissionAction, marquerCommissionPayeeAction,
-  noterVoyageAction, adresseSiegeAction, changerStatutAutocaristeAction,
+  noterVoyageAction, adresseSiegeAction, changerStatutAutocaristeAction, retirerPhotoAdminAction,
 } from './actions'
 import ChampsOffre, { lireConditionsOffre } from '../../autocar/ChampsOffre'
 
@@ -44,7 +44,7 @@ export function SaisirPrix({ demandeId, siren, jourDepart, horsFrance }: { deman
       <label>Téléphone<input name="tel" type="tel" /></label>
       <label>Son prix TTC (€)<input name="prix" inputMode="decimal" required /></label>
       <label>Valable jusqu&apos;au<input name="validite" type="date" max={jourDepart} required /></label>
-      <ChampsOffre horsFrance={horsFrance} pourAutrui />
+      <ChampsOffre horsFrance={horsFrance} pourAutrui avecDetail={false} />
       <p className="ac-petit" style={{ margin: 0 }}>Le client ne verra ce prix et ces conditions qu&apos;après leur confirmation par l&apos;autocariste, par le lien qu&apos;il va recevoir ; il pourra les corriger.</p>
       <div><button type="submit" className="ac-btn ac-btn-ligne" disabled={en}>{en ? 'Envoi…' : 'Enregistrer et demander confirmation'}</button></div>
       <Retour r={r} />
@@ -151,4 +151,19 @@ export function Decision({ transporteurId, statut }: { transporteurId: string; s
 export function Fermer({ demandeId }: { demandeId: string }) {
   const router = useRouter()
   return <button type="button" className="ac-btn ac-btn-ligne" onClick={async () => { if (!confirm('Clore cette demande sans suite ?')) return; await fermerDemandeAction(demandeId); router.refresh() }}>Clore sans suite</button>
+}
+
+/** Une photo de car récente : l'exploitant la regarde, et la retire si elle n'est pas une vraie photo des cars de l'autocariste. */
+export function PhotoCar({ photoId, url, autocariste }: { photoId: string; url: string; autocariste: string }) {
+  const router = useRouter(); const [r, setR] = useState<R | null>(null); const [motif, setMotif] = useState('')
+  return (
+    <figure style={{ margin: 0, display: 'grid', gap: 6 }}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- lien signé et temporaire du stockage privé */}
+      <img src={url} alt={`Photo de car déposée par ${autocariste}`} style={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', borderRadius: 8 }} />
+      <figcaption className="ac-petit">{autocariste}</figcaption>
+      <input placeholder="Motif du retrait" value={motif} onChange={e => setMotif(e.target.value)} />
+      <button type="button" className="ac-btn ac-btn-ligne" onClick={async () => { const x = await retirerPhotoAdminAction(photoId, motif); setR(x); if (x.ok) router.refresh() }}>Retirer</button>
+      <Retour r={r} />
+    </figure>
+  )
 }
