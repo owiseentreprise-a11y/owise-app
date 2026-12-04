@@ -247,6 +247,10 @@ export type Offre = {
   note: number | null
   nb_avis: number
   recue_le: string
+  /** Taux de commission FIGÉ au dépôt de l'offre (art. 8 : « ne change plus ensuite »).
+   *  Null pour les offres déposées avant le 2026-12-04 : la grille du jour sert alors
+   *  de secours. Postgres rend un `numeric` sous forme de chaîne. */
+  taux?: number | string | null
 }
 
 /** Un autocariste de plus peut-il répondre ? Non si la demande a déjà son plein d'offres, ou s'il a déjà répondu. */

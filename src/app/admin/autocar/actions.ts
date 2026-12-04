@@ -12,7 +12,7 @@ import { genererNumeroFacture } from '@/lib/facturation'
 import { formaterMontant } from '@/lib/montant'
 import { envoyerDemandeAutocariste, envoyerConfirmationPrixAutocariste, envoyerDecisionAutocariste, envoyerNouvelleFacture } from '@/lib/email'
 import { etatAutocariste } from '@/modules/autocar/registre'
-import { raisonsNonSollicitable, erreursOffre, echeanceCommission, delaiAnnonceHeures, etatCommission } from '@/modules/autocar/plateforme'
+import { raisonsNonSollicitable, erreursOffre, echeanceCommission, delaiAnnonceHeures, etatCommission, tauxCommission } from '@/modules/autocar/plateforme'
 import { admin, SITE, nouveauJeton, reglagesPlateforme, registreRecent, versDemande, lignesDemande, type LigneDemande } from '../../autocar/serveur'
 
 type R = { ok: true; message?: string } | { ok: false; erreurs: string[] }
@@ -77,7 +77,9 @@ export async function saisirPrixRecuAction(demandeId: string, siren: string, ema
   const db = admin()
   const { data: t } = await db.from('autocar_transporteurs').select('*').eq('id', a.id).single()
   const { jeton, hash } = nouveauJeton()
-  const { error } = await db.from('autocar_offres').insert({ demande_id: d.id, transporteur_id: a.id, ...saisie, message: saisie.message || null, annulation: saisie.annulation || null, origine: 'saisie_exploitant', jeton_confirmation_hash: hash })
+  /* Le taux est FIGÉ au dépôt, même pour un prix pris au téléphone : l'autocariste le
+     voit sur son lien de confirmation, et l'article 8 promet qu'il ne change plus. */
+  const { error } = await db.from('autocar_offres').insert({ demande_id: d.id, transporteur_id: a.id, ...saisie, message: saisie.message || null, annulation: saisie.annulation || null, origine: 'saisie_exploitant', jeton_confirmation_hash: hash, taux: tauxCommission(await reglagesPlateforme(), versDemande(d)) })
   if (error) return { ok: false, erreurs: [error.message.includes('duplicate') ? 'Cet autocariste a déjà une offre sur cette demande.' : error.message] }
   await db.from('autocar_sollicitations').upsert({ demande_id: d.id, transporteur_id: a.id, canal: 'telephone', reponse: 'offre' }, { onConflict: 'demande_id,transporteur_id' })
   const envoye = await envoyerConfirmationPrixAutocariste({ email: t.email, raisonSociale: t.raison_sociale, reference: d.reference, lignes: lignesDemande(d), prix: formaterMontant(prix / 100), lien: `${SITE}/autocar/confirmer/${jeton}` })

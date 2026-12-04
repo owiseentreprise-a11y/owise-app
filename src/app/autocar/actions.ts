@@ -184,7 +184,11 @@ export async function accepterOffreClientAction(jetonDemande: string, offreId: s
   const { data: nonRetenues } = await db.from('autocar_offres').update({ etat: 'refusee' }).eq('demande_id', demande.id).neq('id', offre.id).in('etat', ['envoyee', 'vue'])
     .select('transporteur:autocar_transporteurs(email, raison_sociale)')
   await db.from('autocar_demandes').update({ etat: 'offre_acceptee', acceptee_le: new Date().toISOString(), acceptee_ip: await ipVisiteur() }).eq('id', demande.id)
-  const taux = tauxCommission(rp, versDemande(demande))
+  /* Le taux figé au dépôt de l'offre l'emporte : l'article 8 promet qu'il « ne change
+     plus ensuite ». Avant le 2026-12-04 il était recalculé ICI, à l'acceptation, et une
+     modification de la grille entre les deux faisait diverger le taux facturé du taux
+     affiché. La grille ne sert plus que de secours, pour les offres d'avant. */
+  const taux = offre.taux != null ? Number(offre.taux) : tauxCommission(rp, versDemande(demande))
   const montant = commissionCentimes(offre.prix_ttc_centimes, taux)
   await db.from('autocar_commissions').insert({ offre_id: offre.id, taux, assiette_ttc_centimes: offre.prix_ttc_centimes, montant_centimes: montant, moyen: rp.carte_obligatoire ? 'carte' : 'virement' })
 

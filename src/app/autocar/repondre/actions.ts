@@ -8,7 +8,7 @@
 import { headers } from 'next/headers'
 import { aujourdhuiParis } from '@/lib/heure'
 import { envoyerOffreRecueClient } from '@/lib/email'
-import { preparerOffreDetaillee, type SaisieOffreDetaillee } from '@/modules/autocar/plateforme'
+import { preparerOffreDetaillee, tauxCommission, type SaisieOffreDetaillee } from '@/modules/autocar/plateforme'
 import { admin, SITE, empreinte, reglagesPlateforme, versDemande, enregistrerPhoto, type LigneDemande } from '../serveur'
 
 type R = { ok: true } | { ok: false; erreurs: string[] }
@@ -35,11 +35,14 @@ export async function repondreSollicitationAction(jeton: string, saisie: SaisieO
   if (demande.etat !== 'ouverte') return { ok: false, erreurs: ['Le client a déjà choisi : cette demande est close. Merci pour votre réactivité.'] }
   if (!saisie.accepte) return { ok: false, erreurs: ['Les conditions des autocaristes doivent être acceptées.'] }
   const { count: actives } = await db.from('autocar_offres').select('id', { count: 'exact', head: true }).eq('demande_id', demande.id).in('etat', ['envoyee', 'vue'])
-  if ((actives ?? 0) >= (await reglagesPlateforme()).offres_max) return { ok: false, erreurs: ['Cette demande a déjà reçu le nombre maximal d’offres : elle est complète. Merci pour votre réactivité.'] }
+  const rp = await reglagesPlateforme()
+  if ((actives ?? 0) >= rp.offres_max) return { ok: false, erreurs: ['Cette demande a déjà reçu le nombre maximal d’offres : elle est complète. Merci pour votre réactivité.'] }
   const { erreurs: e, offre } = preparerOffreDetaillee(saisie, versDemande(demande), aujourdhuiParis())
   if (e.length) return { ok: false, erreurs: e }
   await accepterConditions(s.transporteur_id)
-  const { error } = await db.from('autocar_offres').insert({ demande_id: demande.id, transporteur_id: s.transporteur_id, ...offre, message: offre.message || null, annulation: offre.annulation || null, origine: 'transporteur' })
+  /* Le taux est FIGÉ ici, au dépôt : c'est celui affiché à l'autocariste avant qu'il
+     ne réponde, et l'article 8 promet qu'il « ne change plus ensuite ». */
+  const { error } = await db.from('autocar_offres').insert({ demande_id: demande.id, transporteur_id: s.transporteur_id, ...offre, message: offre.message || null, annulation: offre.annulation || null, origine: 'transporteur', taux: tauxCommission(rp, versDemande(demande)) })
   if (error) return { ok: false, erreurs: [error.message.includes('duplicate') ? 'Vous avez déjà répondu à cette demande.' : 'Offre impossible à enregistrer. Réessayez.'] }
   await db.from('autocar_sollicitations').update({ reponse: 'offre' }).eq('id', s.id)
   await prevenirClient(demande)

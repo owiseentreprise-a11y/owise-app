@@ -10,7 +10,7 @@ import { aujourdhuiParis } from '@/lib/heure'
 import { getStripe } from '@/lib/stripe'
 import { envoyerLienAutocariste, envoyerAdminNouvelAutocariste, envoyerOffreRecueClient } from '@/lib/email'
 import {
-  erreursInscription, preparerOffreDetaillee, raisonsInadmissible, peutDeposerOffre, TYPES_DOCUMENT,
+  erreursInscription, preparerOffreDetaillee, raisonsInadmissible, peutDeposerOffre, tauxCommission, TYPES_DOCUMENT,
   type Inscription, type TypeDocument, type Offre, type SaisieOffreDetaillee,
 } from '@/modules/autocar/plateforme'
 import { etatAutocariste } from '@/modules/autocar/registre'
@@ -178,7 +178,8 @@ export async function deposerOffreAction(jeton: string, demandeId: string, saisi
   const possible = peutDeposerOffre(r, ((existantes ?? []) as Offre[]).map(o => ({ ...o, note: null, nb_avis: 0 })), t.id)
   if (!possible.ok) return { ok: false, erreurs: [possible.raison] }
 
-  const { error } = await db.from('autocar_offres').insert({ demande_id: demandeId, transporteur_id: t.id, ...offre, message: offre.message || null, annulation: offre.annulation || null })
+  /* Le taux est FIGÉ au dépôt (art. 8 : « ne change plus ensuite »). */
+  const { error } = await db.from('autocar_offres').insert({ demande_id: demandeId, transporteur_id: t.id, ...offre, message: offre.message || null, annulation: offre.annulation || null, taux: tauxCommission(r, versDemande(demande)) })
   if (error) return { ok: false, erreurs: ['Offre impossible à enregistrer. Réessayez.'] }
   await envoyerOffreRecueClient({
     email: demande.client_email, reference: demande.reference,
