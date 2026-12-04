@@ -73,7 +73,7 @@ verifier(C.includes('prix toutes taxes comprises croissant') && C.includes('note
   for (const f of ['src/app/autocar/partenaire/[jeton]/Interactions.tsx', 'src/app/autocar/repondre/[jeton]/FormulaireReponse.tsx', 'src/app/autocar/confirmer/[jeton]/FormulaireConfirmation.tsx', 'src/app/admin/autocar/Pilotage.tsx']) {
     verifier(readFileSync(f, 'utf8').includes('<ChampsOffre') && readFileSync(f, 'utf8').includes('lireConditionsOffre(fd)'), `les conditions de l’offre se saisissent dans ${f.split('/').slice(-2).join('/')}`)
   }
-  verifier(champs.includes('name="inclus" required') && champs.includes('name="paiement" required') && champs.includes('required={horsFrance}'), 'champs obligatoires : comprend, paiement ; annulation hors de France')
+  verifier(champs.includes('name="inclus" required') && champs.includes('name="paiement" required') && champs.includes('required={annulationRequise}'), 'champs obligatoires : comprend, paiement ; annulation quand le contrat type ne peut pas s’appliquer')
 }
 verifier(A.includes('prix toutes taxes comprises croissant') && A.includes('note moyenne') && A.includes('ordre d’arrivée'), 'autocaristes : les mêmes critères')
 verifier(C.includes('Accepter l’offre de [nom de l’autocariste] — commande avec obligation de paiement'), 'clients : le libellé du bouton est cité')

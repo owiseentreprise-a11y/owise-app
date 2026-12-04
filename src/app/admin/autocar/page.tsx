@@ -9,7 +9,7 @@ import { requireAdminClient } from '@/lib/supabase/server'
 import { aujourdhuiParis } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
 import { etatAutocariste } from '@/modules/autocar/registre'
-import { delaiAnnonceHeures, offreVisibleClient, raisonsNonSollicitable, etatCommission, type OrigineOffre, type Offre } from '@/modules/autocar/plateforme'
+import { annulationObligatoire, delaiAnnonceHeures, offreVisibleClient, raisonsNonSollicitable, etatCommission, type OrigineOffre, type Offre } from '@/modules/autocar/plateforme'
 import { admin, reglagesPlateforme, registreRecent, versDemande, LIBELLE_PRESTATION, LIBELLE_DOCUMENT, type LigneDemande } from '../../autocar/serveur'
 import { Solliciter, SaisirPrix, Refus, Piece, Commission, Fermer, Decision, PhotoCar } from './Pilotage'
 
@@ -168,7 +168,7 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
                           <summary className="ac-note" style={{ cursor: 'pointer' }}>Solliciter ou saisir un prix reçu</summary>
                           <div className="ac-grille ac-grille-2" style={{ marginTop: 10 }}>
                             <Solliciter demandeId={demande.id} siren={c.siren} />
-                            <SaisirPrix demandeId={demande.id} siren={c.siren} jourDepart={demande.jour_depart} horsFrance={versDemande(demande).hors_france === true} />
+                            <SaisirPrix demandeId={demande.id} siren={c.siren} jourDepart={demande.jour_depart} annulationRequise={annulationObligatoire(versDemande(demande))} />
                           </div>
                         </details>
                       )}

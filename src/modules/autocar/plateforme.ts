@@ -196,6 +196,27 @@ export type Transporteur = {
   moyen_paiement_ok: boolean
 }
 
+/**
+ * Prestations dont l'itinéraire N'EST PAS MESURÉ d'un bout à l'autre : les étapes sont
+ * du texte libre, personne ne sait par où le car passe.
+ *
+ * `hors_france` est calculé sur le seul aller-retour départ → arrivée. Un circuit qui
+ * part de Creil, passe par la Belgique et revient à Creil était donc noté « France », et
+ * l'écran affichait alors le barème du contrat type FRANÇAIS — qui ne vise que les
+ * transports intérieurs (annexe I à l'art. D.3112-3 C. transports) — pour un voyage qui
+ * n'est pas en France. Relecture juridique du 2026-12-04, défaut nouveau n° 1.
+ */
+export const ITINERAIRE_NON_MESURE: TypePrestation[] = ['circuit', 'mise_a_disposition']
+
+/**
+ * L'autocariste doit-il écrire SES conditions d'annulation, faute de pouvoir se reposer
+ * sur le contrat type ? Oui dès que le voyage sort de France, et oui dès que l'itinéraire
+ * n'est pas mesuré — car alors on ne peut pas affirmer qu'il reste en France.
+ */
+export function annulationObligatoire(d: Pick<DemandePlateforme, 'type_prestation' | 'hors_france'>): boolean {
+  return d.hors_france === true || ITINERAIRE_NON_MESURE.includes(d.type_prestation)
+}
+
 export type DemandePlateforme = {
   id: string
   type_prestation: TypePrestation
@@ -473,7 +494,9 @@ export function erreursOffre(o: SaisieOffre, d: DemandePlateforme, aujourdhui: s
   if (paiement.length > 1000) e.push('Modalités de paiement : 1 000 caractères au plus.')
   if (annulation.length > 1500) e.push('Conditions d\'annulation : 1 500 caractères au plus.')
   if (annulation.length > 0 && annulation.length < 10) e.push('Conditions d\'annulation trop courtes : écrivez-les, ou laissez vide pour appliquer le contrat type.')
-  if (!annulation && d.hors_france) e.push('Voyage hors de France : le contrat type ne s\'applique pas, indiquez vos conditions d\'annulation.')
+  if (!annulation && annulationObligatoire(d)) e.push(d.hors_france === true
+    ? 'Voyage hors de France : le contrat type ne s\'applique pas, indiquez vos conditions d\'annulation.'
+    : 'L\'itinéraire n\'est pas mesuré d\'un bout à l\'autre : on ne peut pas garantir que le voyage reste en France, et le contrat type ne vise que les transports intérieurs. Indiquez vos conditions d\'annulation.')
   /* Anti-contournement : pas de coordonnées avant l'acceptation, dans AUCUN texte de l'offre. */
   if ([o.message, inclus, paiement, annulation].some(t => COORDONNEES.test(t))) e.push('Pas d\'adresse e-mail, de site ni de téléphone dans l\'offre : les coordonnées sont échangées après l\'acceptation.')
   return e

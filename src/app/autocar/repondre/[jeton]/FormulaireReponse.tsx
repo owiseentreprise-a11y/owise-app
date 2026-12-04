@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { repondreSollicitationAction, declinerSollicitationAction } from '../actions'
 import ChampsOffre, { lireConditionsOffre, lireDetailOffre } from '../../ChampsOffre'
 
-export default function FormulaireReponse({ jeton, demain, jourDepart, horsFrance }: { jeton: string; demain: string; jourDepart: string; horsFrance: boolean }) {
+export default function FormulaireReponse({ jeton, demain, jourDepart, annulationRequise }: { jeton: string; demain: string; jourDepart: string; annulationRequise: boolean }) {
   const router = useRouter()
   const [e, setE] = useState<string[]>([]); const [en, setEn] = useState(false); const [decline, setDecline] = useState(false)
   if (decline) return <p className="ac-note">C&apos;est noté : vous ne donnerez pas suite à cette demande. Merci.</p>
@@ -16,7 +16,7 @@ export default function FormulaireReponse({ jeton, demain, jourDepart, horsFranc
       setEn(false); if (r.ok) router.refresh(); else setE(r.erreurs)
     }} noValidate>
       <h2>Votre offre</h2>
-      <ChampsOffre horsFrance={horsFrance} />
+      <ChampsOffre annulationRequise={annulationRequise} />
       <label>Offre valable jusqu&apos;au<input name="validite" type="date" min={demain} max={jourDepart} required /></label>
       <p className="ac-petit" style={{ margin: 0 }}>Vous fixez librement votre prix et vos conditions.</p>
       <label className="ac-coche"><input type="checkbox" name="cgu" required /><span>J&apos;accepte les <Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #C9A84C)' }}>conditions des autocaristes</Link> : je suis seul vendeur et responsable du transport ; je dois la commission si le client me choisit et que le voyage a lieu.</span></label>

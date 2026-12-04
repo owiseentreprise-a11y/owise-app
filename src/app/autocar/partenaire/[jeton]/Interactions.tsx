@@ -49,7 +49,7 @@ export function FormulaireDocument({ jeton, types }: { jeton: string; types: { c
   )
 }
 
-export function FormulaireOffre({ jeton, demandeId, jourDepart, demain, horsFrance }: { jeton: string; demandeId: string; jourDepart: string; demain: string; horsFrance: boolean }) {
+export function FormulaireOffre({ jeton, demandeId, jourDepart, demain, annulationRequise }: { jeton: string; demandeId: string; jourDepart: string; demain: string; annulationRequise: boolean }) {
   const [e, setE] = useState<string[]>([]); const [en, setEn] = useState(false); const router = useRouter()
   return (
     <form className="ac-champs" style={{ marginTop: 12 }} onSubmit={async ev => {
@@ -57,7 +57,7 @@ export function FormulaireOffre({ jeton, demandeId, jourDepart, demain, horsFran
       const r = await deposerOffreAction(jeton, demandeId, { valable_jusqu_au: String(fd.get('validite')), ...lireConditionsOffre(fd), ...lireDetailOffre(fd) })
       setEn(false); if (r.ok) router.refresh(); else setE(r.erreurs)
     }}>
-      <ChampsOffre horsFrance={horsFrance} />
+      <ChampsOffre annulationRequise={annulationRequise} />
       <label>Offre valable jusqu&apos;au<input name="validite" type="date" min={demain} max={jourDepart} required /></label>
       <div><button type="submit" className="ac-btn ac-btn-or" disabled={en}>{en ? "Envoi…" : "Envoyer mon offre"}</button></div>
       <Erreurs e={e} />

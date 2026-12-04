@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { aujourdhuiParis } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
-import { raisonsInadmissible, tauxCommission, commissionCentimes, TYPES_DOCUMENT } from '@/modules/autocar/plateforme'
+import { annulationObligatoire, raisonsInadmissible, tauxCommission, commissionCentimes, TYPES_DOCUMENT } from '@/modules/autocar/plateforme'
 import {
   admin, reglagesPlateforme, transporteurParJeton, documentsDe, versRegles, versDemande, photosDe,
   LIBELLE_PRESTATION, LIBELLE_DOCUMENT, type LigneDemande,
@@ -91,7 +91,7 @@ export default async function EspacePartenaire({ params, searchParams }: { param
                       {prog.resume && <><dt>Programme</dt><dd>{prog.resume}</dd></>}
                       <dt>Commission</dt><dd>{String(tauxCommission(r, versDemande(d))).replace('.', ',')} % du prix TTC, si le voyage a lieu</dd>
                     </dl>
-                    <FormulaireOffre jeton={jeton} demandeId={d.id} jourDepart={d.jour_depart} demain={jour} horsFrance={versDemande(d).hors_france === true} />
+                    <FormulaireOffre jeton={jeton} demandeId={d.id} jourDepart={d.jour_depart} demain={jour} annulationRequise={annulationObligatoire(versDemande(d))} />
                   </li>
                 )
               })}

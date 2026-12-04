@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { aujourdhuiParis, decalerJour } from '@/lib/heure'
-import { tauxCommission } from '@/modules/autocar/plateforme'
+import { annulationObligatoire, tauxCommission } from '@/modules/autocar/plateforme'
 import { admin, empreinte, reglagesPlateforme, versDemande, photosDe, LIBELLE_PRESTATION, type LigneDemande } from '../../serveur'
 import FormulaireReponse from './FormulaireReponse'
 import DepotPhotos from '../../DepotPhotos'
@@ -43,7 +43,7 @@ export default async function PageRepondre({ params }: { params: Promise<{ jeton
       <section className="ac-carte">
         {d.etat !== 'ouverte' ? <p className="ac-note">Le client a déjà choisi : cette demande est close. Merci pour votre réactivité.</p>
           : deja ? <div className="ac-ok">Votre offre est enregistrée et présentée au client. Vous serez prévenu s&apos;il la choisit.</div>
-          : <FormulaireReponse jeton={jeton} demain={decalerJour(jour, 1)} jourDepart={d.jour_depart} horsFrance={versDemande(d).hors_france === true} />}
+          : <FormulaireReponse jeton={jeton} demain={decalerJour(jour, 1)} jourDepart={d.jour_depart} annulationRequise={annulationObligatoire(versDemande(d))} />}
       </section>
       <section className="ac-carte">
         <h2>Photos de vos cars</h2>

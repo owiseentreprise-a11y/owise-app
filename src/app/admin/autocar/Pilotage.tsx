@@ -31,7 +31,7 @@ export function Solliciter({ demandeId, siren }: { demandeId: string; siren: str
   )
 }
 
-export function SaisirPrix({ demandeId, siren, jourDepart, horsFrance }: { demandeId: string; siren: string; jourDepart: string; horsFrance: boolean }) {
+export function SaisirPrix({ demandeId, siren, jourDepart, annulationRequise }: { demandeId: string; siren: string; jourDepart: string; annulationRequise: boolean }) {
   const router = useRouter(); const [r, setR] = useState<R | null>(null); const [en, setEn] = useState(false)
   return (
     <form className="ac-champs" onSubmit={async ev => {
@@ -44,7 +44,7 @@ export function SaisirPrix({ demandeId, siren, jourDepart, horsFrance }: { deman
       <label>Téléphone<input name="tel" type="tel" /></label>
       <label>Son prix TTC (€)<input name="prix" inputMode="decimal" required /></label>
       <label>Valable jusqu&apos;au<input name="validite" type="date" max={jourDepart} required /></label>
-      <ChampsOffre horsFrance={horsFrance} pourAutrui avecDetail={false} />
+      <ChampsOffre annulationRequise={annulationRequise} pourAutrui avecDetail={false} />
       <p className="ac-petit" style={{ margin: 0 }}>Le client ne verra ce prix et ces conditions qu&apos;après leur confirmation par l&apos;autocariste, par le lien qu&apos;il va recevoir ; il pourra les corriger.</p>
       <div><button type="submit" className="ac-btn ac-btn-ligne" disabled={en}>{en ? 'Envoi…' : 'Enregistrer et demander confirmation'}</button></div>
       <Retour r={r} />

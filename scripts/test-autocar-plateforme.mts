@@ -153,6 +153,17 @@ verifier(P.erreursInscription({ ...insc, tva_intracom: 'fr 123 456 789 01' }).le
 verifier(P.erreursInscription({ ...insc, tva_intracom: '12345678901' }).some(x => x.includes('TVA')), 'TVA sans code pays : refusée')
 verifier(P.erreursInscription({ ...insc, tva_intracom: 'FR1' }).some(x => x.includes('TVA')), 'TVA trop courte : refusée')
 
+
+console.log('\n— Quand l’autocariste DOIT écrire ses conditions d’annulation')
+/* `hors_france` ne regarde que le départ et l’arrivée. Pour un circuit ou une mise à
+   disposition, les étapes sont du texte libre : un voyage Creil → Belgique → Creil était
+   noté « France », et l’écran affichait le barème du contrat type FRANÇAIS — qui ne vise
+   que les transports intérieurs (D.3112-3 C. transports). Défaut trouvé le 2026-12-04. */
+verifier(!P.annulationObligatoire({ type_prestation: 'aller_retour', hors_france: false }), 'aller-retour mesuré en France : le contrat type suffit, annulation facultative')
+verifier(P.annulationObligatoire({ type_prestation: 'aller_retour', hors_france: true }), 'aller-retour hors de France : conditions de l’autocariste exigées')
+verifier(P.annulationObligatoire({ type_prestation: 'circuit', hors_france: false }), 'CIRCUIT noté « France » : conditions EXIGÉES quand même, l’itinéraire n’est pas mesuré')
+verifier(P.annulationObligatoire({ type_prestation: 'mise_a_disposition', hors_france: false }), 'mise à disposition : conditions exigées, personne ne sait où va le car')
+verifier(P.annulationObligatoire({ type_prestation: 'circuit' }), 'circuit sans information de pays : conditions exigées (le doute profite au client)')
 console.log('\n— Préavis de 15 jours sur les conditions (art. 15 ; P2B art. 3 § 2)')
 {
   const base = { ...R, cgu_transporteur_version: '2026-12-03' }
@@ -276,5 +287,9 @@ if (process.argv.includes('--base')) {
   verifier(JSON.stringify(base) === JSON.stringify(R), 'réglages en base = réglages de départ de ce contrôle')
 }
 
+
+console.log('\n— Une offre sans conditions d’annulation, selon la prestation')
+verifier(P.erreursOffre({ ...so, annulation: '' }, { ...dem, type_prestation: 'circuit', hors_france: false }, AUJ).some(x => x.includes('itinéraire')), 'offre de circuit sans conditions d’annulation : REFUSÉE, avec la bonne raison')
+verifier(P.erreursOffre({ ...so, annulation: '' }, { ...dem, type_prestation: 'aller_retour', hors_france: false }, AUJ).length === 0, 'offre d’aller-retour en France sans conditions : acceptée, le contrat type s’applique')
 console.log(`\n${ok} contrôles au vert, ${ko} au rouge`)
 process.exit(ko ? 1 : 0)

@@ -77,8 +77,8 @@ function EquipementsChamps({ initial }: { initial?: string[] }) {
   )
 }
 
-export default function ChampsOffre({ horsFrance, valeurs, pourAutrui = false, avecDetail = true, detail, equipements }: {
-  horsFrance: boolean; valeurs?: Partial<ConditionsOffre>; pourAutrui?: boolean
+export default function ChampsOffre({ annulationRequise, valeurs, pourAutrui = false, avecDetail = true, detail, equipements }: {
+  annulationRequise: boolean; valeurs?: Partial<ConditionsOffre>; pourAutrui?: boolean
   /** false pour l'exploitant qui note un prix donné au téléphone. */
   avecDetail?: boolean; detail?: DetailPrix; equipements?: string[]
 }) {
@@ -95,9 +95,9 @@ export default function ChampsOffre({ horsFrance, valeurs, pourAutrui = false, a
       <textarea name="paiement" required maxLength={1000} defaultValue={valeurs?.paiement ?? ''}
         placeholder="30 % à la commande, solde 8 jours avant le départ. Virement ou chèque." />
     </label>
-    <label>Conditions d&apos;annulation{horsFrance ? '' : ' (facultatif)'}
-      <textarea name="annulation" required={horsFrance} maxLength={1500} defaultValue={valeurs?.annulation ?? ''}
-        placeholder={horsFrance ? 'Voyage hors de France : indiquez vos conditions.' : 'Laissez vide pour appliquer le barème du contrat type (30 % à 100 % selon la date).'} />
+    <label>Conditions d&apos;annulation{annulationRequise ? '' : ' (facultatif)'}
+      <textarea name="annulation" required={annulationRequise} maxLength={1500} defaultValue={valeurs?.annulation ?? ''}
+        placeholder={annulationRequise ? 'Indiquez vos conditions : le contrat type français ne s\u2019applique pas ici.' : 'Laissez vide pour appliquer le barème du contrat type (30 % à 100 % selon la date).'} />
     </label>
     <label>Autre information (facultatif)
       <textarea name="message" maxLength={2000} defaultValue={valeurs?.message ?? ''} placeholder="Car de 2024, sièges inclinables, soutes spacieuses." />
