@@ -36,6 +36,7 @@ export type TypeRelance =
   | 'demande_sans_offre'
   | 'offre_bientot_expiree'
   | 'voyage_a_declarer'
+  | 'voyage_a_declarer_dernier'
   | 'commission_impayee'
   | 'commission_impayee_second'
   | 'commission_impayee_alerte'
@@ -79,6 +80,10 @@ export type PhotoRelances = {
 export const SECOND_RAPPEL_COMMISSION_JOURS = 15
 /** Le client est prévenu quand une offre expire dans ce nombre de jours, ou moins. */
 export const AVANT_EXPIRATION_JOURS = 2
+/** Seconde relance de l'autocariste qui n'a pas déclaré son voyage, en jours après le
+ *  retour. Les conditions autocaristes (art. 9) promettent « au plus tard le cinquième
+ *  jour », avant que le silence rende la commission due au septième. */
+export const RELANCE_VOYAGE_DERNIER_JOUR = 5
 
 const JOUR = 86400000
 const t = (j: string) => Date.UTC(Number(j.slice(0, 4)), Number(j.slice(5, 7)) - 1, Number(j.slice(8, 10)))
@@ -118,6 +123,12 @@ export function relancesDues(p: PhotoRelances): Relance[] {
     if (c.etat !== 'facturee' && apresRetour >= 1 && apresRetour < p.confirmationTaciteJours) {
       if (!c.transporteurDit) ajouter({ cle: `voy:${c.id}:autocariste`, type: 'voyage_a_declarer', destinataire: 'autocariste', cible: c.id })
       if (!c.clientDit) ajouter({ cle: `voy:${c.id}:client`, type: 'voyage_a_declarer', destinataire: 'client', cible: c.id })
+      /* L'article 9 promet une SECONDE relance de l'autocariste, au plus tard le
+         cinquieme jour, avant que son silence rende la commission due au septieme.
+         Une cle ne part qu'une fois : il en faut donc une deuxieme, distincte. */
+      if (!c.transporteurDit && apresRetour >= RELANCE_VOYAGE_DERNIER_JOUR) {
+        ajouter({ cle: `voy:${c.id}:autocariste-dernier`, type: 'voyage_a_declarer_dernier', destinataire: 'autocariste', cible: c.id })
+      }
     }
     if (c.etat === 'facturee' && c.echeance) {
       const retard = ecart(c.echeance, auj)

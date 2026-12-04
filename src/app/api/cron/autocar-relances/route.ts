@@ -115,7 +115,8 @@ export async function GET(req: Request) {
         const prochaine = visibles(d.id).map(o => o.valable_jusqu_au).filter(v => v >= jour).sort()[0]
         return envoyerOffreBientotExpireeClient({ email: d.client_email, nom: d.client_nom, reference: d.reference, expireLe: fr(prochaine), lien: `${SITE}/autocar/offres/${d.jeton_acces}` })
       }
-      case 'voyage_a_declarer': {
+      case 'voyage_a_declarer':
+      case 'voyage_a_declarer_dernier': {
         const c = lesCommissions.find(x => x.id === r.cible)!
         const d = parDemande.get(c.offre.demande_id)!
         const reputeLe = fr(decalerJour(d.jour_retour, rp.confirmation_tacite_jours))
@@ -123,7 +124,7 @@ export async function GET(req: Request) {
           return envoyerVoyageADeclarer({ email: d.client_email, nom: d.client_nom, reference: d.reference, role: 'client', jourRetour: fr(d.jour_retour), reputeLe, lien: `${SITE}/autocar/offres/${d.jeton_acces}` })
         }
         const t = await transporteur(c.offre.transporteur_id)
-        return !!t && envoyerVoyageADeclarer({ email: t.email, nom: t.raison_sociale, reference: d.reference, role: 'autocariste', jourRetour: fr(d.jour_retour), reputeLe })
+        return !!t && envoyerVoyageADeclarer({ email: t.email, nom: t.raison_sociale, reference: d.reference, role: 'autocariste', jourRetour: fr(d.jour_retour), reputeLe, dernier: r.type === 'voyage_a_declarer_dernier' })
       }
       case 'infos_voyage_demande':
       case 'infos_voyage_rappel': {

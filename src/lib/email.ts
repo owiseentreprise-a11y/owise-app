@@ -1647,16 +1647,16 @@ export async function envoyerOffreBientotExpireeClient(p: { email: string; nom: 
 }
 
 /** Après le retour : le voyage a-t-il eu lieu ? Réponse par simple retour d'e-mail. */
-export async function envoyerVoyageADeclarer(p: { email: string; nom: string; reference: string; role: 'client' | 'autocariste'; jourRetour: string; reputeLe: string; lien?: string }): Promise<boolean> {
+export async function envoyerVoyageADeclarer(p: { email: string; nom: string; reference: string; role: 'client' | 'autocariste'; jourRetour: string; reputeLe: string; lien?: string; dernier?: boolean }): Promise<boolean> {
   const html = base(`
-    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Votre voyage a-t-il eu lieu ?</h2>
+    <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">${p.dernier ? 'Dernier rappel : votre voyage a-t-il eu lieu ?' : 'Votre voyage a-t-il eu lieu ?'}</h2>
     <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, le voyage ${p.reference} était prévu jusqu'au ${esc(p.jourRetour)}. ${p.lien ? 'Dites-nous en deux minutes s’il a eu lieu, si le car et le prix étaient ceux promis, et notez l’autocariste : vos réponses guideront les prochains groupes.' : 'Répondez simplement à cet e-mail par « oui » ou par « non » (en précisant, si besoin, ce qui s’est passé).'}</p>
     ${p.lien ? `<p style="margin:0 0 20px;">${bouton(p.lien, 'Donner mon avis')}</p>` : ''}
     <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">${p.role === 'autocariste'
       ? `Sans réponse de votre part ni du client d'ici le ${esc(p.reputeLe)}, le voyage est réputé avoir eu lieu et la commission est facturée, sauf preuve contraire de votre part (article 9 de vos conditions).`
       : `Votre réponse sert uniquement à constater que le service a été rendu ; elle ne vous engage à rien. ${MENTION_INTERMEDIAIRE_AUTOCAR}`}</p>
   `)
-  return send(p.email, `${p.role === 'autocariste' ? '[OWISE Autocar] ' : ''}Voyage ${p.reference} : a-t-il eu lieu ?`, html)
+  return send(p.email, `${p.role === 'autocariste' ? '[OWISE Autocar] ' : ''}Voyage ${p.reference} : ${p.dernier ? `dernier rappel avant le ${p.reputeLe}` : 'a-t-il eu lieu ?'}`, html)
 }
 
 /** Commission échue et impayée. La facture est jointe à nouveau. */
