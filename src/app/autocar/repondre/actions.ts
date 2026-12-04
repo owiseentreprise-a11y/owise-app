@@ -69,7 +69,11 @@ export async function confirmerPrixAction(jeton: string, saisie: SaisieOffreDeta
   if (e.length) return { ok: false, erreurs: e }
   await accepterConditions(o.transporteur_id)
   /* Le prix ET les conditions retenus sont ceux que l'autocariste vient de confirmer lui-même, corrigés ou non. */
-  await db.from('autocar_offres').update({ ...conf, message: conf.message || null, annulation: conf.annulation || null, confirmee_le: new Date().toISOString(), confirmation_ip: await ip() }).eq('id', o.id)
+  /* Le taux est figé ICI pour une offre prise au téléphone : l'article 8 dit « au moment
+     où l'offre est déposée OU CONFIRMÉE », et c'est sur cet écran que l'autocariste le
+     voit pour la première fois. Un taux déjà figé au dépôt n'est jamais réécrit. */
+  const taux = o.taux ?? tauxCommission(await reglagesPlateforme(), versDemande(demande))
+  await db.from('autocar_offres').update({ ...conf, taux, message: conf.message || null, annulation: conf.annulation || null, confirmee_le: new Date().toISOString(), confirmation_ip: await ip() }).eq('id', o.id)
   await prevenirClient(demande)
   return { ok: true }
 }

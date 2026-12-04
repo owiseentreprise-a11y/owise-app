@@ -73,7 +73,16 @@ try {
   await page.goto(`${BASE}/autocar/repondre/${ja.j}`, { waitUntil: 'networkidle0', timeout: 120000 })
   const t2 = await texte(page)
   verifier(t2.includes('15 % du prix TTC') && !t2.includes(EMAIL) && !t2.includes('06 00 00 00 00'), 'A voit la demande et la commission, PAS les coordonnées du client')
-  await page.type('input[name=prix]', '1 290'); await valeur(page, 'input[name=validite]', demain)
+  /* Lot 1 (2026-12-02) : le champ « prix » n'existe plus. L'autocariste répartit son
+     prix sur les lignes imposées, et le prix EST leur somme, recalculée par le serveur.
+     1 000 + 150 + 60 + 80 = 1 290 €. */
+  for (const [poste, montant] of [['transport', '1 000'], ['peages', '150'], ['stationnements', '60'], ['frais_conducteurs', '80'], ['autres', '0']]) {
+    await valeur(page, `input[name=detail_${poste}]`, montant)
+  }
+  verifier((await texte(page)).includes('1 290,00'), 'le total de l’offre se recalcule en direct pendant la saisie : 1 290,00 €')
+  /* Les équipements du car proposé (lot 1), que le client verra avant de choisir. */
+  for (const eq of ['toilettes', 'climatisation', 'prises']) await page.click(`input[name=equipement][value=${eq}]`)
+  await valeur(page, 'input[name=validite]', demain)
   await page.type('textarea[name=message]', 'Car de 2023, conducteur expérimenté.')
   await page.type('textarea[name=inclus]', 'Conducteur, carburant, péages et parking compris. Heures en plus : 80 € l’heure.')
   await page.type('textarea[name=paiement]', '30 % à la commande, solde 8 jours avant le départ, par virement.')
@@ -94,7 +103,12 @@ try {
   let t3 = await texte(page)
   verifier(t3.includes(A.nom) && !t3.includes(B.nom), 'le client voit A, PAS le prix de B non confirmé')
   await page.goto(`${BASE}/autocar/confirmer/${jb.j}`, { waitUntil: 'networkidle0', timeout: 120000 })
-  await page.click('input[name=prix]', { clickCount: 3 }); await valeur(page, 'input[name=prix]', '1 240')
+  /* B corrige en répartissant : 1 100 + 100 + 40 = 1 240 €. La ligne « transport » est
+     pré-remplie avec le prix noté au téléphone (1 250 €), faute de détail connu. */
+  for (const [poste, montant] of [['transport', '1 100'], ['peages', '100'], ['stationnements', '40'], ['frais_conducteurs', '0'], ['autres', '0']]) {
+    await valeur(page, `input[name=detail_${poste}]`, montant)
+  }
+  verifier((await texte(page)).includes('1 240,00'), 'B voit son nouveau total avant de confirmer : 1 240,00 €')
   const pre = await page.evaluate(() => [document.querySelector('textarea[name=inclus]')?.value, document.querySelector('textarea[name=paiement]')?.value])
   verifier(pre[0] === 'Car 57 places, conducteur, péages compris' && pre[1] === 'Solde à la commande par virement', 'B retrouve les conditions notées au téléphone, à confirmer ou corriger')
   await valeur(page, 'textarea[name=paiement]', '30 % à la commande, solde 15 jours avant, virement ou chèque.')
@@ -102,6 +116,12 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes('Prix confirmé'), { timeout: 30000 })
   const { data: ob } = await db.from('autocar_offres').select('*').eq('transporteur_id', tb.data.id).single()
   verifier(ob.prix_ttc_centimes === 124000 && !!ob.confirmee_le, 'B a corrigé et confirmé LUI-MÊME son prix : 1 240 €')
+  /* Le détail du prix et le taux figé : deux promesses du contrat, vérifiées sur une
+     offre réelle et non plus seulement en théorie. */
+  const somme = ['transport', 'peages', 'stationnements', 'frais_conducteurs', 'autres'].reduce((s, p) => s + (ob.detail_prix?.[p] ?? 0), 0)
+  verifier(somme === ob.prix_ttc_centimes, `le prix EST la somme des lignes, recalculée par le serveur (détail ${somme / 100} € = prix ${ob.prix_ttc_centimes / 100} €)`)
+  verifier(ob.detail_prix?.peages === 10000 && ob.detail_prix?.stationnements === 4000, 'chaque ligne est enregistrée telle que B l’a saisie (péages 100 €, stationnements 40 €)')
+  verifier(Number(ob.taux) === 15, `le taux de commission est FIGÉ sur l’offre dès son dépôt (art. 8) : ${ob.taux} %`)
   verifier(ob.paiement === '30 % à la commande, solde 15 jours avant, virement ou chèque.' && ob.annulation === null, `B a corrigé ses modalités de paiement ; annulation laissée au contrat type (paiement=« ${ob.paiement} », annulation=${JSON.stringify(ob.annulation)})`)
 
   console.log('\n— Le client compare et choisit')
@@ -109,6 +129,9 @@ try {
   t3 = await texte(page)
   verifier(t3.indexOf(B.nom) > -1 && t3.indexOf(B.nom) < t3.indexOf(A.nom), 'deux offres, la moins chère (B, 1 240 €) en premier')
   verifier(t3.includes('Aucun autocariste ne paie pour être mieux classé'), 'critères de classement affichés')
+  /* Lot 1 : le client voit le prix décomposé, et les équipements du car proposé. */
+  verifier(t3.includes('Péages') && t3.includes('Stationnements'), 'le client voit le prix décomposé, ligne par ligne')
+  verifier(t3.includes('Toilettes') && t3.includes('Climatisation'), 'le client voit les équipements du car proposé par A')
   /* Dans la carte de B : ses conditions sont rendues AVANT son bouton « Choisir cette offre ». */
   const carteB = await page.evaluate(nom => {
     const li = [...document.querySelectorAll('li')].find(x => x.querySelector('h3')?.textContent === nom)

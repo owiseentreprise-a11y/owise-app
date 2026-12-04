@@ -153,6 +153,10 @@ verifier(readFileSync('src/app/autocar/partenaires/FormulaireInscription.tsx', '
   const naissances = ['src/app/admin/autocar/actions.ts', 'src/app/autocar/partenaire/actions.ts', 'src/app/autocar/repondre/actions.ts']
   promesse(A.includes('ne change plus ensuite'), naissances.every(p => AVEC_TAUX.test(readFileSync(p, 'utf8'))),
     'le taux est enregistré sur l’offre dès son dépôt, aux trois endroits où une offre naît')
+  /* « déposée OU CONFIRMÉE » : un prix pris au téléphone ne reçoit son taux qu'à la
+     confirmation. Oubli du 2026-12-04 matin, trouvé par l'essai réel du soir. */
+  promesse(A.includes('déposée ou confirmée'), /confirmerPrixAction[\s\S]{0,1800}update\(\{ \.\.\.conf, taux/.test(readFileSync('src/app/autocar/repondre/actions.ts', 'utf8')),
+    'le taux est aussi figé à la CONFIRMATION d’un prix pris au téléphone')
 
   /* 5. Les avis effacés au bout de trois ans (clients, art. 11). */
   promesse(C.includes('conservés trois ans'), conservation.includes('CONSERVATION_AVIS_ANS'),
