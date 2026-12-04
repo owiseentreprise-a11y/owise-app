@@ -1,9 +1,18 @@
 'use client'
 import { PALIERS_ANNULATION, ATTENTE_PHRASE } from '@/lib/conditions'
+import { IDENTITE_OWISE } from '@/lib/identite-owise'
 
 import { useState } from 'react'
 import Link from 'next/link'
 import { demanderPanneauConsentement } from '@/lib/consentement'
+
+/* Le siege se lit dans UN SEUL fichier : identite-owise.ts. Valeur confirmee par
+   l exploitant le 2026-09-27, conforme au registre (SIRET 477 534 135 00041).
+   Cette page declarait « Chantilly, Senlis, Paris » (des zones desservies, pas un
+   siege) et « le siege est a Paris ». Deux communes declarees a deux endroits
+   avaient deja desaccorde la fiche d entreprise chez Bing Places et Foursquare :
+   ne jamais recopier l adresse ici. */
+const SIEGE = `${IDENTITE_OWISE.address.addressLocality} (${IDENTITE_OWISE.address.postalCode})`
 
 const TABS = [
   { id: 'mentions',       label: 'Mentions légales' },
@@ -176,7 +185,7 @@ export default function MentionsLegalesClient() {
                   ['Forme juridique', 'Entreprise individuelle (micro-entrepreneur)'],
                   ['Code APE', '4932Z — Transports de voyageurs par taxis'],
                   ['SIRET', '477 534 135 00041'],
-                  ['Siège social', 'Chantilly, Senlis, Paris'],
+                  ['Siège social', SIEGE],
                   ['Contact', 'owise.entreprise@gmail.com'],
                 ].map(([label, value]) => (
                   <div key={label}>
@@ -341,7 +350,7 @@ export default function MentionsLegalesClient() {
             <InfoBox>Owise est attachée à la protection de vos données personnelles, conformément au RGPD (Règlement UE 2016/679).</InfoBox>
 
             <Section title="1 — Responsable du traitement">
-              <P><Strong>Owise (entreprise individuelle)</Strong>, dont le siège est à Paris, est responsable du traitement de vos données personnelles. Contact DPO : <EM href="mailto:owise.entreprise@gmail.com">owise.entreprise@gmail.com</EM>.</P>
+              <P><Strong>Owise (entreprise individuelle)</Strong>, dont le siège est à {SIEGE}, est responsable du traitement de vos données personnelles. Contact DPO : <EM href="mailto:owise.entreprise@gmail.com">owise.entreprise@gmail.com</EM>.</P>
             </Section>
 
             <Section title="2 — Données collectées">
