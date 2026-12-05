@@ -76,7 +76,7 @@ try {
   await db.from('autocar_sollicitations').insert({ demande_id: dem.id, transporteur_id: ta.data.id, canal: 'email', jeton_hash: ja.h })
   await page.goto(`${BASE}/autocar/repondre/${ja.j}`, { waitUntil: 'networkidle0', timeout: 120000 })
   const t2 = await texte(page)
-  verifier(t2.includes('15 % du prix TTC') && !t2.includes(EMAIL) && !t2.includes('06 00 00 00 00'), 'A voit la demande et la commission, PAS les coordonnées du client')
+  verifier(t2.includes('20 % du prix TTC') && !t2.includes(EMAIL) && !t2.includes('06 00 00 00 00'), 'A voit la demande et la commission, PAS les coordonnées du client')
   /* Lot 1 (2026-12-02) : le champ « prix » n'existe plus. L'autocariste répartit son
      prix sur les lignes imposées, et le prix EST leur somme, recalculée par le serveur.
      1 000 + 150 + 60 + 80 = 1 290 €. */
@@ -125,7 +125,7 @@ try {
   const somme = ['transport', 'peages', 'stationnements', 'frais_conducteurs', 'autres'].reduce((s, p) => s + (ob.detail_prix?.[p] ?? 0), 0)
   verifier(somme === ob.prix_ttc_centimes, `le prix EST la somme des lignes, recalculée par le serveur (détail ${somme / 100} € = prix ${ob.prix_ttc_centimes / 100} €)`)
   verifier(ob.detail_prix?.peages === 10000 && ob.detail_prix?.stationnements === 4000, 'chaque ligne est enregistrée telle que B l’a saisie (péages 100 €, stationnements 40 €)')
-  verifier(Number(ob.taux) === 15, `le taux de commission est FIGÉ sur l’offre dès son dépôt (art. 8) : ${ob.taux} %`)
+  verifier(Number(ob.taux) === 20, `le taux de commission est FIGÉ sur l’offre dès son dépôt (art. 8) : ${ob.taux} %`)
   verifier(ob.paiement === '30 % à la commande, solde 15 jours avant, virement ou chèque.' && ob.annulation === null, `B a corrigé ses modalités de paiement ; annulation laissée au contrat type (paiement=« ${ob.paiement} », annulation=${JSON.stringify(ob.annulation)})`)
 
   console.log('\n— Le client compare et choisit')
@@ -158,7 +158,7 @@ try {
   const { data: com } = await db.from('autocar_commissions').select('*').eq('offre_id', ob.id).single()
   const { data: dem2 } = await db.from('autocar_demandes').select('etat').eq('id', dem.id).single()
   verifier(offres.find(o => o.transporteur_id === tb.data.id).etat === 'acceptee' && offres.find(o => o.transporteur_id === ta.data.id).etat === 'refusee', 'B acceptée, A déclinée')
-  verifier(com.montant_centimes === 18600 && Number(com.taux) === 15 && com.moyen === 'virement', `commission : 15 % de 1 240 € = 186,00 €, par virement (obtenu ${com.montant_centimes / 100} €)`)
+  verifier(com.montant_centimes === 24800 && Number(com.taux) === 20 && com.moyen === 'virement', `commission : 20 % de 1 240 € = 248,00 €, par virement (obtenu ${com.montant_centimes / 100} €)`)
   verifier(dem2.etat === 'offre_acceptee', 'demande marquée « offre acceptée »')
   await page.screenshot({ path: `${DOSSIER}/9-offre-choisie.png`, fullPage: true })
 

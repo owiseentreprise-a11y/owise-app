@@ -26,7 +26,7 @@ export type Article = { titre: string; blocs: Bloc[] }
 export type TexteContractuel = { titre: string; version: string; enVigueurLe: string; chapeau: string; articles: Article[] }
 
 export const VERSION_CLIENTS = '2026-12-03'
-export const VERSION_AUTOCARISTES = '2026-12-03'
+export const VERSION_AUTOCARISTES = '2026-12-05'
 
 /** Adresse de contact publique. Elle figure AUSSI en clair dans trois articles
  *  ci-dessous : les y remplacer par cette constante reste à faire, et ce n'est pas
@@ -266,7 +266,7 @@ export const CONDITIONS_AUTOCARISTES: TexteContractuel = {
       titre: '8. La commission',
       blocs: [
         'Pour chaque voyage dont le client a accepté l’offre sur la plateforme et qui a lieu, même partiellement, l’autocariste doit à Owise une commission égale au taux applicable multiplié par le prix toutes taxes comprises de l’offre acceptée. Si le prix est modifié d’un commun accord entre le client et l’autocariste pour le même voyage, l’autocariste en informe Owise et la commission est calculée sur le prix modifié. Si le voyage n’est exécuté qu’en partie et que l’autocariste rembourse ou ne facture pas une partie du prix, la commission est calculée sur le prix qu’il conserve, sur présentation de la facture rectificative ou de l’avoir remis au client. Les sommes que le client verse pour réparer un dommage ou une dégradation, et les indemnités d’annulation, n’entrent pas dans le calcul.',
-        'Le taux par défaut est de 15 %. Owise peut appliquer un taux différent selon le département de départ ou le type de voyage ; la grille des taux, lorsqu’il en existe une, est publiée dans l’espace de l’autocariste. Le taux applicable à une offre est celui de la grille au moment où l’offre est déposée ou confirmée ; il est affiché à l’autocariste avant qu’il ne réponde et ne change plus ensuite. Toute hausse d’un taux est notifiée par e-mail au moins 15 jours avant de s’appliquer, dans les conditions de l’article 15 ; une baisse peut s’appliquer immédiatement.',
+        'Le taux par défaut est de 20 %. Owise peut appliquer un taux différent selon le département de départ ou le type de voyage ; la grille des taux, lorsqu’il en existe une, est publiée dans l’espace de l’autocariste. Le taux applicable à une offre est celui de la grille au moment où l’offre est déposée ou confirmée ; il est affiché à l’autocariste avant qu’il ne réponde et ne change plus ensuite. Toute hausse d’un taux est notifiée par e-mail au moins 15 jours avant de s’appliquer, dans les conditions de l’article 15 ; une baisse peut s’appliquer immédiatement.',
         'Pour une même demande, le taux est identique quel que soit le prix proposé et quel que soit l’autocariste.',
         'Aucune commission n’est due si le voyage n’a pas lieu, quelle qu’en soit la cause, ni pour une demande restée sans suite. L’inscription, la réception des demandes et le dépôt d’offres sont gratuits.',
         'Les montants de commission s’entendent hors taxe ; la taxe sur la valeur ajoutée s’y ajoute lorsque Owise en est redevable. À la date de la présente version, Owise bénéficie de la franchise en base de TVA (article 293 B du Code général des impôts) : ses factures portent la mention « TVA non applicable, article 293 B du CGI ». Si Owise devient redevable de la TVA, l’autocariste en est informé par e-mail, et la commission est majorée de la TVA au taux en vigueur pour les voyages dont le constat intervient après ce changement.',

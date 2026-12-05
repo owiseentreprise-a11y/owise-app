@@ -127,7 +127,7 @@ try {
   const txt2 = await page.evaluate(() => document.body.innerText)
   verifier(txt2.includes('Demandes à chiffrer') && txt2.includes(dem.reference), 'la demande de l\'Oise apparaît')
   verifier(!txt2.includes('club@exemple.invalid') && !txt2.includes('0600000000'), 'les coordonnées du client sont CACHÉES avant l\'acceptation')
-  verifier(txt2.includes('15 % du prix TTC'), 'la commission de 15 % est annoncée sur la demande')
+  verifier(txt2.includes('20 % du prix TTC'), 'la commission de 20 % est annoncée sur la demande')
   await page.screenshot({ path: `${DOSSIER}/3-demande-a-chiffrer.png`, fullPage: true })
 
   /* Lot 1 (2026-12-02) : le champ « prix » n'existe plus. L'autocariste répartit son prix
@@ -160,7 +160,7 @@ try {
   /* Deux promesses du contrat, vérifiées sur une offre réelle déposée depuis l'espace. */
   const somme = ['transport', 'peages', 'stationnements', 'frais_conducteurs', 'autres'].reduce((s, p) => s + (offres[0].detail_prix?.[p] ?? 0), 0)
   verifier(somme === 185000, `le prix EST la somme des lignes, recalculée par le serveur (${somme / 100} €)`)
-  verifier(Number(offres[0].taux) === 15, `le taux est FIGÉ sur l'offre dès son dépôt (art. 8) : ${offres[0].taux} %`)
+  verifier(Number(offres[0].taux) === 20, `le taux est FIGÉ sur l'offre dès son dépôt (art. 8) : ${offres[0].taux} %`)
   verifier((offres[0].equipements ?? []).includes('toilettes') && (offres[0].equipements ?? []).includes('wifi'), `les équipements du car sont enregistrés (${(offres[0].equipements ?? []).join(', ')})`)
   await page.screenshot({ path: `${DOSSIER}/4-offre-envoyee.png`, fullPage: true })
 
