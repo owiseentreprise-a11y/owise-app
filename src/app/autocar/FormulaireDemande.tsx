@@ -69,7 +69,9 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
             <label>Date de départ<input name="jour_aller" type="date" min={demain} required /></label>
             <label>Heure de prise en charge<input name="heure_aller" type="time" defaultValue="08:00" required /></label>
             {avecRetour && <label>{type === 'aller_retour' ? 'Date du retour' : 'Dernier jour'}<input name="jour_retour" type="date" min={demain} required /></label>}
-            {type === 'aller_retour' && <label>Heure de départ du retour<input name="heure_retour" type="time" defaultValue="18:00" required /></label>}
+            {(type === 'aller_retour' || type === 'mise_a_disposition') && (
+              <label>{type === 'aller_retour' ? 'Heure de départ du retour' : 'Heure de fin, chaque jour'}<input name="heure_retour" type="time" defaultValue="18:00" required /></label>
+            )}
             <label>Nombre de passagers<input name="passagers" type="number" min={1} max={500} defaultValue={50} required /></label>
           </div>
           <label className="ac-coche"><input type="checkbox" name="enfants" /><span>Le groupe comprend des mineurs (règles du transport d&apos;enfants)</span></label>

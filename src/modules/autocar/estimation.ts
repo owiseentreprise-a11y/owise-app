@@ -13,11 +13,12 @@
  * rentre à vide et revient chercher le groupe, ou il reste sur place avec son conducteur.
  *
  * Pur : les mesures d'itinéraire (km, durée, km sur route à péage) sont passées en paramètre.
- * Pas d'estimation (refus explicite) pour un circuit, une mise à disposition ou un voyage hors
- * de France : mieux vaut « estimation sur offres » qu'un chiffre faux.
+ * Pas d'estimation (refus explicite) pour un circuit ou un voyage hors de France : mieux vaut
+ * « estimation sur offres » qu'un chiffre faux. La mise à disposition, elle, est chiffrée depuis
+ * le 2026-12-05, sur le forfait de kilomètres du réglage `mad_km_inclus_par_jour`.
  */
 import { calculerDevis, type DemandeDevis, type Devis, type JourVoyage, type SegmentJour, type Trajet } from './devis'
-import type { Reglages } from './reglages'
+import type { Reglages, Parametres } from './reglages'
 import type { ReglagesPlateforme, TypePrestation } from './plateforme'
 
 /** Mesure d'un trajet en voiture (Google), lue par l'adaptateur d'itinéraire. */
@@ -70,9 +71,9 @@ const service = (minutes: number, libelle: string): SegmentJour => ({ type: 'ser
 
 /** Les façons légales et raisonnables de faire ce voyage (le moteur chiffre chacune). */
 export function solutions(
-  f: FormulaireEstimation, aller: MesureTrajet, retour: MesureTrajet, coefTempsCar: number, rp: ReglagesPlateforme,
+  f: FormulaireEstimation, aller: MesureTrajet, retour: MesureTrajet, pa: Parametres, rp: ReglagesPlateforme,
 ): { nom: string; jours: JourVoyage[] }[] | string {
-  if (f.type_prestation === 'circuit' || f.type_prestation === 'mise_a_disposition') return 'circuit ou mise à disposition : estimation sur offres des autocaristes'
+  if (f.type_prestation === 'circuit') return 'circuit : estimation sur offres des autocaristes'
   if (!aller.franceSeulement || !retour.franceSeulement) return 'voyage hors de France : estimation sur offres des autocaristes'
   const debut = f.heure_aller - SERVICE_DEBUT
   if (debut < 0) return 'prise en charge trop tôt pour une prise de service le jour même'
@@ -82,6 +83,48 @@ export function solutions(
   const tRetour = trajet('Retour', retour, rp)
   const nuitDest = { pays: 'FR', codePostal: aller.codePostalArrivee, commune: aller.communeArrivee }
 
+  /* ───── Mise à disposition ─────
+     Le car et le conducteur sont au groupe, de l'heure de début à l'heure de fin, chaque
+     jour. Jusqu'au 2026-12-05 ce cas ne recevait AUCUN PRIX : le client remplissait son
+     formulaire et n'obtenait rien.
+
+     Le moteur savait pourtant le chiffrer — heures d'amplitude × prix de l'heure,
+     kilomètres × prix du km, plancher journalier. Il lui manquait un seul nombre : les
+     kilomètres, que le client ne connaît pas. Le métier répond par un forfait annoncé
+     (« journée, N km inclus ») que l'autocariste ajuste dans sa vraie offre : c'est le
+     réglage `mad_km_inclus_par_jour`.
+
+     La vitesse n'est pas inventée : elle se déduit du trajet RÉELLEMENT MESURÉ sur place
+     par l'itinéraire, donc du profil de route local. Et on ne compte pas de péage : une
+     mise à disposition tourne dans une zone, pas sur autoroute. Si le groupe roule
+     davantage, c'est l'offre de l'autocariste qui le dira. */
+  if (f.type_prestation === 'mise_a_disposition') {
+    if (!f.jour_retour || f.heure_retour == null) return 'mise à disposition : dernier jour et heure de fin manquants'
+    if (f.jour_retour < f.jour_aller) return 'le dernier jour ne peut pas précéder le premier'
+    if (f.heure_retour <= f.heure_aller) return 'l\'heure de fin doit suivre l\'heure de début'
+    const joursMad = ecartJours(f.jour_aller, f.jour_retour)
+    if (joursMad > NUITS_MAX) return 'mise à disposition trop longue : estimation sur offres'
+    const kmJour = pa.mad_km_inclus_par_jour
+    const minutesParKm = aller.km > 0 ? aller.minutesVoiture / aller.km : 1.2
+    const minutesCar = Math.ceil(kmJour * minutesParKm * pa.coef_temps_car)
+    const dureeJour = f.heure_retour - f.heure_aller
+    if (minutesCar > dureeJour) return 'les kilomètres compris ne tiennent pas dans la journée demandée : estimation sur offres'
+    const trajetJour: Trajet = { libelle: `Kilomètres compris (${kmJour} km par jour)`, km: kmJour, minutesVoiture: Math.round(kmJour * minutesParKm), kmParPays: { FR: kmJour }, peageVoiture: 0 }
+    const mad: JourVoyage[] = []
+    for (let n = 0; n <= joursMad; n++) {
+      mad.push({
+        date: jourPlus(f.jour_aller, n), heureDebut: debut,
+        segments: [
+          service(SERVICE_DEBUT, 'Prise de service'), route(trajetJour),
+          { type: 'attente', minutes: dureeJour - minutesCar, libelle: 'Le car est à la disposition du groupe' },
+          service(SERVICE_FIN, 'Fin de service'),
+        ],
+        ...(n < joursMad ? { nuit: nuitDest } : {}),
+      })
+    }
+    return [{ nom: `mise à disposition, ${kmJour} km compris par jour`, jours: mad }]
+  }
+
   if (f.type_prestation === 'aller_simple' || f.type_prestation === 'transfert') {
     return [{ nom: 'aller, puis retour du car à vide', jours: [{ date: f.jour_aller, heureDebut: debut, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(tAller), route(videRetour), service(SERVICE_FIN, 'Fin de service')] }] }]
   }
@@ -89,7 +132,7 @@ export function solutions(
   /* Aller-retour. */
   if (!f.jour_retour || f.heure_retour == null) return 'aller-retour : jour et heure du retour manquants'
   if (f.jour_retour < f.jour_aller) return 'le retour ne peut pas précéder l\'aller'
-  const arriveeAller = f.heure_aller + Math.ceil(aller.minutesVoiture * coefTempsCar)
+  const arriveeAller = f.heure_aller + Math.ceil(aller.minutesVoiture * pa.coef_temps_car)
 
   if (f.jour_retour === f.jour_aller) {
     const attente = f.heure_retour - arriveeAller
@@ -100,7 +143,7 @@ export function solutions(
   }
 
   /* Retour un autre jour : (1) le car rentre à vide et revient ; (2) s'ils sont consécutifs, le car et le conducteur restent sur place. */
-  const finRetourDebut = f.heure_retour - SERVICE_DEBUT - Math.ceil(aller.minutesVoiture * coefTempsCar)
+  const finRetourDebut = f.heure_retour - SERVICE_DEBUT - Math.ceil(aller.minutesVoiture * pa.coef_temps_car)
   const sol: { nom: string; jours: JourVoyage[] }[] = []
   if (finRetourDebut >= 0) sol.push({ nom: 'le car rentre à vide et revient chercher le groupe', jours: [
     { date: f.jour_aller, heureDebut: debut, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(tAller), route(videRetour), service(SERVICE_FIN, 'Fin de service')] },
@@ -149,7 +192,7 @@ export function estimer(
   r: Reglages, rp: ReglagesPlateforme, f: FormulaireEstimation, aller: MesureTrajet, retour: MesureTrajet, jourDevis: string,
 ): Estimation {
   if (!Number.isInteger(f.passagers) || f.passagers < 1) return { ok: false, raison: 'nombre de passagers invalide' }
-  const s = solutions(f, aller, retour, r.parametres.coef_temps_car, rp)
+  const s = solutions(f, aller, retour, r.parametres, rp)
   if (typeof s === 'string') return { ok: false, raison: s }
   let meilleure: Estimation | null = null
   const refus: string[] = []

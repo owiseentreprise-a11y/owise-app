@@ -79,6 +79,12 @@ export type Parametres = {
   duree_max_court_minutes: number
   /** Attente prévue et chiffrée après l'arrivée d'un vol ou d'un train (min) ; au-delà, dépassement. */
   attente_arrivee_minutes: number
+  /** Kilomètres COMPRIS dans une journée de mise à disposition.
+   *  Le client qui loue un car à la journée ne sait pas combien de kilomètres il fera :
+   *  le métier annonce donc un forfait (« journée, 200 km inclus »), et l'autocariste
+   *  ajuste dans sa vraie offre. Valeur de DÉPART proposée le 2026-12-05, à valider par
+   *  l'exploitant (cahier § 4) : elle fixe directement le prix d'une mise à disposition. */
+  mad_km_inclus_par_jour: number
 }
 
 /** Un palier du barème d'annulation : de jours_min à jours_max jours avant le départ (null = sans limite). */
@@ -256,6 +262,9 @@ export function normaliserReglages(brut: {
       depassement_pas_minutes: n(p.depassement_pas_minutes), nettoyage_exceptionnel_heure: n(p.nettoyage_exceptionnel_heure),
       duree_max_court_minutes: n(p.duree_max_court_minutes),
       attente_arrivee_minutes: n(p.attente_arrivee_minutes),
+      /* Le ?? 200 couvre la fenêtre où la colonne n'existe pas encore en base :
+         mieux vaut la valeur de départ qu'un prix vide à l'écran. */
+      mad_km_inclus_par_jour: n(p.mad_km_inclus_par_jour ?? 200),
     },
   }
 }

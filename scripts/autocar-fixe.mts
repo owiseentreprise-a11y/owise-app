@@ -108,5 +108,6 @@ export const FIXE = normaliserReglages({
     solde_jours_avant_depart: 7, validite_devis_jours: 30, depassement_heure_jour: '55', depassement_heure_nuit: '82',
     depassement_pas_minutes: 30, nettoyage_exceptionnel_heure: '55', duree_max_court_minutes: 300,
     attente_arrivee_minutes: 60,
+    mad_km_inclus_par_jour: 200,
   },
 })

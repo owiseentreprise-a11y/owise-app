@@ -38,7 +38,7 @@ if (as.ok) {
   verifier(lig(as.devis, 'km')?.quantite === 356, `le retour du car à vide est compté : 356 km (obtenu ${lig(as.devis, 'km')?.quantite})`)
   const pe = lig(as.devis, 'peages')
   verifier(pe && Math.abs(pe.montant - 82.5) < 0.01, `péages : 2 × 150 km à péage × 0,11 € × 2,5 (car 2 essieux) = 82,50 € HT (obtenu ${pe?.montant}) — grille officielle Chamant → Lille : 2 × 39,80 € = 79,60 €`)
-  const refait = calculerDevis(FIXE, { passagers: 50, enfants: false, jourDevis: JOUR, jours: solutions({ type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, CREIL_LILLE, LILLE_CREIL, FIXE.parametres.coef_temps_car, RP) as any[] && (solutions({ type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, CREIL_LILLE, LILLE_CREIL, FIXE.parametres.coef_temps_car, RP) as any[])[0].jours })
+  const refait = calculerDevis(FIXE, { passagers: 50, enfants: false, jourDevis: JOUR, jours: solutions({ type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, CREIL_LILLE, LILLE_CREIL, FIXE.parametres, RP) as any[] && (solutions({ type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, CREIL_LILLE, LILLE_CREIL, FIXE.parametres, RP) as any[])[0].jours })
   verifier(refait.ok && refait.totalTtcCentimes === as.totalTtcCentimes, 'même montant que le devis détaillé du moteur : une seule règle de calcul')
 }
 const tr = estimer(FIXE, RP, { type_prestation: 'transfert', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, CREIL_LILLE, LILLE_CREIL, JOUR)
@@ -52,7 +52,7 @@ const arTot = estimer(FIXE, RP, { type_prestation: 'aller_retour', passagers: 40
 verifier(!arTot.ok && arTot.raison.includes('avant l\'arrivée'), 'retour prévu avant que le car soit arrivé : refusé, avec la raison')
 
 console.log('\n— Aller-retour sur deux jours Creil → Lille')
-const s2 = solutions({ type_prestation: 'aller_retour', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8), jour_retour: '2027-03-11', heure_retour: H(16) }, CREIL_LILLE, LILLE_CREIL, FIXE.parametres.coef_temps_car, RP)
+const s2 = solutions({ type_prestation: 'aller_retour', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8), jour_retour: '2027-03-11', heure_retour: H(16) }, CREIL_LILLE, LILLE_CREIL, FIXE.parametres, RP)
 verifier(Array.isArray(s2) && s2.length === 2, 'deux façons de faire comparées : le car rentre à vide, ou il reste sur place')
 const d2 = estimer(FIXE, RP, { type_prestation: 'aller_retour', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8), jour_retour: '2027-03-11', heure_retour: H(16) }, CREIL_LILLE, LILLE_CREIL, JOUR)
 if (d2.ok && Array.isArray(s2)) {
@@ -61,7 +61,7 @@ if (d2.ok && Array.isArray(s2)) {
   const resteSurPlace = calculerDevis(FIXE, { passagers: 50, enfants: false, jourDevis: JOUR, jours: s2[1].jours })
   verifier(resteSurPlace.ok && resteSurPlace.vehicules[0].lignes.some(l => l.code === 'nuit'), 'quand le car reste sur place, la nuit du conducteur est comptée')
 } else verifier(false, 'estimation sur deux jours : ' + (d2 as any).raison)
-const s4 = solutions({ type_prestation: 'aller_retour', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8), jour_retour: '2027-03-14', heure_retour: H(16) }, CREIL_LILLE, LILLE_CREIL, FIXE.parametres.coef_temps_car, RP)
+const s4 = solutions({ type_prestation: 'aller_retour', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8), jour_retour: '2027-03-14', heure_retour: H(16) }, CREIL_LILLE, LILLE_CREIL, FIXE.parametres, RP)
 /* Avant le 2026-12-05, « le car reste sur place » n'était proposé QUE pour un retour le
    lendemain, et ce contrôle exigeait une seule solution au-delà. L'intention était juste :
    ne pas facturer des journées d'immobilisation là où le car peut rentrer au dépôt. Mais
@@ -73,6 +73,36 @@ const s4 = solutions({ type_prestation: 'aller_retour', passagers: 50, enfants: 
    La COMPARAISON suffit à protéger l'intention d'origine. Mesuré le même jour sur
    Creil → Lille : le car rentre à vide dès 4 jours (5 478 € contre 5 819 €), et à 7 jours
    (8 613 € contre 9 317 €). L'immobilisation n'est donc jamais facturée pour rien. */
+console.log('\n— Mise à disposition (chiffrée depuis le 2026-12-05 ; elle ne l’était pas)')
+{
+  const mad = (jourFin: string, hFin: number) => estimer(FIXE, RP, { type_prestation: 'mise_a_disposition', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8), jour_retour: jourFin, heure_retour: hFin }, CREIL_LILLE as never, CREIL_LILLE as never, JOUR)
+
+  const jour1 = mad('2027-03-10', H(18))
+  verifier(jour1.ok, 'mise à disposition d’une journée : un prix sort' + (jour1.ok ? ` (${(jour1.totalTtcCentimes / 100).toFixed(0)} €)` : ` — ${(jour1 as { raison: string }).raison}`))
+  verifier(jour1.ok && jour1.solution.includes(`${FIXE.parametres.mad_km_inclus_par_jour} km`), 'le forfait de kilomètres annoncé est celui du réglage, pas un chiffre écrit en dur')
+
+  /* Les kilomètres facturés sont bien ceux du forfait : on les relit sur la ligne du devis. */
+  if (jour1.ok) {
+    const ligneKm = jour1.devis.vehicules.flatMap(v => v.lignes).find(l => l.code === 'km')
+    verifier(!!ligneKm && Math.round(ligneKm.quantite) === FIXE.parametres.mad_km_inclus_par_jour, `une journée facture ${FIXE.parametres.mad_km_inclus_par_jour} km (obtenu ${ligneKm ? Math.round(ligneKm.quantite) : 'aucune ligne'})`)
+  }
+
+  /* Trois jours : le conducteur dort sur place les deux premières nuits, pas la dernière. */
+  const jour3 = mad('2027-03-12', H(18))
+  verifier(jour3.ok, 'mise à disposition de trois jours : un prix sort' + (jour3.ok ? ` (${(jour3.totalTtcCentimes / 100).toFixed(0)} €)` : ` — ${(jour3 as { raison: string }).raison}`))
+  if (jour3.ok) {
+    const nuitees = jour3.devis.vehicules.flatMap(v => v.lignes).filter(l => l.code === 'nuit').length
+    verifier(nuitees === 2, `trois jours sur place : 2 nuits d’hôtel, pas 3 (obtenu ${nuitees})`)
+    verifier(jour1.ok && jour3.totalTtcCentimes > jour1.totalTtcCentimes, 'trois jours coûtent plus cher qu’un seul')
+  }
+
+  /* Ce qu'on refuse, et en le DISANT : une fin avant le début, et une journée trop courte
+     pour les kilomètres annoncés. Mieux vaut « sur offres » qu'un chiffre faux. */
+  const enversee = mad('2027-03-10', H(7))
+  verifier(!enversee.ok && enversee.raison.includes('fin'), 'heure de fin avant le début : refusée, et la raison le dit')
+  const tropCourte = mad('2027-03-10', H(9))
+  verifier(!tropCourte.ok && tropCourte.raison.includes('ne tiennent pas'), 'une heure pour 200 km : refusée, estimation sur offres')
+}
 verifier(Array.isArray(s4) && s4.length === 2, 'retour 4 jours plus tard : les DEUX façons de faire sont proposées')
 if (Array.isArray(s4) && s4.length === 2) {
   const p4 = s4.map(x => { const c = calculerDevis(FIXE, { passagers: 50, enfants: false, jourDevis: JOUR, jours: x.jours }); return c.ok ? c.totalTtcCentimes : Infinity })

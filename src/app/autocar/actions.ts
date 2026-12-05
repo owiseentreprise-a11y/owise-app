@@ -61,7 +61,7 @@ function erreursVoyage(s: SaisieVoyage, jour: string): string[] {
   const avecRetour = s.type_prestation === 'aller_retour' || s.type_prestation === 'circuit' || s.type_prestation === 'mise_a_disposition'
   if (avecRetour) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s.jour_retour) || s.jour_retour < s.jour_aller) e.push('La date de retour doit suivre la date de départ.')
-    if (s.type_prestation === 'aller_retour' && Number.isNaN(minutes(s.heure_retour))) e.push('Heure du retour invalide.')
+    if ((s.type_prestation === 'aller_retour' || s.type_prestation === 'mise_a_disposition') && Number.isNaN(minutes(s.heure_retour))) e.push(s.type_prestation === 'aller_retour' ? 'Heure du retour invalide.' : 'Heure de fin invalide.')
   }
   if (!Number.isInteger(s.passagers) || s.passagers < 1 || s.passagers > 500) e.push('Nombre de passagers : entre 1 et 500.')
   if (s.programme.length > 3000) e.push('Programme trop long (3 000 caractères au plus).')
@@ -90,7 +90,9 @@ async function calculer(s: SaisieVoyage): Promise<ResultatEstimation & { departe
   const delaiHeures = delaiAnnonceHeures(rp, { id: '', type_prestation: s.type_prestation, departement_depart: departement ?? '', passagers: s.passagers, jour_depart: s.jour_aller, jour_retour: jourRetour })
   const f: FormulaireEstimation = {
     type_prestation: s.type_prestation, passagers: s.passagers, enfants: s.enfants, jour_aller: s.jour_aller, heure_aller: minutes(s.heure_aller),
-    jour_retour: s.type_prestation === 'aller_retour' ? s.jour_retour : null, heure_retour: s.type_prestation === 'aller_retour' ? minutes(s.heure_retour) : null,
+    /* La mise à disposition a aussi une heure de fin : c'est elle qui donne l'amplitude. */
+    jour_retour: s.type_prestation === 'aller_retour' || s.type_prestation === 'mise_a_disposition' ? s.jour_retour : null,
+    heure_retour: s.type_prestation === 'aller_retour' || s.type_prestation === 'mise_a_disposition' ? minutes(s.heure_retour) : null,
   }
   const e = estimer(r, rp, f, aller, retour, jour)
   const base = { ok: true as const, depart: aller.libelleDepart ?? s.depart, arrivee: aller.libelleArrivee ?? s.arrivee, delaiHeures, departement, horsFrance: !aller.franceSeulement || !retour.franceSeulement }
