@@ -64,6 +64,10 @@ try {
   const { data: dem } = await db.from('autocar_demandes').select('*').eq('client_email', EMAIL).single()
   cree.demande = dem.id
   verifier(dem.departement_depart === '60' && dem.estimation_ttc_centimes > 0, `demande en base : départ dans l'Oise, estimation ${dem.estimation_ttc_centimes / 100} €`)
+  /* On sait désormais À QUI on parle : la personne et sa structure, séparément. Vérifié
+     ici et non dans un contrôle à part, parce que c'est le chemin RÉEL du formulaire à la
+     base qui compte — l'oubli du 2026-12-05 sur l'heure de fin l'a rappelé. */
+  verifier(dem.client_nom === 'Martin Dupont' && dem.client_structure === "Club d'essai", `la personne et sa structure sont enregistrées séparément (${dem.client_nom} — ${dem.client_structure})`)
 
   console.log('\n— L\'exploitant sollicite A par e-mail (simulé en base), A répond par son lien')
   const ta = await db.from('autocar_transporteurs').insert({ siren: A.siren, raison_sociale: A.nom, email: 'a@exemple.invalid', origine: 'invitation', departements: ['60'], au_registre: true, copies_lc: 28, numero_registre: 'ESSAI', registre_lu_le: new Date().toISOString().slice(0, 10) }).select('id').single()

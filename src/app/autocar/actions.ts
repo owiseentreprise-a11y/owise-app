@@ -146,16 +146,7 @@ export async function creerDemandeAction(s: SaisieVoyage, c: SaisieClient): Prom
     /* Preuve de l acceptation des conditions (version, instant, IP) : article 1 des conditions clients. */
     cgu_version: VERSION_CLIENTS, cgu_acceptees_le: new Date().toISOString(), cgu_ip: await ipVisiteur(),
   }
-  /* La colonne `client_structure` arrive avec la migration 20261205100000. Tant qu'elle
-     n'est pas posée, une écriture dedans ÉCHOUERAIT et le client ne pourrait plus envoyer
-     sa demande — contrairement à une lecture, qu'un repli suffit à couvrir. On tente donc
-     avec, et on retombe sans : le nom de la structure est alors seulement perdu, le
-     service continue. À retirer une fois la migration appliquée. */
-  let { error } = await admin().from('autocar_demandes').insert({ ...ligne, client_structure: structure })
-  if (error && /client_structure/.test(error.message)) {
-    console.warn('[AUTOCAR] colonne client_structure absente : migration 20261205100000 non appliquée')
-    ;({ error } = await admin().from('autocar_demandes').insert(ligne))
-  }
+  const { error } = await admin().from('autocar_demandes').insert({ ...ligne, client_structure: structure })
   if (error) { console.error('[AUTOCAR] demande :', error.message); return { ok: false, erreurs: ['Envoi impossible pour le moment. Réessayez dans quelques minutes.'] } }
   const lien = `${SITE}/autocar/offres/${jeton}`
   await envoyerDemandeRecueClient({ email: c.email.trim(), nom: c.nom.trim(), reference, lien, delaiHeures: calc.delaiHeures, estimation: calc.estimation?.totalTtc ?? null })
@@ -284,15 +275,10 @@ export async function qualifierDemandeAction(jetonDemande: string, q: Qualificat
   if (e.length) return { ok: false, erreurs: e }
   if (qualificationVide(propre)) return { ok: false, erreurs: ['Répondez au moins à une question, ou laissez de côté.'] }
 
-  /* Même précaution que pour `client_structure` : la colonne arrive avec la migration
-     20261205110000. Tant qu'elle n'est pas posée, on le DIT au client plutôt que de lui
-     laisser croire que ses réponses sont parties. Sa demande, elle, est déjà enregistrée. */
   const { error } = await db.from('autocar_demandes').update({ qualification: propre }).eq('id', d.id)
   if (error) {
     console.error('[AUTOCAR] qualification :', error.message)
-    return { ok: false, erreurs: [/qualification/.test(error.message)
-      ? 'Ces précisions ne peuvent pas encore être enregistrées. Votre demande, elle, est bien partie.'
-      : 'Enregistrement impossible. Réessayez dans quelques minutes.'] }
+    return { ok: false, erreurs: ['Enregistrement impossible. Réessayez dans quelques minutes.'] }
   }
   /* Pas de revalidatePath ici : l écran rafraîchit lui-même après la réponse. */
   return { ok: true }

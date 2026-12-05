@@ -262,9 +262,7 @@ export function normaliserReglages(brut: {
       depassement_pas_minutes: n(p.depassement_pas_minutes), nettoyage_exceptionnel_heure: n(p.nettoyage_exceptionnel_heure),
       duree_max_court_minutes: n(p.duree_max_court_minutes),
       attente_arrivee_minutes: n(p.attente_arrivee_minutes),
-      /* Le ?? 200 couvre la fenêtre où la colonne n'existe pas encore en base :
-         mieux vaut la valeur de départ qu'un prix vide à l'écran. */
-      mad_km_inclus_par_jour: n(p.mad_km_inclus_par_jour ?? 200),
+            mad_km_inclus_par_jour: n(p.mad_km_inclus_par_jour),
     },
   }
 }
