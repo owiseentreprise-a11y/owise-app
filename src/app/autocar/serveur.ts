@@ -77,7 +77,7 @@ export type LigneDemande = {
   id: string; reference: string; jeton_acces: string; type_prestation: DemandePlateforme['type_prestation']
   departement_depart: string; passagers: number; jour_depart: string; jour_retour: string
   programme: Record<string, unknown>; estimation_ttc_centimes: number | null
-  client_type: string; client_nom: string; client_email: string; client_telephone: string | null
+  client_type: string; client_nom: string; client_structure?: string | null; client_email: string; client_telephone: string | null
   etat: string; cree_le: string
 }
 export function versDemande(d: LigneDemande): DemandePlateforme {

@@ -24,6 +24,8 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
   const [erreurs, setErreurs] = useState<string[]>([])
   const [calcul, setCalcul] = useState(false)
   const [envoi, setEnvoi] = useState(false)
+  /* Pilote l affichage du champ « structure » : un particulier n en voit pas. */
+  const [clientType, setClientType] = useState('association')
   const avecRetour = type === 'aller_retour' || type === 'circuit' || type === 'mise_a_disposition'
 
   async function estimer(e: React.FormEvent<HTMLFormElement>) {
@@ -51,7 +53,7 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
     const fd = new FormData(e.currentTarget)
     setEnvoi(true); setErreurs([])
     const r = await creerDemandeAction(saisie, {
-      client_type: String(fd.get('client_type')) as 'particulier', nom: String(fd.get('nom') ?? ''), email: String(fd.get('email') ?? ''),
+      client_type: String(fd.get('client_type')) as 'particulier', nom: String(fd.get('nom') ?? ''), structure: String(fd.get('structure') ?? ''), email: String(fd.get('email') ?? ''),
       telephone: String(fd.get('telephone') ?? ''), accepte_conditions: fd.get('conditions') === 'on',
     })
     if (r.ok) router.push(r.lien); else { setEnvoi(false); setErreurs(r.erreurs) }
@@ -121,12 +123,19 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
             <p className="ac-note" style={{ marginTop: 0 }}>Sous {res.delaiHeures} h ouvrées, sans engagement.</p>
             <form className="ac-champs" onSubmit={envoyer} noValidate>
               <label>Vous êtes
-                <select name="client_type" defaultValue="association">
+                <select name="client_type" value={clientType} onChange={e => setClientType(e.target.value)}>
                   <option value="particulier">Un particulier</option><option value="association">Une association, un club</option>
                   <option value="professionnel">Une entreprise</option><option value="public">Un établissement public, une école</option>
                 </select>
               </label>
-              <label>Nom ou structure<input name="nom" autoComplete="organization" required /></label>
+              {/* Un seul champ « Nom ou structure » ne disait pas à QUI on parle : au rappel,
+                  impossible de savoir si on demande Martin Dupont ou le club de handball.
+                  Deux champs, et le second n'apparaît que s'il a un sens : un particulier
+                  n'en voit qu'un, donc aucune demande perdue. */}
+              <label>Votre nom et prénom<input name="nom" autoComplete="name" required /></label>
+              {clientType !== 'particulier' && (
+                <label>Nom de votre {clientType === 'professionnel' ? 'entreprise' : clientType === 'public' ? 'établissement' : 'association ou de votre club'}<input name="structure" autoComplete="organization" required /></label>
+              )}
               <label>E-mail<input name="email" type="email" autoComplete="email" required /></label>
               <label>Téléphone<input name="telephone" type="tel" autoComplete="tel" required /></label>
               <label className="ac-coche"><input type="checkbox" name="conditions" required /><span>J&apos;accepte les <Link href="/autocar/conditions" style={{ color: 'var(--gold, #E8713C)' }}>conditions de la plateforme</Link> : Owise transmet ma demande ; je contracte avec l&apos;autocariste que je choisis.</span></label>

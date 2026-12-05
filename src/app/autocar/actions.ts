@@ -38,7 +38,7 @@ export type SaisieVoyage = {
   enfants: boolean
   programme: string
 }
-export type SaisieClient = { client_type: 'particulier' | 'professionnel' | 'association' | 'public'; nom: string; email: string; telephone: string; accepte_conditions: boolean }
+export type SaisieClient = { client_type: 'particulier' | 'professionnel' | 'association' | 'public'; nom: string; structure?: string; email: string; telephone: string; accepte_conditions: boolean }
 
 export type ResultatEstimation = {
   ok: true
@@ -121,6 +121,9 @@ export async function creerDemandeAction(s: SaisieVoyage, c: SaisieClient): Prom
   if (refuser('distance', await ipVisiteur())) return { ok: false, erreurs: ['Trop de demandes en peu de temps : réessayez dans une minute.'] }
   const e: string[] = []
   if (!['particulier', 'professionnel', 'association', 'public'].includes(c.client_type)) e.push('Indiquez qui vous êtes.')
+  /* Un club, une entreprise ou une école a un nom DISTINCT de celui de la personne qui
+     écrit. Sans les deux, on ne sait pas qui rappeler. Un particulier n'en a pas. */
+  if (c.client_type !== 'particulier' && (c.structure ?? '').trim().length < 2) e.push('Indiquez le nom de votre structure.')
   if (c.nom.trim().length < 2) e.push('Indiquez votre nom ou celui de votre structure.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email.trim())) e.push('Adresse e-mail invalide.')
   if (c.telephone.replace(/[\s.+-]/g, '').length < 9) e.push('Téléphone invalide.')
@@ -133,7 +136,8 @@ export async function creerDemandeAction(s: SaisieVoyage, c: SaisieClient): Prom
   const jour = aujourdhuiParis()
   const reference = `AC-${jour.replace(/-/g, '').slice(2)}-${randomBytes(3).toString('hex').toUpperCase()}`
   const jeton = randomBytes(24).toString('base64url')
-  const { error } = await admin().from('autocar_demandes').insert({
+  const structure = (c.structure ?? '').trim() || null
+  const ligne = {
     reference, jeton_acces: jeton, type_prestation: s.type_prestation, departement_depart: calc.departement, passagers: s.passagers,
     jour_depart: s.jour_aller, jour_retour: s.jour_retour && s.jour_retour >= s.jour_aller ? s.jour_retour : s.jour_aller,
     programme: { depart: calc.depart, arrivee: calc.arrivee, heure_aller: s.heure_aller, heure_retour: s.heure_retour || null, enfants: s.enfants, resume: s.programme.trim() || null, solution: calc.estimation?.solution ?? null, sans_estimation: calc.sansEstimation, hors_france: calc.horsFrance },
@@ -141,14 +145,24 @@ export async function creerDemandeAction(s: SaisieVoyage, c: SaisieClient): Prom
     client_type: c.client_type, client_nom: c.nom.trim(), client_email: c.email.trim().toLowerCase(), client_telephone: c.telephone.trim(),
     /* Preuve de l acceptation des conditions (version, instant, IP) : article 1 des conditions clients. */
     cgu_version: VERSION_CLIENTS, cgu_acceptees_le: new Date().toISOString(), cgu_ip: await ipVisiteur(),
-  })
+  }
+  /* La colonne `client_structure` arrive avec la migration 20261205100000. Tant qu'elle
+     n'est pas posée, une écriture dedans ÉCHOUERAIT et le client ne pourrait plus envoyer
+     sa demande — contrairement à une lecture, qu'un repli suffit à couvrir. On tente donc
+     avec, et on retombe sans : le nom de la structure est alors seulement perdu, le
+     service continue. À retirer une fois la migration appliquée. */
+  let { error } = await admin().from('autocar_demandes').insert({ ...ligne, client_structure: structure })
+  if (error && /client_structure/.test(error.message)) {
+    console.warn('[AUTOCAR] colonne client_structure absente : migration 20261205100000 non appliquée')
+    ;({ error } = await admin().from('autocar_demandes').insert(ligne))
+  }
   if (error) { console.error('[AUTOCAR] demande :', error.message); return { ok: false, erreurs: ['Envoi impossible pour le moment. Réessayez dans quelques minutes.'] } }
   const lien = `${SITE}/autocar/offres/${jeton}`
   await envoyerDemandeRecueClient({ email: c.email.trim(), nom: c.nom.trim(), reference, lien, delaiHeures: calc.delaiHeures, estimation: calc.estimation?.totalTtc ?? null })
   await envoyerAdminNouvelleDemandeAutocar({ reference, lignes: [
     ['Voyage', `${LIBELLE_PRESTATION[s.type_prestation]} · ${s.passagers} passagers`], ['Départ', `${s.jour_aller} ${s.heure_aller} — ${calc.depart}`],
     ['Destination', calc.arrivee], ['Retour', s.jour_retour ? `${s.jour_retour} ${s.heure_retour}` : '—'],
-    ['Estimation', calc.estimation?.totalTtc ?? `aucune (${calc.sansEstimation})`], ['Client', `${c.nom} (${c.client_type})`],
+    ['Estimation', calc.estimation?.totalTtc ?? `aucune (${calc.sansEstimation})`], ['Client', structure ? `${c.nom} — ${structure} (${c.client_type})` : `${c.nom} (${c.client_type})`],
     ['Réponse promise', `sous ${calc.delaiHeures} h`],
   ] })
   return { ok: true, lien: `/autocar/offres/${jeton}` }

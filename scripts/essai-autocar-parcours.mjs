@@ -52,7 +52,7 @@ try {
   verifier(t1.includes('Estimation indicative') && t1.includes('propose librement son prix'), 'présentée comme indicative : l\'autocariste fixe son prix')
   verifier(t1.includes('le car attend sur place'), 'solution retenue expliquée (le car attend sur place)')
   await page.screenshot({ path: `${DOSSIER}/6-estimation.png`, fullPage: true })
-  await page.type('input[name=nom]', 'Club d\'essai'); await page.type('input[name=email]', EMAIL); await page.type('input[name=telephone]', '06 00 00 00 00')
+  await page.type('input[name=nom]', 'Martin Dupont'); await page.type('input[name=structure]', 'Club d\'essai'); await page.type('input[name=email]', EMAIL); await page.type('input[name=telephone]', '06 00 00 00 00')
   await clic(page, 'Envoyer ma demande')
   await page.waitForFunction(() => document.querySelector('.ac-erreurs'), { timeout: 15000 }).catch(() => {})
   verifier((await texte(page)).includes('conditions de la plateforme doivent'), 'conditions non cochées : demande refusée')

@@ -117,7 +117,7 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
                 <dt>Retour</dt><dd>{demande.jour_retour} {prog?.heure_retour ?? ''}</dd>
                 {prog?.resume && <><dt>Programme</dt><dd>{prog.resume}</dd></>}
                 <dt>Estimation</dt><dd className="ac-chiffre">{demande.estimation_ttc_centimes ? formaterMontant(demande.estimation_ttc_centimes / 100) + ' TTC' : `aucune (${prog?.sans_estimation ?? '—'})`}</dd>
-                <dt>Client</dt><dd>{demande.client_nom} · {demande.client_type} · {demande.client_email} · {demande.client_telephone}</dd>
+                <dt>Client</dt><dd>{demande.client_nom}{demande.client_structure ? ` — ${demande.client_structure}` : ''} · {demande.client_type} · {demande.client_email} · {demande.client_telephone}</dd>
                 <dt>Page client</dt><dd><a href={`/autocar/offres/${demande.jeton_acces}`} target="_blank" style={{ color: 'var(--gold, #C9A84C)' }}>ouvrir</a></dd>
               </dl>
 
