@@ -105,7 +105,8 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
             <p className="ac-sur" style={{ margin: 0 }}>Estimation Owise</p>
             {res.estimation ? (
               <>
-                <p style={{ margin: '6px 0 2px' }}><span className="ac-chiffre" style={{ fontSize: 34, color: 'var(--gold, #E8713C)' }}>{res.estimation.totalTtc}</span> <span className="ac-note">TTC</span></p>
+                <p style={{ margin: '6px 0 2px' }}><span className="ac-chiffre" style={{ fontSize: 34, color: 'var(--gold, #E8713C)' }}>{res.estimation.totalTtc}</span> <span className="ac-note">{res.estimation.horsTaxes ? 'HT' : 'TTC'}</span></p>
+                {res.estimation.horsTaxes && <p className="ac-petit" style={{ margin: '0 0 6px' }}>Voyage hors de France : prix <b>hors taxes</b>. La TVA dépend des pays traversés ; l&apos;autocariste la chiffre dans son offre.</p>}
                 <p className="ac-note" style={{ margin: 0 }}>{res.estimation.vehicules.join(' + ')} · {res.estimation.conducteurs} conducteur{res.estimation.conducteurs > 1 ? 's' : ''} · {res.estimation.solution}</p>
                 <details style={{ marginTop: 12 }}>
                   <summary className="ac-note" style={{ cursor: 'pointer' }}>Voir le détail (HT)</summary>

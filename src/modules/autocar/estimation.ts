@@ -13,10 +13,11 @@
  * rentre à vide et revient chercher le groupe, ou il reste sur place avec son conducteur.
  *
  * Pur : les mesures d'itinéraire (km, durée, km sur route à péage) sont passées en paramètre.
- * Pas d'estimation (refus explicite) pour un voyage hors de France : mieux vaut « estimation
- * sur offres » qu'un chiffre faux. La mise à disposition et le circuit, eux, sont chiffrés
- * depuis le 2026-12-05, sur le forfait de kilomètres du réglage `mad_km_inclus_par_jour` —
- * et le nom de la solution dit au client sur quoi le chiffre repose.
+ * Tous les types de voyage sont chiffrés depuis le 2026-12-05 : la mise à disposition et le
+ * circuit sur le forfait de kilomètres du réglage `mad_km_inclus_par_jour` (le nom de la
+ * solution dit au client sur quoi le chiffre repose), et l'étranger HORS TAXES (`horsTaxes`),
+ * la TVA du transport étant celle de l'autocariste. Seul reste refusé un pays absent des
+ * réglages : ses péages sont inconnus, et mieux vaut le dire qu'un chiffre faux.
  */
 import { calculerDevis, type DemandeDevis, type Devis, type JourVoyage, type SegmentJour, type Trajet } from './devis'
 import type { Reglages, Parametres } from './reglages'
@@ -30,6 +31,10 @@ export type MesureTrajet = {
   kmPeage: number
   /** Le trajet reste-t-il entièrement en France ? */
   franceSeulement: boolean
+  /** Kilomètres par pays (code ISO), relevés sur les étapes. Absent = tout en France. */
+  kmParPays?: Record<string, number>
+  /** Pays d'arrivée (code ISO), pour l'hôtel du conducteur. */
+  paysArrivee?: string
   /** Code postal et commune d'arrivée (hôtel du conducteur, stationnement). */
   codePostalArrivee: string | null
   communeArrivee: string | null
@@ -53,7 +58,7 @@ export type FormulaireEstimation = {
 }
 
 export type Estimation =
-  | { ok: true; totalTtcCentimes: number; devis: Devis; solution: string }
+  | { ok: true; totalTtcCentimes: number; devis: Devis; solution: string; horsTaxes: boolean }
   | { ok: false; raison: string }
 
 const SERVICE_DEBUT = 30
@@ -65,7 +70,7 @@ const ecartJours = (a: string, b: string) => Math.round((Date.parse(b + 'T00:00:
 
 function trajet(libelle: string, m: MesureTrajet, rp: ReglagesPlateforme): Trajet {
   /* Péage d'une VOITURE sur les km à péage ; le moteur le convertit en tarif autocar (classes 3 et 4). */
-  return { libelle, km: m.km, minutesVoiture: m.minutesVoiture, kmParPays: { FR: m.km }, peageVoiture: Math.round(m.kmPeage * rp.peage_voiture_km * 100) / 100 }
+  return { libelle, km: m.km, minutesVoiture: m.minutesVoiture, kmParPays: m.kmParPays ?? { FR: m.km }, peageVoiture: Math.round(m.kmPeage * rp.peage_voiture_km * 100) / 100 }
 }
 const route = (t: Trajet): SegmentJour => ({ type: 'route', trajet: t })
 const service = (minutes: number, libelle: string): SegmentJour => ({ type: 'service', minutes, libelle })
@@ -74,14 +79,15 @@ const service = (minutes: number, libelle: string): SegmentJour => ({ type: 'ser
 export function solutions(
   f: FormulaireEstimation, aller: MesureTrajet, retour: MesureTrajet, pa: Parametres, rp: ReglagesPlateforme,
 ): { nom: string; jours: JourVoyage[] }[] | string {
-  if (!aller.franceSeulement || !retour.franceSeulement) return 'voyage hors de France : estimation sur offres des autocaristes'
   const debut = f.heure_aller - SERVICE_DEBUT
   if (debut < 0) return 'prise en charge trop tôt pour une prise de service le jour même'
   const tAller = trajet('Aller', aller, rp)
   const videRetour = trajet('Retour du car à vide', retour, rp)
   const videAller = trajet('Le car revient chercher le groupe (à vide)', aller, rp)
   const tRetour = trajet('Retour', retour, rp)
-  const nuitDest = { pays: 'FR', codePostal: aller.codePostalArrivee, commune: aller.communeArrivee }
+  /* L'hôtel du conducteur se choisit sur le LIEU de la nuit : hors de France, le lieu
+     « Étranger » des réglages s'applique, et non « Province ». */
+  const nuitDest = { pays: aller.paysArrivee ?? 'FR', codePostal: aller.codePostalArrivee, commune: aller.communeArrivee }
 
   /* ───── Mise à disposition ─────
      Le car et le conducteur sont au groupe, de l'heure de début à l'heure de fin, chaque
@@ -225,13 +231,29 @@ export function estimer(
   if (!Number.isInteger(f.passagers) || f.passagers < 1) return { ok: false, raison: 'nombre de passagers invalide' }
   const s = solutions(f, aller, retour, r.parametres, rp)
   if (typeof s === 'string') return { ok: false, raison: s }
+
+  /* ───── Hors de France : on estime HORS TAXES, et l'écran l'écrit ─────
+     Les taux de TVA du transport de voyageurs ne sont vérifiés que pour la France ; le
+     moteur refuse à juste titre d'en inventer un, et refusait donc tout voyage à
+     l'étranger — Paris → Madrid n'avait aucun prix.
+
+     Or dans ce modèle ce n'est PAS la plateforme qui facture le transport : le client paie
+     l'autocariste, qui porte la TVA et la chiffrera dans son offre. L'estimation peut
+     donc légitimement s'arrêter au hors taxes, à condition de le DIRE — c'est ce que
+     fait `horsTaxes`, que l'écran lit pour écrire « HT » et non « TTC ».
+
+     Les réglages ne sont pas modifiés : c'est une copie locale, le temps du calcul. Un
+     pays absent des réglages reste refusé (péages inconnus), avec sa raison. */
+  const horsTaxes = !aller.franceSeulement || !retour.franceSeulement
+  const reglages = horsTaxes ? { ...r, pays: r.pays.map(p => ({ ...p, tva_pct: 0 })) } : r
+
   let meilleure: Estimation | null = null
   const refus: string[] = []
   for (const sol of s) {
     const d: DemandeDevis = { passagers: f.passagers, enfants: f.enfants, jourDevis, jours: sol.jours }
-    const res = calculerDevis(r, d)
+    const res = calculerDevis(reglages, d)
     if (!res.ok) { refus.push(`${sol.nom} : ${res.raisons.join(', ')}`); continue }
-    if (!meilleure || (meilleure.ok && res.totalTtcCentimes < meilleure.totalTtcCentimes)) meilleure = { ok: true, totalTtcCentimes: res.totalTtcCentimes, devis: res, solution: sol.nom }
+    if (!meilleure || (meilleure.ok && res.totalTtcCentimes < meilleure.totalTtcCentimes)) meilleure = { ok: true, totalTtcCentimes: res.totalTtcCentimes, devis: res, solution: sol.nom, horsTaxes }
   }
   return meilleure ?? { ok: false, raison: refus.join(' ; ') }
 }

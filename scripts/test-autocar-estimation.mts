@@ -142,7 +142,22 @@ console.log('\n— Circuit de plusieurs jours (chiffré depuis le 2026-12-05 ; i
 
 console.log('\n— Ce qu\'on ne chiffre pas (estimation sur offres)')
 const etr = estimer(FIXE, RP, { type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, { ...CREIL_LILLE, franceSeulement: false }, LILLE_CREIL, JOUR)
-verifier(!etr.ok && etr.raison.includes('hors de France'), 'voyage hors de France : pas d\'estimation')
+/* Avant le 2026-12-05, un voyage hors de France ne recevait AUCUN PRIX : les taux de TVA
+   n’étant vérifiés que pour la France, le moteur refusait plutôt que d’en inventer un.
+   Or ce n’est pas Owise qui facture le transport : la TVA est celle de l’autocariste.
+   L’estimation s’arrête donc au HORS TAXES, et le dit. */
+verifier(etr.ok, 'voyage hors de France : un prix sort' + (etr.ok ? ` (${(etr.totalTtcCentimes / 100).toFixed(0)} € HT)` : ` — ${(etr as { raison: string }).raison}`))
+verifier(etr.ok && etr.horsTaxes, 'et il est marqué HORS TAXES : l’écran écrira « HT », pas « TTC »')
+verifier(etr.ok && etr.devis.tvaCentimes === 0, 'aucune TVA n’est inventée sur un voyage étranger')
+
+/* En France, rien ne change : la TVA reste calculée et le prix reste TTC. */
+const enFrance = estimer(FIXE, RP, { type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, CREIL_LILLE, LILLE_CREIL, JOUR)
+verifier(enFrance.ok && !enFrance.horsTaxes && enFrance.devis.tvaCentimes > 0, 'un voyage en France reste TTC, TVA comprise')
+
+/* Un pays absent des réglages reste refusé, et la raison le nomme : ses péages sont inconnus. */
+const BELGIQUE = { km: 300, minutesVoiture: 200, kmPeage: 250, franceSeulement: false, kmParPays: { FR: 180, BE: 120 }, paysArrivee: 'BE', codePostalArrivee: null, communeArrivee: 'Bruxelles' }
+const be = estimer(FIXE, RP, { type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, BELGIQUE as never, BELGIQUE as never, JOUR)
+verifier(!be.ok && be.raison.includes('BE'), 'pays absent des réglages : refusé, et la raison le nomme')
 const tot = estimer(FIXE, RP, { type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(0, 10) }, CREIL_LILLE, LILLE_CREIL, JOUR)
 verifier(!tot.ok, 'prise en charge à 0 h 10 : refusée (pas de prise de service la veille)')
 const gros = estimer(FIXE, RP, { type_prestation: 'aller_simple', passagers: 120, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, CREIL_LILLE, LILLE_CREIL, JOUR)

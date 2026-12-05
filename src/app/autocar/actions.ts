@@ -45,7 +45,7 @@ export type ResultatEstimation = {
   depart: string
   arrivee: string
   delaiHeures: number
-  estimation: null | { totalTtc: string; totalTtcCentimes: number; solution: string; vehicules: string[]; conducteurs: number; lignes: { libelle: string; montant: string }[]; mentions: string[] }
+  estimation: null | { totalTtc: string; totalTtcCentimes: number; horsTaxes: boolean; solution: string; vehicules: string[]; conducteurs: number; lignes: { libelle: string; montant: string }[]; mentions: string[] }
   sansEstimation: string | null
 } | { ok: false; erreurs: string[] }
 
@@ -102,7 +102,7 @@ async function calculer(s: SaisieVoyage): Promise<ResultatEstimation & { departe
     ...base,
     sansEstimation: null,
     estimation: {
-      totalTtc: formaterMontant(d.totalTtcCentimes / 100), totalTtcCentimes: d.totalTtcCentimes, solution: e.solution,
+      totalTtc: formaterMontant(d.totalTtcCentimes / 100), totalTtcCentimes: d.totalTtcCentimes, horsTaxes: e.horsTaxes, solution: e.solution,
       vehicules: d.vehicules.map(v => `${v.categorie.nom} (${v.passagers} passagers)`),
       conducteurs: Math.max(...d.vehicules.flatMap(v => v.jours.map(j => j.conducteurs))),
       lignes: [...d.vehicules.flatMap(v => v.lignes), ...d.lignesVoyage].map(l => ({ libelle: l.libelle, montant: formaterMontant(l.montant) })),

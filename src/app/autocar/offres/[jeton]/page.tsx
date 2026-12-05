@@ -17,7 +17,7 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
   const { data: d } = /^[A-Za-z0-9_-]{20,60}$/.test(jeton) ? await db.from('autocar_demandes').select('*').eq('jeton_acces', jeton).maybeSingle() : { data: null }
   if (!d) return <main className="ac-carte" style={{ maxWidth: 560 }}><h2>Lien invalide</h2><p className="ac-note">Ce lien ne correspond à aucune demande.</p></main>
   const demande = d as LigneDemande
-  const prog = demande.programme as { depart?: string; arrivee?: string; heure_aller?: string; heure_retour?: string | null; resume?: string | null }
+  const prog = demande.programme as { depart?: string; arrivee?: string; heure_aller?: string; heure_retour?: string | null; resume?: string | null; hors_france?: boolean }
   const jour = aujourdhuiParis()
   const rp = await reglagesPlateforme()
 
@@ -112,7 +112,7 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
           {demande.estimation_ttc_centimes != null && (
             <section className="ac-carte">
               <p className="ac-sur" style={{ margin: 0 }}>Estimation Owise</p>
-              <p style={{ margin: '6px 0' }}><span className="ac-chiffre" style={{ fontSize: 26 }}>{formaterMontant(demande.estimation_ttc_centimes / 100)}</span> <span className="ac-note">TTC, indicative</span></p>
+              <p style={{ margin: '6px 0' }}><span className="ac-chiffre" style={{ fontSize: 26 }}>{formaterMontant(demande.estimation_ttc_centimes / 100)}</span> <span className="ac-note">{prog.hors_france ? 'HT, indicative' : 'TTC, indicative'}</span></p>
               <p className="ac-petit">Repère calculé à votre demande ; chaque autocariste fixe librement son prix.</p>
             </section>
           )}
