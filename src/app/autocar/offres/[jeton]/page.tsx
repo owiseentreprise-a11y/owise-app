@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
-import { aujourdhuiParis } from '@/lib/heure'
+import { aujourdhuiParis, decalerJour } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
-import { classerOffres, offreVisibleClient, CRITERES_CLASSEMENT, delaiAnnonceHeures, lignesDetailVisibles, sommeDetail, LIBELLE_EQUIPEMENT, type Offre, type OrigineOffre, type DetailPrix, type Equipement, ANNULATION_CONTRAT_TYPE, MENTION_AVIS } from '@/modules/autocar/plateforme'
+import { classerOffres, offreVisibleClient, CRITERES_CLASSEMENT, delaiAnnonceHeures, lignesDetailVisibles, sommeDetail, LIBELLE_EQUIPEMENT, type Offre, type OrigineOffre, type DetailPrix, type Equipement, ANNULATION_CONTRAT_TYPE, MENTION_AVIS, qualificationVide, type Qualification } from '@/modules/autocar/plateforme'
 import { admin, reglagesPlateforme, versDemande, fichesConfiance, LIBELLE_PRESTATION, type LigneDemande, type FicheConfiance } from '../../serveur'
 import AccepterOffre from './AccepterOffre'
 import AvisVoyage from './AvisVoyage'
+import MieuxVousAider from './MieuxVousAider'
 
 export const metadata: Metadata = { title: 'Vos offres d’autocar | Owise', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
@@ -115,6 +116,12 @@ export default async function PageOffres({ params }: { params: Promise<{ jeton: 
               <p style={{ margin: '6px 0' }}><span className="ac-chiffre" style={{ fontSize: 26 }}>{formaterMontant(demande.estimation_ttc_centimes / 100)}</span> <span className="ac-note">{prog.hors_france ? 'HT, indicative' : 'TTC, indicative'}</span></p>
               <p className="ac-petit">Repère calculé à votre demande ; chaque autocariste fixe librement son prix.</p>
             </section>
+          )}
+          {/* Les questions qui n'avaient pas leur place sur le formulaire d'accueil :
+              ici le client est déjà engagé, et chaque champ posé avant l'envoi coûte des
+              demandes. Disparaît dès qu'il a répondu. */}
+          {qualificationVide(demande.qualification as Qualification | null) && (
+            <MieuxVousAider jeton={jeton} demain={decalerJour(jour, 1)} />
           )}
           <section className="ac-carte">
             <h3>Comment ça se passe</h3>

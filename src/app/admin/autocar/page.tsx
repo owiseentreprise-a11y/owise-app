@@ -9,7 +9,7 @@ import { requireAdminClient } from '@/lib/supabase/server'
 import { aujourdhuiParis } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
 import { etatAutocariste } from '@/modules/autocar/registre'
-import { annulationObligatoire, delaiAnnonceHeures, offreVisibleClient, raisonsNonSollicitable, etatCommission, type OrigineOffre, type Offre } from '@/modules/autocar/plateforme'
+import { LIBELLE_RECURRENCE, LIBELLE_SOUPLESSE, LIBELLE_CANAL, type Qualification, annulationObligatoire, delaiAnnonceHeures, offreVisibleClient, raisonsNonSollicitable, etatCommission, type OrigineOffre, type Offre } from '@/modules/autocar/plateforme'
 import { admin, reglagesPlateforme, registreRecent, versDemande, LIBELLE_PRESTATION, LIBELLE_DOCUMENT, type LigneDemande } from '../../autocar/serveur'
 import { Solliciter, SaisirPrix, Refus, Piece, Commission, Fermer, Decision, PhotoCar } from './Pilotage'
 
@@ -118,6 +118,21 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
                 {prog?.resume && <><dt>Programme</dt><dd>{prog.resume}</dd></>}
                 <dt>Estimation</dt><dd className="ac-chiffre">{demande.estimation_ttc_centimes ? formaterMontant(demande.estimation_ttc_centimes / 100) + ' TTC' : `aucune (${prog?.sans_estimation ?? '—'})`}</dd>
                 <dt>Client</dt><dd>{demande.client_nom}{demande.client_structure ? ` — ${demande.client_structure}` : ''} · {demande.client_type} · {demande.client_email} · {demande.client_telephone}</dd>
+                {(() => {
+                  /* Ce que le client a bien voulu préciser après l'envoi. Sert à savoir qui
+                     rappeler EN PREMIER : celui qui décide et dont l'échéance approche. */
+                  const q = demande.qualification as Qualification | null
+                  if (!q) return null
+                  const dits = [
+                    q.fonction,
+                    q.decideur === true ? 'décide seul' : q.decideur === false ? 'il faut un accord' : null,
+                    q.decision_avant ? `décision avant le ${new Date(q.decision_avant + `T12:00:00Z`).toLocaleDateString(`fr-FR`, { day: `numeric`, month: `long`, year: `numeric`, timeZone: `UTC` })}` : null,
+                    q.recurrence ? LIBELLE_RECURRENCE[q.recurrence] : null,
+                    q.souplesse ? LIBELLE_SOUPLESSE[q.souplesse] : null,
+                    q.canal ? LIBELLE_CANAL[q.canal] : null,
+                  ].filter(Boolean)
+                  return dits.length ? <><dt>Ce qu’il précise</dt><dd>{dits.join(' · ')}</dd></> : null
+                })()}
                 <dt>Page client</dt><dd><a href={`/autocar/offres/${demande.jeton_acces}`} target="_blank" style={{ color: 'var(--gold, #C9A84C)' }}>ouvrir</a></dd>
               </dl>
 

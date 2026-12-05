@@ -16,7 +16,7 @@ import {
 import { lireReglagesAutocar } from '@/modules/autocar/adaptateurs/supabase'
 import { mesurerTrajet } from '@/modules/autocar/adaptateurs/google-itineraire'
 import { estimer, type FormulaireEstimation } from '@/modules/autocar/estimation'
-import {
+import { erreursQualification, qualificationVide, type Qualification,
   TYPES_PRESTATION, departementDuCodePostal, delaiAnnonceHeures, raisonsAvantSignature, tauxCommission, commissionCentimes,
   offreVisibleClient, erreursAvis, type TypePrestation, type OrigineOffre, type Offre, type SaisieAvis,
   ANNULATION_CONTRAT_TYPE,
@@ -254,5 +254,46 @@ export async function donnerAvisAction(jetonDemande: string, saisie: SaisieAvis)
   })
   if (error) return { ok: false, erreurs: [error.message.includes('duplicate') ? 'Votre avis a déjà été enregistré. Merci.' : 'Avis impossible à enregistrer. Réessayez.'] }
   await db.from('autocar_commissions').update({ client_dit: a.realise ? 'realise' : 'non_realise' }).eq('offre_id', o.id).is('client_dit', null)
+  return { ok: true }
+}
+
+/**
+ * Le client précise son besoin, APRÈS avoir envoyé sa demande, pendant qu'il attend les
+ * offres. Tout est facultatif : chaque champ posé AVANT l'envoi fait perdre des demandes,
+ * alors qu'ici le prospect est déjà engagé.
+ *
+ * Ce que ces réponses servent, côté exploitant : savoir qui rappeler en premier (celui qui
+ * décide et dont l'échéance approche), quels groupes reviennent chaque année, et à qui
+ * proposer une date voisine pour obtenir un car moins cher.
+ */
+export async function qualifierDemandeAction(jetonDemande: string, q: Qualification): Promise<{ ok: true } | { ok: false; erreurs: string[] }> {
+  if (!/^[A-Za-z0-9_-]{20,60}$/.test(jetonDemande)) return { ok: false, erreurs: ['Lien invalide.'] }
+  const db = admin()
+  const { data: d } = await db.from('autocar_demandes').select('id').eq('jeton_acces', jetonDemande).maybeSingle()
+  if (!d) return { ok: false, erreurs: ['Lien invalide.'] }
+
+  const propre: Qualification = {
+    recurrence: q.recurrence || null,
+    decideur: q.decideur ?? null,
+    decision_avant: (q.decision_avant ?? '').trim() || null,
+    souplesse: q.souplesse || null,
+    fonction: (q.fonction ?? '').trim() || null,
+    canal: q.canal || null,
+  }
+  const e = erreursQualification(propre, aujourdhuiParis())
+  if (e.length) return { ok: false, erreurs: e }
+  if (qualificationVide(propre)) return { ok: false, erreurs: ['Répondez au moins à une question, ou laissez de côté.'] }
+
+  /* Même précaution que pour `client_structure` : la colonne arrive avec la migration
+     20261205110000. Tant qu'elle n'est pas posée, on le DIT au client plutôt que de lui
+     laisser croire que ses réponses sont parties. Sa demande, elle, est déjà enregistrée. */
+  const { error } = await db.from('autocar_demandes').update({ qualification: propre }).eq('id', d.id)
+  if (error) {
+    console.error('[AUTOCAR] qualification :', error.message)
+    return { ok: false, erreurs: [/qualification/.test(error.message)
+      ? 'Ces précisions ne peuvent pas encore être enregistrées. Votre demande, elle, est bien partie.'
+      : 'Enregistrement impossible. Réessayez dans quelques minutes.'] }
+  }
+  /* Pas de revalidatePath ici : l écran rafraîchit lui-même après la réponse. */
   return { ok: true }
 }

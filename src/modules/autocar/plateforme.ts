@@ -747,3 +747,70 @@ export function erreursPhoto(f: { type: string; size: number }, dejaEnLigne: num
   if (dejaEnLigne >= PHOTOS_MAX) e.push(`${PHOTOS_MAX} photos au plus : retirez-en une d’abord.`)
   return e
 }
+
+/* ───── QUALIFICATION DU PROSPECT (facultative, APRÈS l'envoi de la demande) ─────
+   Chaque champ ajouté AVANT l'envoi fait perdre des demandes. Après, le prospect attend
+   ses offres : il est déjà engagé et répond volontiers. Ces questions vivent donc sur sa
+   page privée, jamais sur le formulaire d'accueil.
+
+   Listes FERMÉES : on n'enregistre que des valeurs connues, jamais du texte libre qu'il
+   faudrait relire — sauf la fonction, qui ne peut pas s'énumérer. */
+export const RECURRENCES = ['jamais', 'annuel', 'plusieurs_par_an', 'mensuel'] as const
+export type Recurrence = typeof RECURRENCES[number]
+export const LIBELLE_RECURRENCE: Record<Recurrence, string> = {
+  jamais: 'C’est un voyage unique',
+  annuel: 'Une fois par an environ',
+  plusieurs_par_an: 'Plusieurs fois par an',
+  mensuel: 'Tous les mois ou presque',
+}
+
+export const SOUPLESSES = ['aucune', 'un_jour', 'trois_jours', 'large'] as const
+export type Souplesse = typeof SOUPLESSES[number]
+export const LIBELLE_SOUPLESSE: Record<Souplesse, string> = {
+  aucune: 'Les dates sont fixes',
+  un_jour: 'À un jour près',
+  trois_jours: 'À trois jours près',
+  large: 'Très souple, dites-moi ce qui coûte le moins cher',
+}
+
+export const CANAUX = ['telephone', 'email', 'whatsapp'] as const
+export type Canal = typeof CANAUX[number]
+export const LIBELLE_CANAL: Record<Canal, string> = {
+  telephone: 'Par téléphone',
+  email: 'Par e-mail',
+  whatsapp: 'Par WhatsApp',
+}
+
+export type Qualification = {
+  /** Ce voyage se répète-t-il ? La question la plus utile, et celle que personne ne pose. */
+  recurrence?: Recurrence | null
+  /** La personne décide-t-elle seule, ou faut-il un vote, un conseil, une direction ? */
+  decideur?: boolean | null
+  /** Date avant laquelle la décision sera prise (AAAA-MM-JJ) : dit quand relancer. */
+  decision_avant?: string | null
+  /** Des dates souples laissent l'autocariste proposer un car moins cher. */
+  souplesse?: Souplesse | null
+  /** Président, trésorier, responsable des achats… : oriente le discours. */
+  fonction?: string | null
+  canal?: Canal | null
+}
+
+/** Ce qui empêche d'enregistrer ces réponses — vide si tout va bien. Tout est facultatif. */
+export function erreursQualification(q: Qualification, aujourdhui: string): string[] {
+  const e: string[] = []
+  if (q.recurrence != null && !RECURRENCES.includes(q.recurrence)) e.push('Réponse inconnue sur la répétition du voyage.')
+  if (q.souplesse != null && !SOUPLESSES.includes(q.souplesse)) e.push('Réponse inconnue sur la souplesse des dates.')
+  if (q.canal != null && !CANAUX.includes(q.canal)) e.push('Moyen de contact inconnu.')
+  if (q.fonction != null && q.fonction.length > 120) e.push('Fonction trop longue (120 caractères au plus).')
+  if (q.decision_avant != null && q.decision_avant !== '') {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(q.decision_avant)) e.push('Date de décision invalide.')
+    else if (q.decision_avant < aujourdhui) e.push('La date de décision est déjà passée.')
+  }
+  return e
+}
+
+/** Vide tant que rien n'a été répondu : la page sait alors qu'il faut encore demander. */
+export function qualificationVide(q: Qualification | null | undefined): boolean {
+  if (!q) return true
+  return !q.recurrence && q.decideur == null && !q.decision_avant && !q.souplesse && !q.fonction && !q.canal
+}
