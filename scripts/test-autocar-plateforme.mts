@@ -164,6 +164,32 @@ verifier(P.annulationObligatoire({ type_prestation: 'aller_retour', hors_france:
 verifier(P.annulationObligatoire({ type_prestation: 'circuit', hors_france: false }), 'CIRCUIT noté « France » : conditions EXIGÉES quand même, l’itinéraire n’est pas mesuré')
 verifier(P.annulationObligatoire({ type_prestation: 'mise_a_disposition', hors_france: false }), 'mise à disposition : conditions exigées, personne ne sait où va le car')
 verifier(P.annulationObligatoire({ type_prestation: 'circuit' }), 'circuit sans information de pays : conditions exigées (le doute profite au client)')
+
+console.log('\n— Qualification du prospect (questions posées APRÈS l’envoi)')
+{
+  const AUJ2 = '2027-03-10'
+  verifier(P.erreursQualification({}, AUJ2).length === 0, 'tout est facultatif : une réponse vide ne gêne pas')
+  verifier(P.qualificationVide({}), 'rien de répondu : la page sait qu’il faut encore demander')
+  verifier(P.qualificationVide(null) && P.qualificationVide(undefined), 'aucune réponse du tout : idem')
+  verifier(!P.qualificationVide({ recurrence: 'mensuel' }), 'une seule réponse suffit à faire disparaître le bloc')
+  verifier(!P.qualificationVide({ decideur: false }), '« il faut un accord » compte comme une réponse, même si c’est un non')
+
+  /* Listes fermées : on n’enregistre que des valeurs connues, jamais ce qu’un visiteur
+     aurait pu glisser à la main dans la requête. */
+  verifier(P.erreursQualification({ recurrence: 'tous_les_jours' as never }, AUJ2).length === 1, 'répétition inconnue : refusée')
+  verifier(P.erreursQualification({ souplesse: 'peut_etre' as never }, AUJ2).length === 1, 'souplesse inconnue : refusée')
+  verifier(P.erreursQualification({ canal: 'pigeon' as never }, AUJ2).length === 1, 'moyen de contact inconnu : refusé')
+  for (const r of P.RECURRENCES) verifier(P.erreursQualification({ recurrence: r }, AUJ2).length === 0 && !!P.LIBELLE_RECURRENCE[r], `répétition « ${r} » acceptée et nommée en clair`)
+
+  /* La date de décision sert à savoir QUAND rappeler : une date passée n’apprend rien. */
+  verifier(P.erreursQualification({ decision_avant: '2027-03-20' }, AUJ2).length === 0, 'décision avant une date à venir : acceptée')
+  verifier(P.erreursQualification({ decision_avant: '2027-03-01' }, AUJ2).some(x => x.includes('passée')), 'date de décision déjà passée : refusée')
+  verifier(P.erreursQualification({ decision_avant: '20 mars' }, AUJ2).some(x => x.includes('invalide')), 'date mal écrite : refusée')
+  verifier(P.erreursQualification({ decision_avant: '' }, AUJ2).length === 0, 'date laissée vide : acceptée, c’est facultatif')
+
+  verifier(P.erreursQualification({ fonction: 'x'.repeat(121) }, AUJ2).length === 1, 'fonction trop longue : refusée')
+  verifier(P.erreursQualification({ fonction: 'Trésorier' }, AUJ2).length === 0, 'fonction normale : acceptée')
+}
 console.log('\n— Préavis de 15 jours sur les conditions (art. 15 ; P2B art. 3 § 2)')
 {
   const base = { ...R, cgu_transporteur_version: '2026-12-03' }
