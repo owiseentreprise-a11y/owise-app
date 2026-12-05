@@ -118,9 +118,29 @@ verifier(sejourLoin.ok, 'Lourdes sur 4 jours : un prix sort, au lieu d\'un refus
 verifier(sejourLoin.ok && sejourLoin.solution.includes('restent sur place'), 'Lourdes : le car reste sur place — rentrer à vide y est illégal (1 860 km dans la journée)')
 verifier(sejourLoin.ok && sejourLoin.devis.vehicules.some(v => v.lignes.some(l => l.code === 'nuit')), 'Lourdes : les nuits d\'hôtel du conducteur sont comptées')
 
+console.log('\n— Circuit de plusieurs jours (chiffré depuis le 2026-12-05 ; il ne l’était pas)')
+{
+  const circuit = (dernier: string) => estimer(FIXE, RP, { type_prestation: 'circuit', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8), jour_retour: dernier, heure_retour: null }, CREIL_LILLE as never, LILLE_CREIL as never, JOUR)
+
+  const c4 = circuit('2027-03-13')
+  verifier(c4.ok, 'circuit de 4 jours : un prix sort' + (c4.ok ? ` (${(c4.totalTtcCentimes / 100).toFixed(0)} €)` : ` — ${(c4 as { raison: string }).raison}`))
+  /* Le nom de la solution est montré au client : il doit DIRE sur quoi le chiffre repose. */
+  verifier(c4.ok && c4.solution.includes(`${FIXE.parametres.mad_km_inclus_par_jour} km d’étapes`), 'le client lit sur quoi l’estimation repose : « N km d’étapes par jour »')
+  if (c4.ok) {
+    const lignes = c4.devis.vehicules.flatMap(v => v.lignes)
+    /* Aller + retour + 2 journées d'étapes : les kilomètres doivent tous y être. */
+    const km = Math.round(lignes.find(l => l.code === 'km')?.quantite ?? 0)
+    const attendu = CREIL_LILLE.km + LILLE_CREIL.km + 2 * FIXE.parametres.mad_km_inclus_par_jour
+    verifier(km === attendu, `kilomètres du circuit : aller + retour + 2 jours d’étapes = ${attendu} km (obtenu ${km})`)
+    verifier(lignes.filter(l => l.code === 'nuit').length === 3, `4 jours de circuit : 3 nuits d’hôtel (obtenu ${lignes.filter(l => l.code === 'nuit').length})`)
+  }
+
+  /* Un circuit d'un seul jour n'est pas un circuit : on le refuse en le disant. */
+  const c1 = circuit('2027-03-10')
+  verifier(!c1.ok && c1.raison.includes('au moins deux jours'), 'circuit d’un seul jour : refusé, et la raison le dit')
+}
+
 console.log('\n— Ce qu\'on ne chiffre pas (estimation sur offres)')
-const circ = estimer(FIXE, RP, { type_prestation: 'circuit', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, CREIL_LILLE, LILLE_CREIL, JOUR)
-verifier(!circ.ok && circ.raison.includes('sur offres'), 'circuit : pas d\'estimation, « sur offres des autocaristes »')
 const etr = estimer(FIXE, RP, { type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(8) }, { ...CREIL_LILLE, franceSeulement: false }, LILLE_CREIL, JOUR)
 verifier(!etr.ok && etr.raison.includes('hors de France'), 'voyage hors de France : pas d\'estimation')
 const tot = estimer(FIXE, RP, { type_prestation: 'aller_simple', passagers: 50, enfants: false, jour_aller: '2027-03-10', heure_aller: H(0, 10) }, CREIL_LILLE, LILLE_CREIL, JOUR)

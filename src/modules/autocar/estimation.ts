@@ -13,9 +13,10 @@
  * rentre à vide et revient chercher le groupe, ou il reste sur place avec son conducteur.
  *
  * Pur : les mesures d'itinéraire (km, durée, km sur route à péage) sont passées en paramètre.
- * Pas d'estimation (refus explicite) pour un circuit ou un voyage hors de France : mieux vaut
- * « estimation sur offres » qu'un chiffre faux. La mise à disposition, elle, est chiffrée depuis
- * le 2026-12-05, sur le forfait de kilomètres du réglage `mad_km_inclus_par_jour`.
+ * Pas d'estimation (refus explicite) pour un voyage hors de France : mieux vaut « estimation
+ * sur offres » qu'un chiffre faux. La mise à disposition et le circuit, eux, sont chiffrés
+ * depuis le 2026-12-05, sur le forfait de kilomètres du réglage `mad_km_inclus_par_jour` —
+ * et le nom de la solution dit au client sur quoi le chiffre repose.
  */
 import { calculerDevis, type DemandeDevis, type Devis, type JourVoyage, type SegmentJour, type Trajet } from './devis'
 import type { Reglages, Parametres } from './reglages'
@@ -73,7 +74,6 @@ const service = (minutes: number, libelle: string): SegmentJour => ({ type: 'ser
 export function solutions(
   f: FormulaireEstimation, aller: MesureTrajet, retour: MesureTrajet, pa: Parametres, rp: ReglagesPlateforme,
 ): { nom: string; jours: JourVoyage[] }[] | string {
-  if (f.type_prestation === 'circuit') return 'circuit : estimation sur offres des autocaristes'
   if (!aller.franceSeulement || !retour.franceSeulement) return 'voyage hors de France : estimation sur offres des autocaristes'
   const debut = f.heure_aller - SERVICE_DEBUT
   if (debut < 0) return 'prise en charge trop tôt pour une prise de service le jour même'
@@ -123,6 +123,37 @@ export function solutions(
       })
     }
     return [{ nom: `mise à disposition, ${kmJour} km compris par jour`, jours: mad }]
+  }
+
+  /* ───── Circuit de plusieurs jours ─────
+     Le car suit le groupe, avec un programme différent chaque jour. Le client le décrit
+     en TEXTE LIBRE : on ne peut pas le mesurer, et lui imposer une saisie étape par
+     étape ferait fuir la demande.
+
+     L'estimation retient donc la forme la plus courante d'un circuit — on va quelque
+     part, on tourne sur place, on revient — et chiffre les journées du milieu au même
+     forfait de kilomètres qu'une mise à disposition, faute d'un second chiffre à
+     inventer. Le nom de la solution le DIT au client (« circuit, N km d'étapes par
+     jour ») : il voit sur quoi le chiffre repose, et l'autocariste chiffrera le vrai
+     programme dans son offre.
+
+     Jusqu'au 2026-12-05 un circuit ne recevait aucun prix du tout. */
+  if (f.type_prestation === 'circuit') {
+    if (!f.jour_retour) return 'circuit : dernier jour manquant'
+    const joursCircuit = ecartJours(f.jour_aller, f.jour_retour)
+    if (joursCircuit < 1) return 'un circuit dure au moins deux jours'
+    if (joursCircuit > NUITS_MAX) return 'circuit trop long : estimation sur offres'
+    const kmEtapes = pa.mad_km_inclus_par_jour
+    const minParKm = aller.km > 0 ? aller.minutesVoiture / aller.km : 1.2
+    const etapes: Trajet = { libelle: `Étapes du jour (${kmEtapes} km)`, km: kmEtapes, minutesVoiture: Math.round(kmEtapes * minParKm), kmParPays: { FR: kmEtapes }, peageVoiture: 0 }
+    const circuit: JourVoyage[] = [
+      { date: f.jour_aller, heureDebut: debut, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(tAller), service(SERVICE_FIN, 'Fin de service')], nuit: nuitDest },
+    ]
+    for (let n = 1; n < joursCircuit; n++) {
+      circuit.push({ date: jourPlus(f.jour_aller, n), heureDebut: debut, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(etapes), service(SERVICE_FIN, 'Fin de service')], nuit: nuitDest })
+    }
+    circuit.push({ date: f.jour_retour, heureDebut: debut, segments: [service(SERVICE_DEBUT, 'Prise de service'), route(tRetour), service(SERVICE_FIN, 'Fin de service')] })
+    return [{ nom: `circuit, ${kmEtapes} km d’étapes par jour`, jours: circuit }]
   }
 
   if (f.type_prestation === 'aller_simple' || f.type_prestation === 'transfert') {

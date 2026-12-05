@@ -91,7 +91,7 @@ async function calculer(s: SaisieVoyage): Promise<ResultatEstimation & { departe
   const f: FormulaireEstimation = {
     type_prestation: s.type_prestation, passagers: s.passagers, enfants: s.enfants, jour_aller: s.jour_aller, heure_aller: minutes(s.heure_aller),
     /* La mise à disposition a aussi une heure de fin : c'est elle qui donne l'amplitude. */
-    jour_retour: s.type_prestation === 'aller_retour' || s.type_prestation === 'mise_a_disposition' ? s.jour_retour : null,
+    jour_retour: s.type_prestation === 'aller_simple' || s.type_prestation === 'transfert' ? null : s.jour_retour,
     heure_retour: s.type_prestation === 'aller_retour' || s.type_prestation === 'mise_a_disposition' ? minutes(s.heure_retour) : null,
   }
   const e = estimer(r, rp, f, aller, retour, jour)
