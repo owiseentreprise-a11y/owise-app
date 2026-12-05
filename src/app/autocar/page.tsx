@@ -19,7 +19,7 @@ export default async function PageAutocar() {
         <h1>Votre groupe, <em>chiffré tout de suite.</em></h1>
         <p className="ac-intro">
           Une estimation complète en quelques secondes — temps de conduite légal, second conducteur, péages, hôtel du conducteur, parkings —
-          puis les offres fermes d&apos;autocaristes à la licence vérifiée, invités à répondre sous {rp.delai_reponse_heures} h ({rp.delai_reponse_circuit_heures} h pour un voyage de plusieurs jours).
+          puis les offres fermes d&apos;autocaristes à la licence vérifiée, invités à répondre sous {rp.delai_reponse_heures} h ({rp.delai_reponse_circuit_heures} h pour un voyage de plusieurs jours) — délai indicatif, qui court à compter de la transmission de votre demande.
         </p>
       </div>
       <FormulaireDemande demain={decalerJour(aujourdhuiParis(), 1)} />

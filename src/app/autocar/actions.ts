@@ -40,10 +40,43 @@ export type SaisieVoyage = {
 }
 export type SaisieClient = { client_type: 'particulier' | 'professionnel' | 'association' | 'public'; nom: string; structure?: string; email: string; telephone: string; accepte_conditions: boolean }
 
+/**
+ * L'ADRESSE DE RÉFÉRENCE EST CELLE QUE LE CLIENT A CHOISIE. Ce n'est pas un détail.
+ *
+ * Mesuré le 2026-12-05, au navigateur, de bout en bout : le client choisissait
+ * « Gare de Creil SNCF, Place Charles De Gaulle » et l'autocariste recevait
+ * « 41 Place Charles De Gaulle, 60100 Creil » — le nom de la gare DISPARU, un
+ * numéro de rue à sa place. Il choisissait « Parc Astérix, Plailly » et
+ * l'autocariste recevait « Les Arènes Romaines, Parc Astérix » : un point à
+ * l'INTÉRIEUR du parc, où aucun car ne peut aller. Le conducteur se présente au
+ * mauvais endroit le jour du voyage, et personne n'a rien vu.
+ *
+ * La cause était ici : `aller.libelleDepart ?? s.depart` faisait gagner
+ * l'étiquette de Google sur le choix du client.
+ *
+ * Désormais Google sert à MESURER (distance, code postal, pays), jamais à
+ * renommer. Son étiquette n'est conservée que si elle désigne visiblement autre
+ * chose, et elle est alors montrée À PART, nommée pour ce qu'elle est.
+ */
+function memeLieu(choisi: string, localise: string | null | undefined): boolean {
+  if (!localise) return true
+  /* On compare le sens, pas la ponctuation : accents, chiffres (codes postaux,
+     numéros de rue) et séparateurs sont retirés. « 60200 Compiègne » et
+     « Compiègne » deviennent alors le même lieu, tandis que « Gare de Creil
+     SNCF… » et « Place Charles De Gaulle… » restent distincts. */
+  const nu = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '')
+  const a = nu(choisi), b = nu(localise)
+  if (!a || !b) return true
+  return a.includes(b) || b.includes(a)
+}
+
 export type ResultatEstimation = {
   ok: true
   depart: string
   arrivee: string
+  /** L'endroit que Google a réellement localisé, SEULEMENT s'il désigne autre chose. */
+  departLocalise: string | null
+  arriveeLocalise: string | null
   delaiHeures: number
   estimation: null | { totalTtc: string; totalTtcCentimes: number; horsTaxes: boolean; solution: string; vehicules: string[]; conducteurs: number; lignes: { libelle: string; montant: string }[]; mentions: string[] }
   sansEstimation: string | null
@@ -95,7 +128,14 @@ async function calculer(s: SaisieVoyage): Promise<ResultatEstimation & { departe
     heure_retour: s.type_prestation === 'aller_retour' || s.type_prestation === 'mise_a_disposition' ? minutes(s.heure_retour) : null,
   }
   const e = estimer(r, rp, f, aller, retour, jour)
-  const base = { ok: true as const, depart: aller.libelleDepart ?? s.depart, arrivee: aller.libelleArrivee ?? s.arrivee, delaiHeures, departement, horsFrance: !aller.franceSeulement || !retour.franceSeulement }
+  const base = {
+    ok: true as const,
+    /* Le choix du client, mot pour mot. Voir le commentaire de `memeLieu`. */
+    depart: s.depart.trim(), arrivee: s.arrivee.trim(),
+    departLocalise: memeLieu(s.depart, aller.libelleDepart) ? null : (aller.libelleDepart ?? null),
+    arriveeLocalise: memeLieu(s.arrivee, aller.libelleArrivee) ? null : (aller.libelleArrivee ?? null),
+    delaiHeures, departement, horsFrance: !aller.franceSeulement || !retour.franceSeulement,
+  }
   if (!e.ok) return { ...base, estimation: null, sansEstimation: e.raison }
   const d = e.devis
   return {
@@ -140,7 +180,16 @@ export async function creerDemandeAction(s: SaisieVoyage, c: SaisieClient): Prom
   const ligne = {
     reference, jeton_acces: jeton, type_prestation: s.type_prestation, departement_depart: calc.departement, passagers: s.passagers,
     jour_depart: s.jour_aller, jour_retour: s.jour_retour && s.jour_retour >= s.jour_aller ? s.jour_retour : s.jour_aller,
-    programme: { depart: calc.depart, arrivee: calc.arrivee, heure_aller: s.heure_aller, heure_retour: s.heure_retour || null, enfants: s.enfants, resume: s.programme.trim() || null, solution: calc.estimation?.solution ?? null, sans_estimation: calc.sansEstimation, hors_france: calc.horsFrance },
+    /* `depart` et `arrivee` : ce que le client a choisi. `*_localise` : l'endroit
+       que Google a trouvé, uniquement quand il désigne autre chose — il complète,
+       il ne remplace jamais. */
+    programme: {
+      depart: calc.depart, arrivee: calc.arrivee,
+      depart_localise: calc.departLocalise, arrivee_localise: calc.arriveeLocalise,
+      heure_aller: s.heure_aller, heure_retour: s.heure_retour || null, enfants: s.enfants,
+      resume: s.programme.trim() || null, solution: calc.estimation?.solution ?? null,
+      sans_estimation: calc.sansEstimation, hors_france: calc.horsFrance,
+    },
     estimation_ttc_centimes: calc.estimation?.totalTtcCentimes ?? null,
     client_type: c.client_type, client_nom: c.nom.trim(), client_email: c.email.trim().toLowerCase(), client_telephone: c.telephone.trim(),
     /* Preuve de l acceptation des conditions (version, instant, IP) : article 1 des conditions clients. */
@@ -151,10 +200,17 @@ export async function creerDemandeAction(s: SaisieVoyage, c: SaisieClient): Prom
   const lien = `${SITE}/autocar/offres/${jeton}`
   await envoyerDemandeRecueClient({ email: c.email.trim(), nom: c.nom.trim(), reference, lien, delaiHeures: calc.delaiHeures, estimation: calc.estimation?.totalTtc ?? null })
   await envoyerAdminNouvelleDemandeAutocar({ reference, lignes: [
-    ['Voyage', `${LIBELLE_PRESTATION[s.type_prestation]} · ${s.passagers} passagers`], ['Départ', `${s.jour_aller} ${s.heure_aller} — ${calc.depart}`],
-    ['Destination', calc.arrivee], ['Retour', s.jour_retour ? `${s.jour_retour} ${s.heure_retour}` : '—'],
+    ['Voyage', `${LIBELLE_PRESTATION[s.type_prestation]} · ${s.passagers} passagers`],
+    ['Départ', `${s.jour_aller} ${s.heure_aller} — ${calc.depart}`],
+    ...(calc.departLocalise ? [['Point localisé au départ', calc.departLocalise] as [string, string]] : []),
+    ['Destination', calc.arrivee],
+    ...(calc.arriveeLocalise ? [['Point localisé à l\'arrivée', calc.arriveeLocalise] as [string, string]] : []),
+    ['Retour', s.jour_retour ? `${s.jour_retour} ${s.heure_retour}` : '—'],
     ['Estimation', calc.estimation?.totalTtc ?? `aucune (${calc.sansEstimation})`], ['Client', structure ? `${c.nom} — ${structure} (${c.client_type})` : `${c.nom} (${c.client_type})`],
-    ['Réponse promise', `sous ${calc.delaiHeures} h`],
+    /* « promise » était le mot de trop : le délai est indicatif, et il ne part pas d'ici
+       mais de la sollicitation, qui se fait à la main. L'exploitant lit donc le délai qu'il
+       s'engage à tenir une fois qu'il aura envoyé, pas un compte à rebours déjà lancé. */
+    ['Délai annoncé au client', `${calc.delaiHeures} h après transmission (indicatif)`],
   ] })
   return { ok: true, lien: `/autocar/offres/${jeton}` }
 }

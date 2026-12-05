@@ -33,10 +33,15 @@ export default function MieuxVousAider({ jeton, demain }: { jeton: string; demai
     </section>
   )
 
+  /* LE NOMBRE DE QUESTIONS EST COMPTE A LA MAIN, et il y en a SIX : recurrence,
+     souplesse, decideur, date de decision, fonction, canal. La phrase annoncait
+     « cinq » — un champ ajoute sans corriger ce nombre, et le client ouvre un
+     formulaire plus long que promis. Qui ajoute ou retire un champ dans le
+     formulaire ci-dessous corrige ce nombre. */
   if (!ouvert) return (
     <section className="ac-carte">
       <h3>Nous aider à mieux vous servir</h3>
-      <p className="ac-note" style={{ margin: '6px 0 12px' }}>Cinq questions, toutes facultatives. Elles nous disent quand vous rappeler, et permettent parfois d’obtenir un prix plus bas.</p>
+      <p className="ac-note" style={{ margin: '6px 0 12px' }}>Six questions, toutes facultatives. Elles nous disent quand vous rappeler, et permettent parfois d’obtenir un prix plus bas.</p>
       <button type="button" className="ac-btn ac-btn-ligne" onClick={() => setOuvert(true)}>Répondre (1 minute)</button>
     </section>
   )

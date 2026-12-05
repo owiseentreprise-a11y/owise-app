@@ -139,3 +139,37 @@
 }
 .ac-pied a { color: var(--text-2, #C5BBAF); text-decoration: none; }
 .ac-pied a:hover, .ac-pied a:focus-visible { color: var(--text, #F7F2EA); text-decoration: underline; }
+
+/* ── SAISIE D'ADRESSE AVEC SUGGESTIONS (branchée le 2026-12-05) ───────────────
+   Le champ lui-même n'a AUCUNE règle ici, et c'est voulu : `.ac input` l'habille
+   déjà à la palette de l'autocar. Le composant est celui du VTC (`AddressInput`,
+   thème « none »), pour qu'il n'existe qu'UN seul code de recherche d'adresse sur
+   tout le site — avec ses correctifs durement gagnés sur les noms d'aéroports.
+   Seule la liste déroulante demande du style, parce qu'elle flotte au-dessus de
+   la carte : elle utilise la couche `--floating`, la plus haute des quatre.
+
+   Mesuré le 2026-12-05 avant de la brancher : un client qui tapait « Parc Astérix »
+   repartait avec « Les Arènes Romaines, Parc Astérix » — Google choisissait seul un
+   point précis à l'intérieur du parc. Le client ne voyait jamais ce qu'il avait
+   réellement demandé. Maintenant il choisit dans une liste. */
+.ac-adresse-liste {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 300;
+  background: var(--floating, #3A2D22);
+  border: 1px solid var(--gold-border, rgba(232,113,60,0.16));
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 24px 48px -20px rgba(0,0,0,0.75);
+}
+.ac-adresse-choix {
+  display: flex; align-items: flex-start; gap: 10px;
+  width: 100%; text-align: left; padding: 10px 13px;
+  background: transparent; border: none; cursor: pointer; font: inherit;
+  color: var(--text, #F7F2EA);
+}
+.ac-adresse-choix + .ac-adresse-choix { border-top: 1px solid rgba(247,242,234,0.07); }
+.ac-adresse-choix.est-visee { background: var(--gold-muted, rgba(232,113,60,0.12)); }
+.ac-adresse-icone { font-size: 13px; flex: none; margin-top: 1px; }
+.ac-adresse-nom { font-size: 13px; color: var(--text, #F7F2EA); }
+/* Un lieu connu d'avance (gare, aéroport, parc) passe devant les réponses de Google :
+   on le dit par la couleur, pour que le client le reconnaisse au premier coup d'œil. */
+.ac-adresse-nom.est-lieu { font-weight: 600; color: var(--gold-bright, #F0A273); }
+.ac-adresse-note { font-size: 10px; color: var(--text-3, #AFA496); margin-top: 1px; }

@@ -58,7 +58,7 @@ export type ReglagesPlateforme = {
    * de pièces exigées d'avance ; « automatique » : les demandes partent seules aux inscrits.
    */
   mode: 'lancement' | 'automatique'
-  /** Délai annoncé pour un voyage de plusieurs jours (circuit), en heures ouvrées. */
+  /** Délai annoncé pour un voyage de plusieurs jours (circuit), en heures simples et indicatives. */
   delai_reponse_circuit_heures: number
   /** Une carte enregistrée est-elle exigée pour recevoir des demandes ? (non au lancement : commission par virement) */
   carte_obligatoire: boolean

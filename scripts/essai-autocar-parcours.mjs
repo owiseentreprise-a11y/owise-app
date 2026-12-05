@@ -59,8 +59,8 @@ try {
   await page.click('input[name=conditions]')
   await Promise.all([page.waitForNavigation({ timeout: 120000 }), clic(page, 'Envoyer ma demande')])
   verifier(/\/autocar\/offres\/[A-Za-z0-9_-]+$/.test(page.url()), 'demande envoyée : le client arrive sur sa page privée')
-  await page.waitForFunction(() => document.body.innerText.includes('Nous sollicitons'), { timeout: 60000 })
-  verifier(true, 'la page dit que les autocaristes sont sollicités, avec le délai')
+  await page.waitForFunction(() => /votre demande nous est bien parvenue|Demande transmise à /i.test(document.body.innerText), { timeout: 60000 })
+  verifier(true, 'la page dit l’état réel de la transmission, avec le délai indicatif')
   const { data: dem } = await db.from('autocar_demandes').select('*').eq('client_email', EMAIL).single()
   cree.demande = dem.id
   verifier(dem.departement_depart === '60' && dem.estimation_ttc_centimes > 0, `demande en base : départ dans l'Oise, estimation ${dem.estimation_ttc_centimes / 100} €`)

@@ -26,7 +26,14 @@ function getSessionToken() {
 function resetSessionToken() { _sessionToken = '' }
 
 // ── Recherche principale ────────────────────────────────────────────────────
-export async function searchAddresses(q: string): Promise<AddressSuggestion[]> {
+/**
+ * `zone` dit JUSQU'OU chercher. Par defaut « fr-be », c'est-a-dire le comportement
+ * historique du VTC, inchange. « europe » leve la restriction de pays, pour l'autocar
+ * dont les voyages de groupe sortent de France. Voir /api/places.
+ */
+export type ZoneRecherche = 'fr-be' | 'europe'
+
+export async function searchAddresses(q: string, zone: ZoneRecherche = 'fr-be'): Promise<AddressSuggestion[]> {
   if (q.length < 2) return []
 
   // 1. Landmarks locaux en priorité (instantané, pas d'API)
@@ -41,7 +48,7 @@ export async function searchAddresses(q: string): Promise<AddressSuggestion[]> {
   }))
 
   // 2. Google Places via proxy
-  const googleResults = await fetchGooglePlaces(q)
+  const googleResults = await fetchGooglePlaces(q, zone)
   return [...lieux, ...googleResults].slice(0, 7)
 }
 
@@ -83,10 +90,11 @@ export async function fetchPlaceDetails(placeId: string): Promise<AddressDetails
 }
 
 // ── Google Places Autocomplete (via proxy) ──────────────────────────────────
-async function fetchGooglePlaces(q: string): Promise<AddressSuggestion[]> {
+async function fetchGooglePlaces(q: string, zone: ZoneRecherche = 'fr-be'): Promise<AddressSuggestion[]> {
   try {
     const token = getSessionToken()
-    const res   = await fetch(`/api/places?q=${encodeURIComponent(q)}&sessiontoken=${token}`)
+    const portee = zone === 'europe' ? '&zone=europe' : ''
+    const res   = await fetch(`/api/places?q=${encodeURIComponent(q)}&sessiontoken=${token}${portee}`)
     const json  = await res.json()
     if (json.error === 'no_key' || !json.predictions?.length) return []
 

@@ -1494,7 +1494,7 @@ export async function envoyerAdminNouvelAutocariste(p: { raisonSociale: string; 
 export async function envoyerDemandeAutocariste(p: { email: string; raisonSociale: string; reference: string; lignes: [string, string][]; lien: string; delaiHeures: number }): Promise<boolean> {
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Nouvelle demande de transport</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#555;">Bonjour ${esc(p.raisonSociale)}, une demande de votre zone attend votre prix. Le client attend une réponse sous ${p.delaiHeures} h.</p>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;">Bonjour ${esc(p.raisonSociale)}, une demande de votre zone attend votre prix. Le client attend une réponse sous ${p.delaiHeures} h à compter de cet envoi.</p>
     <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
       <table width="100%" cellpadding="0" cellspacing="0">
         ${row('Référence', p.reference)}
@@ -1523,7 +1523,7 @@ export async function envoyerOffreRecueClient(p: { email: string; reference: str
 export async function envoyerDemandeRecueClient(p: { email: string; nom: string; reference: string; lien: string; delaiHeures: number; estimation: string | null }): Promise<boolean> {
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Votre demande est enregistrée</h2>
-    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, nous transmettons votre demande aux autocaristes de votre zone, invités à répondre sous ${p.delaiHeures} h. Leurs offres s'afficheront sur votre page privée ; vous êtes libre de n'en retenir aucune.</p>
+    <p style="margin:0 0 16px;font-size:14px;color:#555;line-height:1.6;">Bonjour ${esc(p.nom)}, votre demande nous est bien parvenue. Nous la préparons pour des autocaristes dont la licence est à jour : dès qu'elle leur est transmise, ils disposent de ${p.delaiHeures} h, à titre indicatif, pour déposer leur prix. Leurs offres s'afficheront sur votre page privée, et vous êtes libre de n'en retenir aucune.</p>
     ${p.estimation ? `<p style="margin:0 0 20px;font-size:14px;color:#555;">Estimation Owise : <strong>${p.estimation} TTC</strong> — indicative ; chaque autocariste propose son propre prix.</p>` : ''}
     <p style="margin:0 0 24px;">${bouton(p.lien, 'Suivre ma demande')}</p>
     <p style="margin:0;font-size:12px;color:#848499;line-height:1.6;">Référence ${p.reference}. ${MENTION_INTERMEDIAIRE_AUTOCAR}</p>

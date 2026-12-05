@@ -45,9 +45,20 @@ export default async function PagePartenaires() {
           </section>
           <section className="ac-carte">
             <h3>Les règles du jeu</h3>
+            {/* LES ESPACES SONT ÉCRITS À LA MAIN, ET C'EST OBLIGATOIRE ICI.
+
+                Mesuré le 2026-12-05 : écrit « après {r.exclusion_avis_min} avis », la page
+                rendait « après 3avis ». L'espace qui OUVRE un texte placé juste après une
+                expression est supprimé à la compilation, en silence — aucune erreur, aucun
+                avertissement. Un commentaire posé au milieu du paragraphe produit le même
+                effet, parce qu'il coupe le texte en deux.
+
+                D'où la règle appliquée ici : une phrase entière par expression, et un
+                {' '} explicite à chaque jointure. Le contrôle a balayé les cinq pages
+                autocar : c'était la seule occurrence du défaut. */}
             <p className="ac-note" style={{ margin: '6px 0 0' }}>
-              Classement par prix, puis par note des clients — personne ne paie pour être mieux placé.
-              Une moyenne sous {String(r.exclusion_note_min).replace('.', ',')}/5 après {r.exclusion_avis_min} avis peut entraîner l&apos;exclusion.
+              Classement par prix, puis par note des clients — personne ne paie pour être mieux placé.{' '}
+              {`Une moyenne sous ${String(r.exclusion_note_min).replace('.', ',')}/5 après ${r.exclusion_avis_min} avis peut entraîner l’exclusion.`}{' '}
               Votre prix couvre tout le voyage décrit : ce qu&apos;il ne comprend pas figure par écrit dans votre offre.
             </p>
           </section>

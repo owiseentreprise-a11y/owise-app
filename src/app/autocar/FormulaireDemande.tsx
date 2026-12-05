@@ -2,6 +2,7 @@
 import { Fragment, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import AddressInput from '@/components/AddressInput'
 import { estimerAction, creerDemandeAction, type SaisieVoyage, type ResultatEstimation } from './actions'
 
 const TYPES: { code: SaisieVoyage['type_prestation']; libelle: string }[] = [
@@ -70,8 +71,32 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
             </select>
           </label>
           <div className="ac-champs ac-champs-2">
-            <label>Départ (adresse ou ville)<input name="depart" autoComplete="off" placeholder="Gare de Creil" required /></label>
-            <label>Destination<input name="arrivee" autoComplete="off" placeholder="Mont-Saint-Michel" required /></label>
+            {/* SAISIE AVEC SUGGESTIONS, et c'est le MÊME composant que le VTC.
+
+                Mesuré le 2026-12-05 au navigateur : « Parc Astérix » tapé à l'aveugle
+                devenait « Les Arènes Romaines, Parc Astérix, 60128 Plailly » — Google
+                choisissait seul un point à l'intérieur du parc, et le client ne voyait
+                jamais ce qu'il avait réellement demandé.
+
+                CE CHAMP NE SUFFISAIT PAS, et ce commentaire l'a prétendu à tort :
+                il corrige ce que le client VOIT en tapant, mais le serveur réécrivait
+                ensuite son choix avec l'étiquette de Google. Mesuré le même jour en
+                base : choix « Gare de Creil SNCF… », enregistré « 41 Place Charles De
+                Gaulle… ». La correction est dans `actions.ts` (voir `memeLieu`) :
+                l'adresse de référence est celle du client.
+
+                On réutilise `AddressInput` plutôt que d'en écrire un second : il porte
+                les correctifs sur les noms d'aéroports (CDG, Orly) gagnés sur de vraies
+                saisies de visiteurs. Thème « none » : aucun style en ligne, donc le champ
+                prend l'apparence de l'autocar au lieu du blanc du VTC.
+
+                `name` est inchangé : `fd.get('depart')` continue de marcher tel quel, et
+                le serveur reçoit exactement ce qu'il recevait avant. */}
+            {/* `zone="europe"` : un voyage de groupe sort de France, et le moteur sait
+                deja le chiffrer hors taxes. Sans ce reglage, le champ n'acceptait que la
+                France et la Belgique — Barcelone etait impossible a SAISIR. */}
+            <label>Départ (adresse ou ville)<AddressInput name="depart" placeholder="Gare de Creil" theme="none" zone="europe" /></label>
+            <label>Destination<AddressInput name="arrivee" placeholder="Mont-Saint-Michel ou Barcelone" theme="none" zone="europe" /></label>
             <label>Date de départ<input name="jour_aller" type="date" min={demain} required /></label>
             <label>Heure de prise en charge<input name="heure_aller" type="time" defaultValue="08:00" required /></label>
             {avecRetour && <label>{type === 'aller_retour' ? 'Date du retour' : 'Dernier jour'}<input name="jour_retour" type="date" min={demain} required /></label>}
@@ -118,9 +143,22 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
               </>
             ) : <p className="ac-note">Pas d&apos;estimation automatique pour ce voyage ({res.sansEstimation}). Les autocaristes vous répondent avec leurs prix.</p>}
             <p className="ac-petit">De : {res.depart}<br />À : {res.arrivee}</p>
+            {/* LES ESPACES SONT ÉCRITS À LA MAIN : l'espace qui ouvre un texte placé
+                juste après une expression est supprimée à la compilation, en silence.
+                Une phrase entière par expression, et un {' '} à chaque jointure. */}
+            {(res.departLocalise || res.arriveeLocalise) && (
+              <p className="ac-petit" style={{ color: 'var(--amber, #E9A23B)' }}>
+                {`Distance calculée depuis « ${res.departLocalise ?? res.depart} » jusqu’à « ${res.arriveeLocalise ?? res.arrivee} ».`}{' '}
+                Si ce n&apos;est pas le bon endroit, précisez l&apos;adresse : c&apos;est elle que recevra votre autocariste.
+              </p>
+            )}
             <hr className="ac-separe" />
             <h3>Recevoir les offres fermes</h3>
-            <p className="ac-note" style={{ marginTop: 0 }}>Sous {res.delaiHeures} h ouvrées, sans engagement.</p>
+            {/* « Sous X h ouvrées » promettait plus que les conditions clients, qui parlent d'un
+                délai INDICATIF en heures simples (article 4), et le compte à rebours ne part
+                pas de l'envoi du formulaire : il part de la transmission aux autocaristes,
+                faite à la main pendant la phase de lancement. */}
+            <p className="ac-note" style={{ marginTop: 0 }}>Sans engagement. Les autocaristes disposent de {res.delaiHeures} h, à titre indicatif, après transmission de votre demande.</p>
             <form className="ac-champs" onSubmit={envoyer} noValidate>
               <label>Vous êtes
                 <select name="client_type" value={clientType} onChange={e => setClientType(e.target.value)}>

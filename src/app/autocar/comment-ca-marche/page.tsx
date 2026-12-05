@@ -94,7 +94,8 @@ export default async function PageCommentCaMarche() {
           flotte</b>. Une demande reçoit <b>au plus {r.offres_max} offres</b>, dans leur
           ordre d’arrivée. Une réponse est annoncée sous <b>{r.delai_reponse_heures} h</b>,
           ou <b>{r.delai_reponse_circuit_heures} h</b> pour un circuit ou un voyage de
-          plusieurs jours.
+          plusieurs jours. Ce délai est <b>indicatif</b> et court à compter du jour où la
+          demande est transmise à l’autocariste, pas du jour où le client l’a déposée.
         </p>
       </Bloc>
 

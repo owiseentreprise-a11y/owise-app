@@ -13,6 +13,19 @@ export async function GET(req: NextRequest) {
 
   const q     = req.nextUrl.searchParams.get('q') ?? ''
   const token = req.nextUrl.searchParams.get('sessiontoken') ?? ''
+  /* PORTEE DE LA RECHERCHE (ajoutee le 2026-12-05).
+
+     Le champ etait restreint a la France et a la Belgique pour TOUT le site. Pour le VTC
+     c'est juste : Owise conduit a Paris, en Ile-de-France et dans l'Oise. Mais l'autocar
+     est une plateforme de voyages en groupe, et son moteur sait deja chiffrer un voyage
+     hors de France : il le facture HORS TAXES et impose des conditions d'annulation
+     (`estimation.ts` ligne 247, `annulationObligatoire`). Autrement dit tout etait pret
+     SAUF le champ d'adresse, qui rendait la demande impossible a saisir : un car pour
+     Barcelone ne pouvait meme pas etre demande.
+
+     `zone=europe` leve donc la restriction de pays. Elle ne « deborde » pas sur le VTC :
+     sans ce parametre, le comportement est celui d'avant, au caractere pres. */
+  const zone  = req.nextUrl.searchParams.get('zone') ?? ''
 
   if (!q || q.length < 2) {
     return NextResponse.json({ predictions: [] })
@@ -27,8 +40,19 @@ export async function GET(req: NextRequest) {
     url.searchParams.set('input',       q)
     url.searchParams.set('key',         GOOGLE_KEY)
     url.searchParams.set('language',    'fr')
-    // FR + BE : élargi pour les trajets longue distance Nord/Belgique (zones LILLE/BXL)
-    url.searchParams.set('components',  'country:fr|country:be')
+    if (zone === 'europe') {
+      /* Aucune restriction de pays : `components` n'accepte que CINQ pays, ce qui ne
+         couvre pas l'Europe. On garde donc la France PRIORITAIRE au classement par un
+         biais geographique (non contraignant), pour que « Creil » reste « Creil » et ne
+         se fasse pas doubler par une homonymie lointaine. Un lieu non joignable par la
+         route reste demandable, mais l'itineraire Google n'en donnera pas de distance :
+         la demande part alors « sans estimation », cas deja prevu. */
+      url.searchParams.set('location', '46.6,2.4')
+      url.searchParams.set('radius',   '800000')
+    } else {
+      // FR + BE : élargi pour les trajets longue distance Nord/Belgique (zones LILLE/BXL)
+      url.searchParams.set('components',  'country:fr|country:be')
+    }
     url.searchParams.set('types',       'geocode|establishment')
     if (token) url.searchParams.set('sessiontoken', token)
 

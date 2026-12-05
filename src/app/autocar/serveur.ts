@@ -96,11 +96,20 @@ export const LIBELLE_DOCUMENT: Record<TypeDocument, string> = {
 
 /** Le résumé d'une demande, tel qu'il s'écrit dans les e-mails aux autocaristes et à l'exploitant (jamais de coordonnées du client). */
 export const lignesDemande = (d: LigneDemande): [string, string][] => {
-  const p = d.programme as { depart?: string; arrivee?: string; heure_aller?: string; heure_retour?: string | null; resume?: string | null; enfants?: boolean }
+  /* `depart_localise` / `arrivee_localise` : l'endroit trouvé par Google quand il
+     désigne autre chose que le choix du client. L'autocariste doit lire LES DEUX :
+     l'adresse demandée, et le point qui a servi au calcul. Les demandes d'avant le
+     2026-12-05 ne les ont pas — d'où les champs facultatifs. */
+  const p = d.programme as {
+    depart?: string; arrivee?: string; depart_localise?: string | null; arrivee_localise?: string | null
+    heure_aller?: string; heure_retour?: string | null; resume?: string | null; enfants?: boolean
+  }
   return [
     ['Voyage', `${LIBELLE_PRESTATION[d.type_prestation]} · ${d.passagers} passagers${p.enfants ? ' (dont mineurs)' : ''}`],
     ['Départ', `${d.jour_depart}${p.heure_aller ? ' à ' + p.heure_aller : ''} — ${p.depart ?? ''}`],
+    ...(p.depart_localise ? [['Point localisé au départ', p.depart_localise] as [string, string]] : []),
     ['Destination', p.arrivee ?? '—'],
+    ...(p.arrivee_localise ? [['Point localisé à l\'arrivée', p.arrivee_localise] as [string, string]] : []),
     ['Retour', d.jour_retour !== d.jour_depart || p.heure_retour ? `${d.jour_retour}${p.heure_retour ? ' à ' + p.heure_retour : ''}` : '—'],
     ...(p.resume ? [['Programme', p.resume] as [string, string]] : []),
   ]
