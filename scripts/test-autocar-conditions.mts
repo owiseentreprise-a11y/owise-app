@@ -181,6 +181,16 @@ verifier(readFileSync('src/app/autocar/partenaires/FormulaireInscription.tsx', '
   const espace = readFileSync('src/app/autocar/partenaire/[jeton]/page.tsx', 'utf8')
   const actionsPartenaire = readFileSync('src/app/autocar/partenaire/actions.ts', 'utf8')
 
+  /* 0. Le formulaire transmet ce que le calcul attend. Mesure du 2026-12-05 : il
+     n envoyait l heure de fin que pour un aller-retour, et l ecran repondait « Heure de
+     fin invalide » sur une mise a disposition, champ rempli. Un controle qui appelle le
+     calcul directement ne peut pas voir ca. */
+  {
+    const form = readFileSync('src/app/autocar/FormulaireDemande.tsx', 'utf8')
+    verifier(/heure_retour: type === 'aller_retour' || type === 'mise_a_disposition'/.test(form), 'le formulaire transmet l heure de fin d une mise a disposition')
+    verifier(/name="heure_retour"/.test(form), 'le champ de l heure de fin existe')
+  }
+
   /* 1. La rubrique imposée par D.111-8 I, et le lien depuis TOUTES les pages. */
   verifier(!!rubrique, 'la rubrique « Comment fonctionne Owise » existe (D.111-8 I C. conso)')
   for (const lien of ['/autocar/comment-ca-marche', '/autocar/conditions', '/autocar/conditions-autocaristes', '/mentions-legales']) {

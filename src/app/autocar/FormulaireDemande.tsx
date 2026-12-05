@@ -32,7 +32,11 @@ export default function FormulaireDemande({ demain }: { demain: string }) {
     const s: SaisieVoyage = {
       type_prestation: type, depart: String(fd.get('depart') ?? ''), arrivee: String(fd.get('arrivee') ?? ''),
       jour_aller: String(fd.get('jour_aller') ?? ''), heure_aller: String(fd.get('heure_aller') ?? ''),
-      jour_retour: avecRetour ? String(fd.get('jour_retour') ?? '') : '', heure_retour: type === 'aller_retour' ? String(fd.get('heure_retour') ?? '') : '',
+      jour_retour: avecRetour ? String(fd.get('jour_retour') ?? '') : '', /* La mise a disposition a aussi une heure de fin : c est elle qui donne l amplitude,
+         donc le prix. Sans cette ligne l ecran repondait « Heure de fin invalide » alors que
+         le champ etait rempli -- trouve au navigateur le 2026-12-05, invisible pour un
+         controle qui appelle le calcul sans passer par le formulaire. */
+      heure_retour: type === 'aller_retour' || type === 'mise_a_disposition' ? String(fd.get('heure_retour') ?? '') : '',
       passagers: Number(fd.get('passagers')), enfants: fd.get('enfants') === 'on', programme: String(fd.get('programme') ?? ''),
     }
     setCalcul(true); setErreurs([]); setRes(null)
