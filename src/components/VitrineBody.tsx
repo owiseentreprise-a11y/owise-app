@@ -1280,6 +1280,9 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
             tapent — cette page est née d'une mesure Search Console sur
             « mise à disposition chauffeur ». */}
         <Link href="/mise-a-disposition" className="mm-link" onClick={()=>setMenuOpen(false)}>Mise à disposition</Link>
+        {/* Même raison que la barre de bureau, et même libellé : deux noms pour
+            une même page s'étaient déjà produits ici le 2026-11-13. */}
+        <Link href="/autocar" className="mm-link" onClick={()=>setMenuOpen(false)}>Autocar (groupes)</Link>
         <Link href={lienAnglais} className="mm-link" lang="en" hrefLang="en" prefetch={false} onClick={()=>setMenuOpen(false)}>English</Link>
         {/* RÉSERVER — IL N'Y AVAIT AUCUN CHEMIN.
             Mesuré le 2026-11-15 : ce menu portait douze entrées, et pas une
@@ -1401,6 +1404,12 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
               Remesurer avec `node mesurer-nav.mjs <base>` apres toute
               modification de cette liste. */}
           <Link href="/mise-a-disposition" className="nav-link">Mise à disposition</Link>
+          {/* AUTOCAR — le service existait depuis le 2026-12-01 et AUCUN chemin n'y
+              menait : mesuré le 2026-12-06, zéro lien dans tout le site, le mot
+              « autocar » absent de l'accueil. L'exploitant lui-même ne le trouvait pas.
+              Libellé « Autocar » et non « Groupes » : c'est le mot que les gens
+              tapent, et celui du métier. Remesurer avec `node mesurer-nav.mjs <base>`. */}
+          <Link href="/autocar" className="nav-link">Autocar</Link>
           <Link href="/blog" className="nav-link">Blog</Link>
         </div>
         <div className="nav-r">
@@ -2891,6 +2900,10 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
               <Link href="/mise-a-disposition" className="footer-link">Mise à disposition à l’heure</Link>
               {/* Même raison : une page à elle, rendue orpheline sans ce lien (2026-11-23). */}
               <Link href="/vtc-longue-distance" className="footer-link">Longue distance</Link>
+              {/* Le pied de page est rendu sur ~170 pages publiques : c'est lui qui
+                  empêche une page de rester orpheline. Libellé long ici, parce que
+                  c'est la requête réelle (« location autocar avec chauffeur »). */}
+              <Link href="/autocar" className="footer-link">Location d’autocar avec chauffeur</Link>
               {/* Familles, à mettre en avant l'été (2026-11-29). */}
               <Link href="/vtc-parc-asterix" className="footer-link">Parc Astérix</Link>
               <Link href="/vtc-disneyland-paris" className="footer-link">Disneyland Paris</Link>

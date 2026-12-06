@@ -1207,6 +1207,13 @@ footer{background:var(--surface);border-top:1px solid rgba(var(--contraste-rvb),
 
    Entre 1051 et 1279 px elle tient, à condition de resserrer : 1052 px
    utiles contre 932 px occupés, soit 120 px de marge franche. */
+/* HUIT LIENS AU LIEU DE SEPT (ajout d'« Autocar » le 2026-12-06).
+   Mesuré juste après : à 1280 px, « Blog » finissait à 925 px et le groupe de
+   droite commençait à 925 px — zéro pixel entre les deux ; 0 px aussi à 1060,
+   4 px à 1100. L'écart de 36 px tenait pour sept liens, pas pour huit.
+   24 px entre 1050 et 1366 px rend 84 px à la barre, ce qui suffit partout.
+   Au-dessus de 1366 px, rien ne change : la barre y avait déjà 58 px de marge. */
+@media(min-width:1051px) and (max-width:1366px){.nav-links{gap:24px}}
 @media(max-width:1050px){.nav-links{display:none}.nav-cta{display:none !important}.nav-r{display:flex !important}.nav-hamburger{display:flex}}
 
 /* QUAND LES LIENS SE REPLIENT, LA DROITE DOIT ALLER À DROITE.
@@ -1244,13 +1251,22 @@ footer{background:var(--surface);border-top:1px solid rgba(var(--contraste-rvb),
   .nav-ghost{padding:7px 10px;font-size:11px}
 }
 
+/* Cette tranche serrait deja la barre pour SEPT liens. Avec le huitieme
+   (« Autocar », 2026-12-06), mesure a 1060 px : « Blog » finissait exactement
+   la ou commencait le groupe de droite — 0 px. On rend 28 px par les gouttieres
+   (24 -> 10, deux cotes) et 28 px par les ecarts (20 -> 16, sept fois).
+   Remesurer avec le controle des rectangles, PAS avec le nombre de lignes :
+   mesurer-nav.mjs disait « aucun chevauchement » sur une barre a 0 px d'ecart. */
 @media(min-width:1051px) and (max-width:1279px){
-  nav{padding:0 24px}
-  .nav-links{gap:20px}
+  nav{padding:0 10px}
+  .nav-links{gap:16px}
   .nav-links .nav-link{font-size:13px}
-  .nav-r{gap:8px}
-  .nav-ghost{padding:7px 13px}
-  .nav-cta{padding:8px 15px}
+  /* 1051 px, la largeur juste avant le menu repliable, restait a 7 px d'ecart :
+     on prend les derniers pixels sur le groupe de droite plutot que sur les liens,
+     qui sont deja a 13 px de corps. */
+  .nav-r{gap:6px}
+  .nav-ghost{padding:7px 11px}
+  .nav-cta{padding:8px 13px}
 }
 @media(max-width:768px){nav{padding:0 20px}.hero{padding:100px 20px 60px}.hero.hero-with-bar{padding-top:136px}.hero-title{font-size:clamp(44px,10vw,70px)}.vehicles-grid,.testimonials-grid,.process-steps{grid-template-columns:1fr}.process-step:not(:last-child){border-right:none;border-bottom:1px solid rgba(var(--contraste-rvb),.08);padding-bottom:36px;margin-bottom:36px}.zones-grid,.enterprise-inner,.footer-inner{grid-template-columns:1fr}.ent-actions{align-items:flex-start}.footer-inner{grid-template-columns:1fr 1fr;gap:28px}.stats-section{padding:60px 20px}.stats-inner{grid-template-columns:1fr 1fr;gap:16px}.stat-item{padding:16px 8px}.stat-item::after{display:none}.stat-num{font-size:46px}.devis-body{padding:20px 20px}.vehicles-section,.process-section,.testimonials-section,.enterprise-section,.zones-section,.devis-section,.faq-section{padding:60px 20px}.marquee-section{height:40px}.services-section{padding:50px 20px 60px}}
 /* ── LE BANDEAU DE CONSENTEMENT NE MANGE PLUS UN CINQUIÈME DE L'ÉCRAN ───
