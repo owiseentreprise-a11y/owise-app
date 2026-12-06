@@ -626,14 +626,36 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
 
   /* ── scroll reveal + countup ────────────────────────────── */
   useEffect(() => {
-    const revealObs = new IntersectionObserver(entries => {
-      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revealObs.unobserve(e.target) } })
-    }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' })
-    document.querySelectorAll('.reveal,.reveal-left,.reveal-right,.reveal-scale').forEach(el => revealObs.observe(el))
-    // fallback : rend tout visible après 2s si observer bloqué
-    const fallback = setTimeout(() => {
-      document.querySelectorAll('.reveal,.reveal-left,.reveal-right,.reveal-scale').forEach(el => el.classList.add('visible'))
-    }, 2000)
+    /* LE DEFAUT QUI TUAIT TOUT LE MOUVEMENT DE LA PAGE (mesure du 2026-12-06).
+       Ici se trouvait un filet de securite : au bout de 2 secondes, TOUT
+       recevait `visible`, « au cas ou l'observateur serait bloque ». Il ne
+       verifiait jamais si l'observateur marchait, donc il s'appliquait
+       toujours. Deux secondes, c'est avant qu'un visiteur ait fait defiler
+       quoi que ce soit : il arrivait en bas et les 52 sections etaient deja
+       posees. Mesure : 52 sur 52 portaient `visible` sans aucun defilement,
+       opacite moyenne 1.00 avant comme apres. 38 keyframes et 41 regles
+       d'animation dormaient pour rien. C'est la premiere cause du « le site
+       n'a pas de vie » — pas un manque d'animations, un filet trop large.
+
+       Le filet reste necessaire (un navigateur sans IntersectionObserver ne
+       doit pas afficher une page blanche) mais il ne se declenche plus que
+       dans ce cas precis, et immediatement. Idem si le visiteur demande
+       moins de mouvement : on montre tout d'emblee, sans animation. */
+    const sansObservateur = typeof IntersectionObserver !== 'function'
+    const moinsDeMouvement =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const aAnimer = '.reveal,.reveal-left,.reveal-right,.reveal-scale'
+    let revealObs: IntersectionObserver | null = null
+    if (sansObservateur || moinsDeMouvement) {
+      document.querySelectorAll(aAnimer).forEach(el => el.classList.add('visible'))
+    } else {
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target) } })
+      }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' })
+      document.querySelectorAll(aAnimer).forEach(el => obs.observe(el))
+      revealObs = obs
+    }
 
     /* ── Le compteur et « réduire les animations » ──────────────────────
        Les chiffres montent de 0 à leur valeur en deux secondes. C'est du
@@ -701,7 +723,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
     const firstStat = document.querySelector('[data-target]')
     if (firstStat) countObs.observe(firstStat)
 
-    return () => { revealObs.disconnect(); countObs.disconnect(); clearTimeout(fallback) }
+    return () => { revealObs?.disconnect(); countObs.disconnect() }
   }, [])
 
   /* ── Exit intent — souris quitte le haut de la page ───────────────────── */

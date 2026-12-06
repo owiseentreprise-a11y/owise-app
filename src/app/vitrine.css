@@ -1130,7 +1130,11 @@ footer{background:var(--surface);border-top:1px solid rgba(var(--contraste-rvb),
 }
 
 /* REVEAL */
-.reveal{opacity:0;transform:translateY(26px);transition:opacity .75s ease,transform .75s ease}
+/* Meme courbe que .reveal-left / .reveal-right / .reveal-scale plus bas : le
+   site melangeait une courbe plate (`ease`, qui freine autant qu'elle
+   accelere, et donne ce rendu « page HTML ») et une courbe moderne selon la
+   section. Unifiee sur la moderne. */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.22,1,.36,1)}
 .reveal.visible{opacity:1;transform:translateY(0)}
 .rd1{transition-delay:.1s}.rd2{transition-delay:.2s}.rd3{transition-delay:.3s}.rd4{transition-delay:.4s}
 
