@@ -444,7 +444,19 @@ nav.scrolled{background:rgba(var(--papier-rvb),.97);border-bottom-color:rgba(var
 .btn-estimate{width:100%;padding:13px;border-radius:10px;background:var(--elevated);border:1px solid rgba(var(--contraste-rvb),.15);color:var(--gold);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Plus Jakarta Sans',sans-serif;letter-spacing:.025em;transition:background .2s,border-color .2s,transform .15s}
 .btn-estimate:hover{background:var(--floating);border-color:rgba(var(--contraste-rvb),.25);transform:translateY(-1px)}
 .bc-price{display:none;background:var(--surface);border:1px solid rgba(var(--contraste-rvb),.1);border-radius:12px;padding:16px 18px}
-.bc-price.show{display:block}
+/* Le prix surgissait d'un coup : le bloc passe de `display:none` a
+   `display:block`, et aucune propriete ne s'anime entre les deux. Il est de
+   toute facon monte a neuf par React a chaque calcul, et sa cle React est le
+   montant : l'animation rejoue donc aussi quand le prix CHANGE, ce qui montre
+   au visiteur que le chiffre vient d'etre recalcule. */
+.bc-price.show{display:block;animation:bc-prix-apparait .55s cubic-bezier(.22,1,.36,1) both}
+@keyframes bc-prix-apparait{
+  from{opacity:0;transform:translateY(10px) scale(.985)}
+  to  {opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .bc-price.show{animation:none}
+}
 .bc-price-label{font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--t2);font-weight:500;margin-bottom:2px}
 .bc-price-amount{font-family:'Plus Jakarta Sans',sans-serif;font-size:46px;font-weight:500;line-height:1}
 .bc-price-amount sup{font-size:22px}

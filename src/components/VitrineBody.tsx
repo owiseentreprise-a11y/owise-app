@@ -1674,7 +1674,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                   </div>
                 )}
                 {bcPrice !== null && !exigeUnDevis(bcPax) && (
-                  <div className="bc-price show">
+                  <div className="bc-price show" key={bcPrice}>
                     <div className="bc-price-label">{bcIsKm ? 'Estimation TTC' : 'Tarif fixe TTC'}</div>
                     <div className="bc-price-amount"><sup className="chrome-gold-static">€</sup><span className="chrome-gold-static">{bcPrice}</span></div>
                     <div className="bc-price-sub">{(bcVeh ? vehiculeParCle(bcVeh)?.nom : null) ?? vehiculeParDefaut(bcPax)?.nom ?? getVehicle(bcPax).name} · {bcIsKm ? 'Tarif au km · Prix estimé' : 'Tarif fixe · Prix garanti'}</div>
