@@ -2353,3 +2353,225 @@ html:has(.vt-palette-a) {
      fond de la barre et non sur `--papier` : son contraste n'a pas été
      mesuré. Ne pas le corriger « par analogie » sans l'avoir relevé.
    ════════════════════════════════════════════════════════════════════════ */
+
+/* ════════════════════════════════════════════════════════════════════════
+   SECTION AUTOCAR DE L'ACCUEIL — ajoutee le 2026-12-06
+
+   Le service existait et n'etait annonce que par un mot gris dans le menu.
+   Cette section est volontairement la PLUS CONTRASTEE de la page : fond
+   sombre `--nuit` la ou ses voisines sont claires, pour qu'on ne puisse pas
+   la depasser en faisant defiler.
+
+   Les textes poses dessus utilisent `--sur-fonce`, jamais `--t1` : sur les
+   38 pages villes `--t1` vaut exactement `--nuit`, ce qui ecrirait du bleu
+   nuit sur du bleu nuit. Meme piege que la section mise a disposition, meme
+   remede (voir le long commentaire qui la precede dans VitrineBody).
+   ════════════════════════════════════════════════════════════════════════ */
+.ac-accueil{
+  background:var(--nuit);
+  padding:92px 52px;
+  position:relative;
+  overflow:hidden;
+}
+/* Halo chaud derriere l'illustration, pour que le car ne flotte pas dans le noir. */
+.ac-accueil::after{
+  content:'';
+  position:absolute;
+  right:-180px;
+  top:50%;
+  transform:translateY(-50%);
+  width:760px;
+  height:760px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(var(--or-rvb),.12) 0%, rgba(var(--or-rvb),0) 62%);
+  pointer-events:none;
+}
+.ac-accueil-inner{
+  max-width:1180px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr);
+  gap:56px;
+  align-items:center;
+  position:relative;
+  z-index:1;
+}
+.ac-accueil-texte{display:flex;flex-direction:column}
+.ac-accueil-titre{
+  font-family:var(--font-cormorant),'Cormorant Garamond',serif;
+  font-size:clamp(30px,4.4vw,50px);
+  font-weight:500;
+  line-height:1.08;
+  margin:14px 0 14px;
+  color:var(--sur-fonce);
+}
+.ac-accueil-titre em{font-style:italic;color:var(--gold)}
+.ac-accueil-desc{
+  font-size:16.5px;
+  line-height:1.7;
+  color:rgba(var(--sur-fonce-rvb),.80);
+  margin:0 0 28px;
+  max-width:520px;
+}
+
+/* Les quatre chiffres : deux colonnes, separes par un filet, sans cartes —
+   des cartes claires ici feraient quatre taches sur le fond sombre. */
+.ac-accueil-chiffres{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:22px 30px;
+  margin:0 0 32px;
+  max-width:520px;
+}
+.ac-accueil-chiffre{
+  border-left:2px solid rgba(var(--or-rvb),.55);
+  padding-left:16px;
+}
+.ac-accueil-n{
+  font-family:var(--font-jetbrains),monospace;
+  font-size:24px;
+  font-weight:600;
+  color:var(--gold);
+  line-height:1.1;
+}
+.ac-accueil-u{font-size:14px;font-weight:500;letter-spacing:.01em}
+.ac-accueil-l{
+  font-size:12.5px;
+  line-height:1.5;
+  color:rgba(var(--sur-fonce-rvb),.70);
+  margin-top:5px;
+}
+
+.ac-accueil-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.ac-accueil-cta{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  min-height:54px;
+  padding:0 30px;
+  border-radius:9px;
+  background:var(--gold);
+  color:var(--sur-or);
+  font-size:15.5px;
+  font-weight:700;
+  text-decoration:none;
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.ac-accueil-cta:hover{
+  transform:translateY(-2px);
+  box-shadow:0 12px 28px rgba(var(--or-rvb),.30);
+}
+.ac-accueil-lien{
+  font-size:14.5px;
+  font-weight:600;
+  color:rgba(var(--sur-fonce-rvb),.86);
+  text-decoration:none;
+  border-bottom:1px solid rgba(var(--sur-fonce-rvb),.34);
+  padding-bottom:2px;
+}
+.ac-accueil-lien:hover{color:var(--gold);border-bottom-color:var(--gold)}
+.ac-accueil-note{
+  font-size:12.5px;
+  color:rgba(var(--sur-fonce-rvb),.62);
+  margin:16px 0 0;
+}
+
+.ac-accueil-image{position:relative}
+.ac-accueil-image svg{width:100%;height:auto;display:block}
+
+/* Sous 980 px l'illustration passe au-dessus du texte : un car de profil
+   coupe en deux colonnes etroites ne se lit plus. */
+@media(max-width:980px){
+  .ac-accueil{padding:68px 24px}
+  .ac-accueil-inner{grid-template-columns:1fr;gap:34px}
+  .ac-accueil-image{order:-1}
+  .ac-accueil-desc,.ac-accueil-chiffres{max-width:none}
+}
+@media(max-width:560px){
+  .ac-accueil{padding:56px 20px}
+  .ac-accueil-chiffres{gap:18px 20px}
+  .ac-accueil-n{font-size:21px}
+  .ac-accueil-actions{align-items:flex-start;flex-direction:column;gap:14px}
+  .ac-accueil-cta{width:100%}
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   MISE EN VALEUR — entree « Autocar » du menu, et pied de page (2026-12-06)
+
+   Mesure avant : « Autocar » avait exactement la taille, le poids et la
+   couleur de « FAQ ». Dans le pied, « Location d'autocar avec chauffeur »
+   etait une ligne de 12,5 px parmi neuf.
+
+   CONTRAINTE : la barre ne tient qu'a 15 px pres a 1051 px (mesure par
+   `mesurer-nav.mjs` le 2026-12-06, apres l'ajout du huitieme lien). Tout ce
+   qui ajoute de la LARGEUR est donc exclu : pas de fond, pas de cadre, pas
+   de rembourrage. La pastille ne coute que 6 px de pastille + 7 px d'ecart,
+   et le 1366 px gagne par le palier compense largement.
+   ════════════════════════════════════════════════════════════════════════ */
+/* `.nav-link.nav-link-phare` et pas `.nav-link-phare` seul : la regle de
+   `.nav-link` a la meme specificite et vient plus loin dans le fichier,
+   elle l'emportait. Mesure du 2026-12-06 : le lien restait
+   rgba(247,242,234,.5) — exactement la couleur de « FAQ ». */
+.nav-link.nav-link-phare{
+  color:var(--gold);
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+}
+.nav-link.nav-link-phare:hover{color:var(--gold-bright,var(--gold))}
+/* La barre a DEUX etats et une regle par etat (ligne ~1717) :
+   `nav:not(.scrolled) .nav-link` vaut (0,2,1) et battait `.nav-link.
+   nav-link-phare`, qui ne vaut que (0,2,0). Mesure : le lien restait
+   rgba(247,242,234,.5), exactement la couleur de « FAQ ». On ecrit donc au
+   meme niveau, pour les deux etats. */
+nav:not(.scrolled) .nav-link.nav-link-phare,
+nav.scrolled .nav-link.nav-link-phare{color:var(--gold)}
+nav:not(.scrolled) .nav-link.nav-link-phare:hover,
+nav.scrolled .nav-link.nav-link-phare:hover{color:var(--gold-bright,var(--gold))}
+.nav-pastille{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--gold);
+  flex:0 0 auto;
+  box-shadow:0 0 0 3px rgba(var(--or-rvb),.18);
+}
+/* Le menu replie du telephone a toute la largeur : la, un fond est permis. */
+.mm-link.mm-link-phare{
+  color:var(--gold);
+  font-weight:650;
+}
+/* La pastille coute 13 px (6 de rond + 7 d'ecart). Mesure apres l'avoir
+   posee : a 1051 px, l'ecart entre le dernier lien et les boutons tombait
+   de 15 px a 8 px — sous le minimum de 12 px qu'exige `mesurer-nav.mjs`.
+   Sous 1280 px elle disparait donc, et la couleur doree porte seule la
+   mise en valeur. Elle ne coute plus rien la ou la place manque. */
+@media(max-width:1279px){
+  .nav-pastille{display:none}
+  .nav-link.nav-link-phare{gap:0}
+}
+
+/* ── Pied de page ──────────────────────────────────────────────────────
+   La colonne « Services » alignait neuf lignes identiques de 12,5 px. Les
+   trois pages qui portent un service a elles seules (mise a disposition,
+   longue distance, autocar) sont desormais lisibles : 13,5 px, plus
+   contrastees, et l'autocar porte la pastille doree du menu. Les six autres
+   lignes ne bougent pas — tout mettre en avant, c'est ne rien mettre en
+   avant. */
+.footer-link-phare{
+  font-size:13.5px !important;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+}
+.footer-link-phare::before{
+  content:'';
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--gold);
+  flex:0 0 auto;
+}

@@ -12,6 +12,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { searchAddresses, getSuggestionIcon, fetchPlaceDetails, libelleChoisi } from '@/lib/addressSearch'
 import { LIEUX_CONNUS } from '@/lib/lieux'
 import CarteParisEnMouvement from '@/components/CarteParisEnMouvement'
+import IllustrationAutocar from '@/components/IllustrationAutocar'
 
 type BcAddr  = { label: string; lat?: number; lng?: number; cp?: string }
 type ZoneMin = { id: string; code: string; type: string; prefixes_postaux: string[] }
@@ -426,7 +427,7 @@ function adresseDepuisFiche(label?: string): BcAddr {
  * quand un jumeau existe, /en/book sinon. Deux liens côte à côte — un vers le
  * jumeau, un vers la réservation — n'apprendraient rien de plus au visiteur et
  * donneraient deux endroits à maintenir. */
-export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp = [], grille: grilleProp = [], params: paramsProp = null, heroTitle, lieuDestination, palette, lienAnglais = '/en/book' }: { tarifs?: TarifRow[]; zones?: ZoneMin[]; grille?: GrilleMin[]; params?: ParamsCalc | null; heroTitle?: string; lieuDestination?: string; palette?: 'a'; lienAnglais?: string }) {
+export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp = [], grille: grilleProp = [], params: paramsProp = null, heroTitle, lieuDestination, palette, lienAnglais = '/en/book', avantPied }: { tarifs?: TarifRow[]; zones?: ZoneMin[]; grille?: GrilleMin[]; params?: ParamsCalc | null; heroTitle?: string; lieuDestination?: string; palette?: 'a'; lienAnglais?: string; avantPied?: React.ReactNode }) {
   const router   = useRouter()
   const pathname = usePathname()
 
@@ -1282,7 +1283,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
         <Link href="/mise-a-disposition" className="mm-link" onClick={()=>setMenuOpen(false)}>Mise à disposition</Link>
         {/* Même raison que la barre de bureau, et même libellé : deux noms pour
             une même page s'étaient déjà produits ici le 2026-11-13. */}
-        <Link href="/autocar" className="mm-link" onClick={()=>setMenuOpen(false)}>Autocar (groupes)</Link>
+        <Link href="/autocar" className="mm-link mm-link-phare" onClick={()=>setMenuOpen(false)}>Autocar (groupes)</Link>
         <Link href={lienAnglais} className="mm-link" lang="en" hrefLang="en" prefetch={false} onClick={()=>setMenuOpen(false)}>English</Link>
         {/* RÉSERVER — IL N'Y AVAIT AUCUN CHEMIN.
             Mesuré le 2026-11-15 : ce menu portait douze entrées, et pas une
@@ -1409,7 +1410,15 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
               « autocar » absent de l'accueil. L'exploitant lui-même ne le trouvait pas.
               Libellé « Autocar » et non « Groupes » : c'est le mot que les gens
               tapent, et celui du métier. Remesurer avec `node mesurer-nav.mjs <base>`. */}
-          <Link href="/autocar" className="nav-link">Autocar</Link>
+          {/* Mise en valeur du 2026-12-06. Mesuré avant : ce mot avait
+              exactement la taille, le poids et la couleur de « FAQ ».
+              Pastille dorée + couleur de la charte plutôt qu'un cadre ou un
+              fond : ceux-ci ajoutent de la LARGEUR, or la barre ne tient
+              qu'à 15 px près à 1051 px (voir `mesurer-nav.mjs`). */}
+          <Link href="/autocar" className="nav-link nav-link-phare">
+            <span className="nav-pastille" aria-hidden="true" />
+            Autocar
+          </Link>
           <Link href="/blog" className="nav-link">Blog</Link>
         </div>
         <div className="nav-r">
@@ -1939,6 +1948,80 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
             <div style={{ fontSize:13, color:'rgba(var(--sur-fonce-rvb),.72)', marginTop:12 }}>
               Prix affiché immédiatement, sans engagement.
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* AUTOCAR — groupes.
+          Ajouté le 2026-12-06. Le service existait depuis des jours et
+          n'était cité QUE par un mot gris dans le menu, identique à « FAQ ».
+          Mesuré : dans le pied de page, le même service était écrit en
+          12,5 px à 11 724 pixels du haut — treize écrans de descente.
+          Un lien ne vend rien ; il fallait un endroit qui dise ce que c'est.
+
+          Placé ICI, et pas ailleurs : la section des véhicules s'arrête à
+          8 places, celle du dessus parle d'une journée avec un chauffeur.
+          C'est exactement le moment où un visiteur qui vient pour 40
+          personnes comprend qu'aucune voiture ne fera l'affaire.
+
+          Les quatre chiffres sont vérifiés dans le code, pas estimés :
+          63 places est la capacité du plus grand car (`flotte.ts`),
+          500 le maximum chiffré automatiquement (`PASSAGERS_MAX_AUTO`),
+          l'Europe a été mesurée le 2026-12-05 (Creil → Barcelone chiffré),
+          et l'estimation s'affiche immédiatement dans le formulaire.
+          Aucun délai de réponse n'est promis ici : il est indicatif et se
+          dit sur la page autocar, à l'endroit où il engage. */}
+      <section className="ac-accueil" id="autocar">
+        <div className="ac-accueil-inner reveal">
+          <div className="ac-accueil-texte">
+            <div className="section-tag"
+              style={{ ['--t2' as string]: 'rgba(var(--sur-fonce-rvb),.78)' } as CSSProperties}>
+              Groupes & autocars
+            </div>
+            <h2 className="ac-accueil-titre">
+              Vous êtes trop nombreux<br />
+              <em>pour une voiture.</em>
+            </h2>
+            <p className="ac-accueil-desc">
+              Mariage, séminaire, club, voyage scolaire, sortie en Europe :
+              décrivez le trajet, voyez le prix tout de suite, puis recevez
+              les offres chiffrées d’autocaristes avec licence.
+            </p>
+
+            <div className="ac-accueil-chiffres">
+              {[
+                { n: '63', u: 'places', d: 'par autocar' },
+                { n: '500', u: 'personnes', d: 'chiffrées automatiquement' },
+                { n: 'Europe', u: '', d: 'France et au-delà' },
+                { n: '2 min', u: '', d: 'pour une estimation' },
+              ].map((c, i) => (
+                <div key={i} className="ac-accueil-chiffre">
+                  <div className="ac-accueil-n">
+                    {c.n}{c.u && <span className="ac-accueil-u"> {c.u}</span>}
+                  </div>
+                  <div className="ac-accueil-l">{c.d}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="ac-accueil-actions">
+              <Link href="/autocar" className="ac-accueil-cta">
+                Obtenir mon devis autocar
+                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                </svg>
+              </Link>
+              <Link href="/autocar/comment-ca-marche" className="ac-accueil-lien">
+                Comment ça marche →
+              </Link>
+            </div>
+            <p className="ac-accueil-note">
+              Gratuit et sans engagement : vous ne vous engagez qu’en acceptant une offre.
+            </p>
+          </div>
+
+          <div className="ac-accueil-image">
+            <IllustrationAutocar />
           </div>
         </div>
       </section>
@@ -2866,6 +2949,16 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
       </section>
 
       {/* FOOTER */}
+      {/* `avantPied` — ajouté le 2026-12-06.
+          L'accueil posait sa section de maillage interne (« Nos zones
+          desservies », 34 cartes) APRÈS <VitrineBody/>, donc après le pied
+          de page : mesuré, le bloc s'affichait sous « © 2026 Owise — Tous
+          droits réservés ». Le pied de page vit à l'intérieur de ce
+          composant ; sans ce point d'accroche, aucun appelant ne peut
+          glisser quoi que ce soit avant lui. Les ~170 autres pages ne
+          passent rien et ne changent pas d'un pixel. */}
+      {avantPied}
+
       <footer id="contact">
         <div className="footer-inner">
           <div className="footer-brand">
@@ -2897,13 +2990,13 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                   disposition est une page a elle, et le pied de page est rendu
                   sur ~170 pages publiques. C'est le chemin le plus sur pour
                   qu'elle cesse d'etre orpheline. */}
-              <Link href="/mise-a-disposition" className="footer-link">Mise à disposition à l’heure</Link>
+              <Link href="/mise-a-disposition" className="footer-link footer-link-phare">Mise à disposition à l’heure</Link>
               {/* Même raison : une page à elle, rendue orpheline sans ce lien (2026-11-23). */}
-              <Link href="/vtc-longue-distance" className="footer-link">Longue distance</Link>
+              <Link href="/vtc-longue-distance" className="footer-link footer-link-phare">Longue distance</Link>
               {/* Le pied de page est rendu sur ~170 pages publiques : c'est lui qui
                   empêche une page de rester orpheline. Libellé long ici, parce que
                   c'est la requête réelle (« location autocar avec chauffeur »). */}
-              <Link href="/autocar" className="footer-link">Location d’autocar avec chauffeur</Link>
+              <Link href="/autocar" className="footer-link footer-link-phare">Location d’autocar avec chauffeur</Link>
               {/* Familles, à mettre en avant l'été (2026-11-29). */}
               <Link href="/vtc-parc-asterix" className="footer-link">Parc Astérix</Link>
               <Link href="/vtc-disneyland-paris" className="footer-link">Disneyland Paris</Link>

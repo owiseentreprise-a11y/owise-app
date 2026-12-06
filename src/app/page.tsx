@@ -196,8 +196,17 @@ export default async function VitrinePage() {
       />
       {/* `palette="a"` : la palette A, sur l'accueil et nulle part ailleurs.
           Les 38 pages villes ne passent pas cette prop — voir VitrineBody. */}
-      <VitrineBody tarifs={tarifs ?? []} zones={zones ?? []} grille={grille ?? []} params={paramsPourNavigateur(params)} palette="a" />
-
+      {/* La section de maillage interne est passée en `avantPied`.
+          Rendue telle quelle APRÈS <VitrineBody/>, elle s'affichait sous le
+          pied de page et son copyright — mesuré le 2026-12-06 : le pied
+          commençait à 11 724 px et 1 656 px de contenu le suivaient.
+          Le pied de page vit à l'intérieur de VitrineBody ; `avantPied` est
+          le seul point d'accroche qui permette de passer devant lui. */}
+      <VitrineBody
+        tarifs={tarifs ?? []} zones={zones ?? []} grille={grille ?? []}
+        params={paramsPourNavigateur(params)} palette="a"
+        avantPied={
+      <>
       {/* Section maillage interne — server-rendered, visible par Google */}
       <section className="ed-section ed-claire" style={{ background: 'var(--ed-fond-clair)', padding: '64px 24px 48px' }}>
         <div style={{ maxWidth: 1100, margin: '0 auto' }}>
@@ -309,6 +318,9 @@ export default async function VitrinePage() {
           </div>
         </div>
       </section>
+      </>
+        }
+      />
     </>
   )
 }
