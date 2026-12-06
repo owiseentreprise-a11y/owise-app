@@ -2575,3 +2575,35 @@ nav.scrolled .nav-link.nav-link-phare:hover{color:var(--gold-bright,var(--gold))
   background:var(--gold);
   flex:0 0 auto;
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   LE FIL VIVANT DE LA CARTE D'ESTIMATION (2026-12-06)
+
+   Une jauge de deux crans et une phrase qui change a chaque etape. La jauge
+   n'est pas une decoration : elle dit combien il reste a faire, ce qu'aucun
+   texte ne fait aussi vite. La phrase est en `aria-live=polite` pour qu'un
+   lecteur d'ecran l'annonce sans couper la saisie en cours.
+   ════════════════════════════════════════════════════════════════════════ */
+.bc-fil{padding:10px 2px 4px}
+.bc-fil-jauge{
+  height:3px;
+  border-radius:2px;
+  background:rgba(var(--contraste-rvb),.10);
+  overflow:hidden;
+  margin-bottom:9px;
+}
+.bc-fil-jauge > span{
+  display:block;
+  height:100%;
+  border-radius:2px;
+  background:linear-gradient(90deg, rgba(var(--or-rvb),.55), var(--gold));
+  transition:width .45s cubic-bezier(.22,1,.36,1);
+}
+.bc-fil-texte{
+  font-size:11.5px;
+  line-height:1.5;
+  color:var(--t2);
+  text-align:center;
+  letter-spacing:.03em;
+  transition:opacity .25s ease;
+}

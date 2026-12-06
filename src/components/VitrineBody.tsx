@@ -1535,11 +1535,36 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                     <span style={{fontSize:12,color:'var(--gold)',fontWeight:500}}>Calcul du tarif en cours…</span>
                   </div>
                 )}
-                {!bcLoading && bcPrice === null && bcDepart.label.length < 3 && (
-                  <div style={{fontSize:11,color:'var(--t2)',textAlign:'center',padding:'8px 0',letterSpacing:'.04em'}}>
-                    Saisissez vos adresses pour voir le prix instantanément
-                  </div>
-                )}
+                {/* LE FIL VIVANT — 2026-12-06.
+                    Avant : un seul message, affiché tant que le départ faisait
+                    moins de 3 caractères. Dès la troisième lettre il
+                    disparaissait et rien ne le remplaçait — mesuré : le
+                    visiteur tape, et la carte devient muette jusqu'au prix.
+                    Maintenant elle répond à chaque étape, et elle dit aussi
+                    ce qui manque quand le prix ne vient pas : neuf fois sur
+                    dix, une adresse tapée mais pas choisie dans la liste. */}
+                {!bcLoading && bcPrice === null && (() => {
+                  const aDepart  = bcDepart.label.trim().length >= 3
+                  const aArrivee = bcArrivee.label.trim().length >= 3  /* vrai seulement si CHOISIE */
+                  const faites   = (aDepart ? 1 : 0) + (aArrivee ? 1 : 0)
+                  const commune  = bcDepart.label.split(',')[0].trim()
+                  /* Deux etats seulement, et c'est voulu : un controle du
+                     2026-12-06 a montre qu'un troisieme message (« choisissez
+                     dans la liste ») etait INATTEIGNABLE. `bcArrivee.label` ne
+                     se remplit qu'a la selection ; taper sans choisir equivaut,
+                     pour ce composant, a ne rien avoir tape. Le message du
+                     50 % nomme donc le geste exact — choisir dans la liste —
+                     ce qui couvre les deux situations d'un seul coup. */
+                  const texte = !aDepart
+                    ? 'Saisissez vos adresses pour voir le prix instantanément'
+                    : `Départ depuis ${commune} — choisissez votre destination dans la liste.`
+                  return (
+                    <div className="bc-fil" aria-live="polite">
+                      <div className="bc-fil-jauge"><span style={{ width: `${faites * 50}%` }} /></div>
+                      <div className="bc-fil-texte">{texte}</div>
+                    </div>
+                  )
+                })()}
                 {/* Le choix du vehicule. Il n'apparait que lorsqu'il y a
                     vraiment un choix — a 5 passagers seul le van convient, a
                     8 c'est un devis. C'est entre 1 et 4 personnes que le
