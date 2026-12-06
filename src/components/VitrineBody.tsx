@@ -478,6 +478,9 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
   const [bcEtape,    setBcEtape]    = useState(false)
   const [bcEtapeAddr, setBcEtapeAddr] = useState<BcAddr>({ label: '' })
   const [bcPrice,    setBcPrice]    = useState<number|null>(null)
+  /* null = on ne sait pas encore ; true/false = commune desservie ou non.
+     Renseigne des que le depart est choisi, sans requete payante. */
+  const [bcDepartDesservi, setBcDepartDesservi] = useState<boolean|null>(null)
   /* Le vehicule retenu par le client, et le prix de chacun de ceux qu'il
      peut choisir. Avant, le vehicule etait deduit du nombre de passagers :
      la Premium n'apparaissait qu'a exactement 4 personnes, et pesait
@@ -918,6 +921,22 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
    * le vehicule etait deduit du nombre de passagers, et la Premium n'etait
    * jamais proposee en dessous de 4 personnes.
    */
+  /* Le depart est-il dans une zone desservie ?
+     On ne repond QUE si l'adresse porte deja ses coordonnees, c'est-a-dire
+     si elle a ete CHOISIE dans la liste. Une premiere version geocodait a
+     chaque lettre : « C », « Cr », « Cre » ne rendent aucun code postal, la
+     reponse etait donc « hors zone », et le message clignotait « nous ne
+     venons pas chez vous » pendant que le visiteur ecrivait. Pire que le
+     silence qu'on voulait supprimer. Trouve en cherchant a refuter le
+     message, pas en le relisant.
+     Consequence voulue : cet affichage ne declenche AUCUN appel reseau. */
+  useEffect(() => {
+    const a = bcDepart
+    const resolue = a.cp != null || a.lat != null
+    if (!a.label || a.label.trim().length < 3 || !resolue) { setBcDepartDesservi(null); return }
+    setBcDepartDesservi(!!detectZone(a.cp ?? '', zonesProp, a.label))
+  }, [bcDepart, zonesProp])
+
   async function estimerPrixBase(dep: BcAddr, arr: BcAddr, paxN: number, date: string, time: string, cleChoisie?: string): Promise<{ prix: number; isKm: boolean } | null> {
     const vg = cleChoisie ? vehiculeParCle(cleChoisie) : vehiculeParDefaut(paxN)
     /* Hors gamme : on ne chiffre pas. La version precedente passait
@@ -1557,7 +1576,11 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                      ce qui couvre les deux situations d'un seul coup. */
                   const texte = !aDepart
                     ? 'Saisissez vos adresses pour voir le prix instantanément'
-                    : `Départ depuis ${commune} — choisissez votre destination dans la liste.`
+                    : bcDepartDesservi === true
+                      ? `${commune} est dans nos zones desservies — choisissez votre destination dans la liste.`
+                      : bcDepartDesservi === false
+                        ? `${commune} sort de nos zones habituelles — indiquez la destination, nous chiffrons au kilomètre.`
+                        : `Départ depuis ${commune} — choisissez votre destination dans la liste.`
                   return (
                     <div className="bc-fil" aria-live="polite">
                       <div className="bc-fil-jauge"><span style={{ width: `${faites * 50}%` }} /></div>
