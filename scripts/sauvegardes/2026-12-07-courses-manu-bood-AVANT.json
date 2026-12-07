@@ -1,0 +1,36 @@
+{
+  "_pourquoi": "Etat AVANT correction des deux courses de Manu Bood, le 2026-12-07.",
+  "_motif": "Le client signale n'avoir recu aucune confirmation. Cause trouvee : l'adresse e-mail enregistree etait 'manuboob1@hotmail.fr' (boob) au lieu de 'manubood1@hotmail.fr' (bood). Il a par ailleurs communique une nouvelle adresse.",
+  "_pour_revenir_en_arriere": "Reecrire exactement les champs ci-dessous sur les id indiques.",
+  "_autorisation": "Demandee et donnee explicitement par l'exploitant le 2026-12-07.",
+  "courses": [
+    {
+      "id": "efc27c00-f29e-4b09-9adc-74f72dec90c1",
+      "quand_paris": "15/12/2026 18:45",
+      "sens": "aller : domicile -> CDG",
+      "adresse_depart": "4 Rue Désiré Véret, 60180 Nogent-sur-Oise, France",
+      "adresse_arrivee": "Terminal 2E Gates K, Aéroport de Paris-Charles de Gaulle (CDG), Le Mesnil-Amelot, France",
+      "passager_email": "manuboob1@hotmail.fr",
+      "passager_prenom": null,
+      "passager_nom": null,
+      "passager_tel": null
+    },
+    {
+      "id": "0826e975-aaa9-40c5-900f-e6c6ab5e72e7",
+      "quand_paris": "10/01/2027 19:45",
+      "sens": "retour : CDG -> domicile",
+      "adresse_depart": "Terminal 2E Gates K, Aéroport de Paris-Charles de Gaulle (CDG), Le Mesnil-Amelot, France",
+      "adresse_arrivee": "4 Rue Désiré Véret, 60180 Nogent-sur-Oise, France",
+      "passager_email": "manuboob1@hotmail.fr",
+      "passager_prenom": "Manu",
+      "passager_nom": "Bood",
+      "passager_tel": "0617688546"
+    }
+  ],
+  "_nouvelle_adresse": {
+    "ecrite_par_le_client": "6 ALLÉE des Bruxelles 60180 Nogent-sur-Oise",
+    "forme_officielle_retenue": "6 Allée de Bruxelles, 60180 Nogent-sur-Oise, France",
+    "verifiee_aupres_de": "api-adresse.data.gouv.fr (Base Adresse Nationale), score 0.801, type housenumber",
+    "note": "Le client a ecrit « des Bruxelles ». Le fichier officiel ne connait que « de Bruxelles ». Choix valide par l'exploitant."
+  }
+}
