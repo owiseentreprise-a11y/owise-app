@@ -2,7 +2,8 @@
 
 import { useState, useTransition, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { assignerChauffeur, changerStatut, setPrixFinal, modifierNotes, assignerSousTraitant, supprimerCourse, modifierCourseDetails, rembourserCourseAction, togglePaiementABord, setPrixChauffeur, genererLienPaiementAction, envoyerLienPaiementEmailAction, envoyerInfosCourseEmailAction, estimerSurcoutEtapesAction, validerReservationAction, refuserReservationAction } from './actions'
+import Link from 'next/link'
+import { assignerChauffeur, changerStatut, setPrixFinal, modifierNotes, assignerSousTraitant, supprimerCourse, modifierCourseDetails, rembourserCourseAction, togglePaiementABord, setPrixChauffeur, genererLienPaiementAction, envoyerLienPaiementEmailAction, envoyerInfosCourseEmailAction, estimerSurcoutEtapesAction, validerReservationAction, refuserReservationAction, prevenirApresModificationAction, type ResultatModification } from './actions'
 import { STATUT_COURSE_LABEL, STATUT_TRANSITIONS, TYPE_VEHICULE_LABEL, type StatutCourse, type TypeVehicule } from '@/lib/types'
 import { pourChampSaisie } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
@@ -61,6 +62,12 @@ export default function CourseActions({
     passager_prenom: string | null
     passager_nom: string | null
     passager_tel: string | null
+    /** Ajouté le 2026-12-07 : affiché depuis toujours, modifiable depuis ce jour. */
+    passager_email: string | null
+    /** L'adresse vit dans un compte client : lecture seule ici. */
+    email_dans_le_compte: boolean
+    /** Pour mener d'un clic à la fiche où cette adresse se corrige. */
+    client_id: string | null
     client: { nom: string; prenom: string; telephone: string | null; entreprise: string | null } | null
     chauffeur: { nom: string; prenom: string; telephone: string | null; vehicule: string } | null
     prix_sous_traitant: number | null
@@ -213,6 +220,21 @@ export default function CourseActions({
   const [editPassPrenom, setEditPassPrenom] = useState(course.passager_prenom ?? '')
   const [editPassNom, setEditPassNom] = useState(course.passager_nom ?? '')
   const [editPassTel, setEditPassTel] = useState(course.passager_tel ?? '')
+  const [editPassEmail, setEditPassEmail] = useState(course.passager_email ?? '')
+
+  /* ── APRÈS UNE SAUVEGARDE : CE QUI A CHANGÉ, ET QUI PRÉVENIR ──────────────
+     Rien ne part tout seul. Une modification se fait souvent par petites
+     touches — on corrige l'adresse, on relit, on ajuste l'heure, on
+     réenregistre — et un envoi à chaque sauvegarde inonderait un vrai client
+     de messages contradictoires. L'exploitant voit donc le résumé, et
+     décide. Mais il ne peut plus NE PAS voir la question : jusqu'au
+     2026-12-07, une modification ne proposait rien du tout, et le chauffeur
+     gardait une date périmée dans son planning. */
+  const [suite, setSuite] = useState<ResultatModification | null>(null)
+  const [prevenirClient, setPrevenirClient] = useState(false)
+  const [prevenirChauffeur, setPrevenirChauffeur] = useState(false)
+  const [envoiEtat, setEnvoiEtat] = useState<'idle' | 'envoi' | 'fait'>('idle')
+  const [envoiBilan, setEnvoiBilan] = useState<string[] | null>(null)
   const [editError, setEditError] = useState<string | null>(null)
   const [editSaved, setEditSaved] = useState(false)
 
@@ -933,6 +955,57 @@ export default function CourseActions({
                   onChange={e => setEditPassTel(e.target.value)} style={champStyle} />
               </div>
 
+              {/* ── ADRESSE E-MAIL DU CLIENT ────────────────────────────────
+                  Le champ qui manquait. Un client n'a jamais reçu aucune de
+                  ses confirmations parce que son adresse portait une faute de
+                  frappe, visible à l'écran et impossible à corriger : il a
+                  fallu intervenir à la main dans la base de production.
+                  C'est aussi le seul champ dont la correction justifie à elle
+                  seule un envoi — jusque-là, le client n'avait RIEN reçu. */}
+              <div style={{ borderTop: '1px solid var(--gb)', paddingTop: 10 }}>
+                <div style={{ fontSize: 9, color: 'var(--t3)', marginBottom: 4, letterSpacing: '.1em', textTransform: 'uppercase' }}>
+                  Adresse e-mail du client
+                </div>
+                {course.email_dans_le_compte ? (
+                  <div style={{
+                    fontSize: 11, lineHeight: 1.5, padding: '8px 10px', borderRadius: 8,
+                    background: 'var(--elevated)', border: '1px solid var(--t3)', color: 'var(--t2)',
+                  }}>
+                    {course.contactEmail ?? '—'}
+                    <div style={{ marginTop: 4, color: 'var(--t3)' }}>
+                      Cette course est rattachée à un compte client : l&apos;adresse se corrige
+                      sur la fiche du client, pas ici — sinon la même personne aurait deux adresses.
+                      {' '}
+                      {/* L'adresse affichée ci-dessus vient du COMPTE, pas de la
+                          course. Le 2026-12-07, les deux différaient : la course
+                          portait la bonne, le compte gardait la faute de frappe,
+                          et c'est le compte que servent les reçus de fin de
+                          course et les réinitialisations de mot de passe. Ce lien
+                          est là pour qu'on aille la corriger au bon endroit. */}
+                      {course.client_id && (
+                        <Link
+                          href={`/admin/clients/${course.client_id}`}
+                          style={{ color: 'var(--gold)', textDecoration: 'underline' }}
+                        >
+                          Ouvrir la fiche du client
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      type="email" value={editPassEmail} placeholder="prenom.nom@exemple.fr"
+                      onChange={e => setEditPassEmail(e.target.value)} style={champStyle}
+                    />
+                    <div style={{ fontSize: 10, color: 'var(--t3)', marginTop: 4, lineHeight: 1.5 }}>
+                      C&apos;est à cette adresse que partent les confirmations. Une faute de frappe
+                      ici, et le client ne reçoit rien — sans que personne ne le sache.
+                    </div>
+                  </>
+                )}
+              </div>
+
               {editError && (
                 <div style={{ fontSize: 11, color: 'var(--red-txt)', padding: '6px 10px', borderRadius: 6, background: 'rgba(217,84,84,.1)' }}>
                   {editError}
@@ -942,6 +1015,7 @@ export default function CourseActions({
               <button
                 onClick={() => {
                   setEditError(null); setEditSaved(false)
+                  setSuite(null); setEnvoiBilan(null); setEnvoiEtat('idle')
                   startTransition(async () => {
                     const res = await modifierCourseDetails(course.id, {
                       date_prevue:    editDate,
@@ -956,10 +1030,18 @@ export default function CourseActions({
                       passager_prenom:   editPassPrenom,
                       passager_nom:      editPassNom,
                       passager_tel:      editPassTel,
+                      passager_email:    editPassEmail,
                     })
                     if (res?.error) { setEditError(res.error); return }
                     setEditSaved(true)
                     setEditOpen(false)
+                    /* Les cases sont pré-cochées sur ce que le changement
+                       concerne vraiment, et seulement si le destinataire est
+                       joignable. Pré-cocher un envoi impossible ferait croire
+                       qu'il est parti. */
+                    setSuite(res)
+                    setPrevenirClient(!!res.client?.concerne && !!res.client?.possible)
+                    setPrevenirChauffeur(!!res.chauffeur?.concerne && !!res.chauffeur?.possible)
                     router.refresh()
                   })
                 }}
@@ -975,6 +1057,161 @@ export default function CourseActions({
               >
                 {pending ? 'Sauvegarde…' : 'Sauvegarder les modifications'}
               </button>
+            </div>
+          )}
+
+          {/* ══ APRÈS LA SAUVEGARDE : PRÉVENIR LE CLIENT ET LE CHAUFFEUR ════
+              Ce panneau est la réponse au dossier du 2026-12-07. Deux courses
+              réelles y ont été modifiées trois fois de suite ; à aucun moment
+              le logiciel n'a proposé d'en avertir qui que ce soit. Le client
+              gardait une confirmation fausse, le chauffeur une date périmée.
+
+              Les textes envoyés viennent des fonctions du projet, jamais
+              d'une phrase écrite ici : règle du projet, née d'un numéro de
+              téléphone inventé parti à une vraie cliente. */}
+          {suite && (
+            <div style={{
+              marginTop: 14, padding: '12px 14px', borderRadius: 10,
+              background: 'rgba(201,168,76,.05)', border: '1px solid var(--gb)',
+            }}>
+              {suite.changements && suite.changements.length === 0 ? (
+                <div style={{ fontSize: 11.5, color: 'var(--t2)', lineHeight: 1.6 }}>
+                  Enregistré — mais <strong>rien n&apos;a changé</strong>. Aucun avis à envoyer :
+                  inutile de déranger le client ou le chauffeur pour une course identique.
+                </div>
+              ) : (
+                <>
+                  <div style={{ fontSize: 9.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--t2)', marginBottom: 8 }}>
+                    Ce qui a changé
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
+                    {suite.changements?.map(c => (
+                      <div key={c.champ} style={{ fontSize: 11.5, lineHeight: 1.5 }}>
+                        <div style={{ color: 'var(--t3)', fontSize: 10 }}>{c.libelle}</div>
+                        <div style={{ color: 'var(--t2)' }}>
+                          <span style={{ textDecoration: 'line-through', opacity: .6 }}>
+                            {c.avant || '(vide)'}
+                          </span>
+                          {' → '}
+                          <strong style={{ color: 'var(--gold)' }}>{c.apres || '(vide)'}</strong>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {envoiBilan ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      {envoiBilan.map((l, i) => (
+                        <div key={i} style={{ fontSize: 11.5, lineHeight: 1.5, color: 'var(--t2)' }}>{l}</div>
+                      ))}
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{ fontSize: 9.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--t2)', marginBottom: 8 }}>
+                        Qui prévenir
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
+                        <label style={{
+                          display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 11.5, lineHeight: 1.5,
+                          color: suite.client?.possible ? 'var(--t1)' : 'var(--t3)',
+                          cursor: suite.client?.possible ? 'pointer' : 'not-allowed',
+                        }}>
+                          <input
+                            type="checkbox"
+                            checked={prevenirClient}
+                            disabled={!suite.client?.possible}
+                            onChange={e => setPrevenirClient(e.target.checked)}
+                            style={{ marginTop: 2, accentColor: 'var(--gold)' }}
+                          />
+                          <span>
+                            Le client — il reçoit une confirmation à jour
+                            <div style={{ color: 'var(--t3)', fontSize: 10.5 }}>
+                              {suite.client?.possible
+                                ? suite.client.email
+                                : 'Aucune adresse e-mail connue : renseignez-la ci-dessus pour pouvoir le prévenir.'}
+                            </div>
+                          </span>
+                        </label>
+
+                        <label style={{
+                          display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 11.5, lineHeight: 1.5,
+                          color: suite.chauffeur?.possible ? 'var(--t1)' : 'var(--t3)',
+                          cursor: suite.chauffeur?.possible ? 'pointer' : 'not-allowed',
+                        }}>
+                          <input
+                            type="checkbox"
+                            checked={prevenirChauffeur}
+                            disabled={!suite.chauffeur?.possible}
+                            onChange={e => setPrevenirChauffeur(e.target.checked)}
+                            style={{ marginTop: 2, accentColor: 'var(--gold)' }}
+                          />
+                          <span>
+                            Le chauffeur affecté — sujet « MODIFIÉ », qu&apos;il repère dans sa liste
+                            <div style={{ color: 'var(--t3)', fontSize: 10.5 }}>
+                              {suite.chauffeur?.possible
+                                ? `${suite.chauffeur.nom ?? 'Chauffeur'} · ${suite.chauffeur.email}`
+                                : course.chauffeur_id
+                                  ? 'Ce chauffeur n’a pas d’adresse e-mail enregistrée.'
+                                  : 'Aucun chauffeur affecté à cette course.'}
+                            </div>
+                          </span>
+                        </label>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          setEnvoiEtat('envoi')
+                          startTransition(async () => {
+                            const r = await prevenirApresModificationAction(
+                              course.id,
+                              suite.modificationId ?? null,
+                              (suite.changements ?? []).map(c => c.champ),
+                              { client: prevenirClient, chauffeur: prevenirChauffeur },
+                            )
+                            const lignes: string[] = []
+                            if (r.error) lignes.push(`Échec : ${r.error}`)
+                            /* Le bilan dit ce que l'ENVOI a répondu, jamais ce
+                               que le clic a demandé. Un bouton pressé ne prouve
+                               pas qu'un message est parti. */
+                            if (prevenirClient) {
+                              lignes.push(r.clientEnvoye
+                                ? `Client prévenu à ${r.clientEmail}.`
+                                : `Client NON prévenu${r.clientEmail ? ` (${r.clientEmail} a été refusée)` : ' : aucune adresse connue'}.`)
+                            }
+                            if (prevenirChauffeur) {
+                              lignes.push(r.chauffeurEnvoye
+                                ? `Chauffeur prévenu à ${r.chauffeurEmail}.`
+                                : `Chauffeur NON prévenu${r.chauffeurEmail ? ` (${r.chauffeurEmail} a été refusée)` : ' : aucune adresse connue'}.`)
+                            }
+                            setEnvoiBilan(lignes)
+                            setEnvoiEtat('fait')
+                            router.refresh()
+                          })
+                        }}
+                        disabled={pending || envoiEtat === 'envoi' || (!prevenirClient && !prevenirChauffeur)}
+                        style={{
+                          width: '100%', padding: '10px', borderRadius: 8, border: 'none',
+                          cursor: (!prevenirClient && !prevenirChauffeur) ? 'not-allowed' : pending ? 'wait' : 'pointer',
+                          background: (!prevenirClient && !prevenirChauffeur) ? 'var(--elevated)' : 'var(--gold)',
+                          color: (!prevenirClient && !prevenirChauffeur) ? 'var(--t3)' : 'var(--base)',
+                          fontSize: 12, fontWeight: 600,
+                          fontFamily: 'var(--font-dm-sans), sans-serif',
+                          opacity: pending ? .6 : 1,
+                        }}
+                      >
+                        {envoiEtat === 'envoi'
+                          ? 'Envoi…'
+                          : (!prevenirClient && !prevenirChauffeur)
+                            ? 'Personne à prévenir'
+                            : 'Envoyer l’avis de modification'}
+                      </button>
+                      <div style={{ fontSize: 10, color: 'var(--t3)', marginTop: 6, lineHeight: 1.5 }}>
+                        Rien ne part sans ce bouton. La course est déjà enregistrée.
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
             </div>
           )}
         </div>

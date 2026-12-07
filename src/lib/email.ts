@@ -1286,7 +1286,12 @@ export async function envoyerInfosCourseEmail(params: InfosCourseParams & {
   const sujet = note
     ? `[OWISE] MODIFIÉ — Course #${ref} – ${fmtDate(datePrevue)} à ${fmtTime(datePrevue)}`
     : `[OWISE] Course #${ref} – ${fmtDate(datePrevue)} à ${fmtTime(datePrevue)}`
-  await send(destinataireEmail, sujet, html)
+  /* Le verdict de `send` REMONTE jusqu'à l'appelant (ajouté le 2026-12-07).
+     Il était avalé ici : l'écran aurait affiché « chauffeur prévenu » sur un
+     envoi que Resend avait refusé. C'est la variante exacte du défaut qui a
+     créé ce dossier — une adresse morte, et un système qui compte l'envoi
+     comme réussi. Un journal ne doit jamais dire plus que ce qui s'est passé. */
+  return await send(destinataireEmail, sujet, html)
 }
 
 // ── 14. Devis commercial ─────────────────────────────────────────────────────

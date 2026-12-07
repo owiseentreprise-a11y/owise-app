@@ -6,6 +6,7 @@ import { buildInfosCourseTexte } from '@/lib/courseMessage'
 import { formaterAParis } from '@/lib/heure'
 import CourseActions from './CourseActions'
 import { stripe } from '@/lib/stripe'
+import { lireHistoriqueModifications } from '@/lib/journal-modifications'
 
 export const dynamic = 'force-dynamic'
 
@@ -150,6 +151,10 @@ export default async function CourseDetailPage({
     }
   }
 
+  /* Le journal des modifications. Rend un tableau vide si la table n'existe
+     pas encore — la fiche s'affiche normalement dans les deux cas. */
+  const historique = await lireHistoriqueModifications(supabase, course.id)
+
   const courseForActions = {
     id: course.id,
     statut,
@@ -179,6 +184,20 @@ export default async function CourseDetailPage({
     passager_prenom: (course as any).passager_prenom ?? null,
     passager_nom: (course as any).passager_nom ?? null,
     passager_tel: (course as any).passager_tel ?? null,
+    /* L'adresse e-mail du passager libre, AJOUTÉE LE 2026-12-07.
+       Elle était affichée sur cette page sans être modifiable : une faute de
+       frappe (`manuboob1` au lieu de `manubood1`) a privé un vrai client de
+       toutes ses confirmations, et il a fallu une requête à la main dans la
+       base de production pour la corriger. */
+    passager_email: passagerLibreEmail,
+    /* `true` quand l'adresse appartient à un COMPTE client : elle vit alors
+       dans la fiche du client, et la modifier ici créerait deux vérités pour
+       une seule personne. L'écran l'affiche en lecture seule dans ce cas. */
+    email_dans_le_compte: !!course.client_id,
+    /* Pour mener d'un clic là où cette adresse se corrige. Sans ce lien,
+       l'écran dit « corrigez-la sur la fiche du client » sans dire laquelle —
+       et il faut repartir chercher le client dans la liste. */
+    client_id: course.client_id ?? null,
     client: clientNom ? { nom: '', prenom: clientNom, telephone: clientTel, entreprise: clientData?.entreprise_nom } : null,
     chauffeur: chauffeurNom ? { nom: '', prenom: chauffeurNom, telephone: chauffeurTel, vehicule: chauffeurVehicule } : null,
     mode_paiement: (course as any).mode_paiement ?? null,
@@ -691,6 +710,64 @@ export default async function CourseDetailPage({
               ))}
             </div>
           </div>
+
+          {/* ══ HISTORIQUE DES MODIFICATIONS ═════════════════════════════════
+              Répond à une question posée à voix haute le 2026-12-07 et à
+              laquelle rien, dans le logiciel, ne pouvait répondre : « tu as
+              envoyé le mail au client ? ». Il a fallu chercher dans les
+              journaux d'envoi.
+
+              Ce bloc ne s'affiche que s'il y a quelque chose à montrer :
+              tant que la migration `20261207000000_courses_modifications.sql`
+              n'est pas appliquée, la liste est vide et la section disparaît
+              — pas d'erreur, pas de cadre creux. */}
+          {historique.length > 0 && (
+            <div style={{
+              background: 'var(--surface)', border: '1px solid var(--gb)',
+              borderRadius: 12, padding: '18px 20px', marginTop: 16,
+            }}>
+              <div style={{ fontSize: 9.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--t2)', marginBottom: 12 }}>
+                Modifications ({historique.length})
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {historique.map(m => (
+                  <div key={m.id} style={{ borderLeft: '2px solid var(--gb)', paddingLeft: 12 }}>
+                    <div style={{
+                      fontSize: 10.5, color: 'var(--t3)', marginBottom: 5,
+                      fontFamily: 'var(--font-jetbrains), monospace',
+                    }}>
+                      {fmt(m.modifiee_le, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 3, marginBottom: 6 }}>
+                      {m.changements.map((c, i) => (
+                        <div key={i} style={{ fontSize: 11.5, lineHeight: 1.5, color: 'var(--t2)' }}>
+                          <span style={{ color: 'var(--t3)' }}>{c.libelle} : </span>
+                          <span style={{ textDecoration: 'line-through', opacity: .55 }}>{c.avant || '(vide)'}</span>
+                          {' → '}
+                          <strong style={{ color: 'var(--t1)' }}>{c.apres || '(vide)'}</strong>
+                        </div>
+                      ))}
+                    </div>
+                    {/* L'adresse SERVIE, et pas seulement « prévenu » : les
+                        envois du dossier fondateur partaient vers une boîte
+                        inexistante, et le système les comptait comme réussis. */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 10.5 }}>
+                      <span style={{ color: m.client_prevenu_le ? 'var(--grn)' : 'var(--amb)' }}>
+                        {m.client_prevenu_le
+                          ? `Client prévenu · ${m.client_prevenu_a}`
+                          : 'Client non prévenu'}
+                      </span>
+                      <span style={{ color: m.chauffeur_prevenu_le ? 'var(--grn)' : 'var(--amb)' }}>
+                        {m.chauffeur_prevenu_le
+                          ? `Chauffeur prévenu · ${m.chauffeur_prevenu_a}`
+                          : 'Chauffeur non prévenu'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ── Colonne droite (actions) ── */}

@@ -14,6 +14,13 @@ import { detourKm } from '@/lib/geo'
 import { dateCourse, heureCourse, instantDepuisSaisieParis } from '@/lib/heure'
 import { vehiculePourBase } from '@/lib/vehicule'
 import { chargerParametres } from '@/lib/tarification'
+import {
+  comparerCourse, concerneLeClient, concerneLeChauffeur, emailCorrige,
+  phrasePourLeClient, phrasePourLeChauffeur,
+  CHAMPS_MODIFIABLES, LIBELLE_DU_CHAMP,
+  type Changement, type ChampsModifiables, type NomDeChamp,
+} from '@/lib/modifications-course'
+import { journaliserModification, marquerPrevenu } from '@/lib/journal-modifications'
 
 export async function assignerChauffeur(courseId: string, chauffeurId: string | null): Promise<void> {
   // Vérification admin via JWT (anon key)
@@ -258,6 +265,46 @@ export async function modifierNotes(courseId: string, notes: string): Promise<vo
   revalidatePath(`/admin/courses/${courseId}`)
 }
 
+/** Les champs lus avant ET après une modification, pour pouvoir les comparer. */
+const CHAMPS_COMPARES =
+  'date_prevue, type_vehicule, nb_passagers, adresse_depart, adresse_arrivee, etapes,' +
+  ' num_vol_train, terminal, heure_arrivee_vol, passager_prenom, passager_nom,' +
+  ' passager_tel, passager_email'
+
+/**
+ * Une adresse e-mail est-elle plausible ?
+ *
+ * Volontairement sommaire : il s'agit d'arrêter une saisie manifestement
+ * cassée (« manubood1 », « @hotmail.fr », un espace au milieu), pas de
+ * certifier qu'une boîte existe. Aucune expression régulière ne sait faire ça
+ * — seule une tentative d'envoi le dit, et c'est pour cette raison que le
+ * verdict d'envoi est enregistré dans le journal des modifications.
+ */
+function emailPlausible(valeur: string): boolean {
+  const v = valeur.trim()
+  if (/\s/.test(v)) return false
+  const parties = v.split('@')
+  if (parties.length !== 2) return false
+  const [local, domaine] = parties
+  if (!local || !domaine) return false
+  if (!domaine.includes('.')) return false
+  if (domaine.startsWith('.') || domaine.endsWith('.') || domaine.includes('..')) return false
+  return true
+}
+
+/** Ce que l'écran reçoit après une sauvegarde : quoi a changé, et qui prévenir. */
+export type ResultatModification = {
+  error?: string
+  /** La liste rédigée de ce qui a changé. Vide si rien n'a bougé. */
+  changements?: Changement[]
+  /** La ligne du journal, à repasser à `prevenirApresModificationAction`. */
+  modificationId?: string | null
+  /** Le client peut-il être prévenu, et à quelle adresse. */
+  client?: { possible: boolean; email: string | null; concerne: boolean }
+  /** Le chauffeur affecté peut-il être prévenu, et qui est-ce. */
+  chauffeur?: { possible: boolean; nom: string | null; email: string | null; concerne: boolean }
+}
+
 /**
  * Modifie une course déjà créée.
  *
@@ -270,6 +317,30 @@ export async function modifierNotes(courseId: string, notes: string): Promise<vo
  *
  * Sur 18 courses réelles au 2026-09-21 : 9 portaient un passager nommé,
  * 7 un numéro de vol, 4 une étape.
+ *
+ * L'ADRESSE E-MAIL DU CLIENT, AJOUTÉE LE 2026-12-07
+ *
+ * Elle manquait, et c'est le défaut le plus coûteux qu'ait connu cet écran.
+ * Un client a écrit qu'il n'avait jamais reçu sa confirmation : son adresse
+ * portait une faute de frappe (`manuboob1` au lieu de `manubood1`). L'écran
+ * AFFICHAIT cette adresse sans permettre de la corriger — il a fallu une
+ * requête à la main dans la base de production pour la réparer. Tous les
+ * envois précédents étaient partis dans le vide, et le système les avait
+ * comptés comme réussis.
+ *
+ * Elle n'est modifiable que pour un passager saisi librement. Quand la course
+ * porte un `client_id`, l'adresse vit dans le compte et se change depuis la
+ * fiche du client : la modifier ici créerait deux vérités pour une seule
+ * personne.
+ *
+ * CE QUE CETTE FONCTION REND, ET POURQUOI
+ *
+ * Elle ne se contente plus d'écrire. Elle lit l'état AVANT, compare, consigne,
+ * et rend la liste de ce qui a changé avec les destinataires à prévenir. Sans
+ * cela, une modification était silencieuse : le client gardait une
+ * confirmation devenue fausse et le chauffeur une date périmée dans son
+ * planning. L'envoi lui-même reste une décision de l'exploitant — voir
+ * `prevenirApresModificationAction`.
  *
  * Une chaîne vide est enregistrée comme `null`, jamais comme `''` : le reste de
  * l'application teste l'absence d'information avec `?? `, et une chaîne vide
@@ -290,21 +361,41 @@ export async function modifierCourseDetails(
     passager_prenom?: string
     passager_nom?: string
     passager_tel?: string
+    passager_email?: string
   }
-): Promise<{ error?: string } | void> {
-  await requireAdminClient()
+): Promise<ResultatModification> {
+  const authClient = await requireAdminClient()
+  const { data: { user } } = await authClient.auth.getUser()
   const supabase = createAdminClient()
+
   if (!data.adresse_depart || !data.adresse_arrivee || !data.date_prevue) {
     return { error: 'Champs obligatoires manquants' }
   }
+
+  /* L'ÉTAT AVANT, lu avant toute écriture. C'est la seule occasion : après
+     l'UPDATE il a disparu, et plus rien ne peut dire ce qui a changé. */
+  const { data: avant } = await supabase
+    .from('courses')
+    .select(`${CHAMPS_COMPARES}, client_id, chauffeur_id`)
+    .eq('id', courseId)
+    .single()
+  if (!avant) return { error: 'Course introuvable.' }
+
   const vide = (s?: string) => (s ?? '').trim() || null
   const etapes = (data.etapes ?? []).map(e => e.trim()).filter(Boolean)
 
-  // La saisie de l'admin est une heure de Paris : elle doit devenir un instant
-  // reel avant d'entrer en base. Ecrite telle quelle, elle etait relue comme
-  // une heure universelle et la course avancait de deux heures a chaque
-  // modification (retour de Mme Bouchard, 2026-09-23).
-  const { error } = await supabase.from('courses').update({
+  /* L'adresse e-mail n'appartient à cet écran que pour un passager libre. */
+  const emailModifiable = !(avant as any).client_id
+  const emailSaisi = (data.passager_email ?? '').trim()
+  if (emailModifiable && emailSaisi && !emailPlausible(emailSaisi)) {
+    return { error: `« ${emailSaisi} » n’est pas une adresse e-mail valable. Vérifiez l’arobase et le domaine.` }
+  }
+
+  const aEcrire: Record<string, unknown> = {
+    // La saisie de l'admin est une heure de Paris : elle doit devenir un instant
+    // reel avant d'entrer en base. Ecrite telle quelle, elle etait relue comme
+    // une heure universelle et la course avancait de deux heures a chaque
+    // modification (retour de Mme Bouchard, 2026-09-23).
     date_prevue:       instantDepuisSaisieParis(data.date_prevue).toISOString(),
     type_vehicule:     vehiculePourBase(data.type_vehicule),
     nb_passagers:      data.nb_passagers,
@@ -317,10 +408,208 @@ export async function modifierCourseDetails(
     passager_prenom:   vide(data.passager_prenom),
     passager_nom:      vide(data.passager_nom),
     passager_tel:      vide(data.passager_tel),
-  }).eq('id', courseId)
+  }
+  if (emailModifiable) aEcrire.passager_email = vide(data.passager_email)
+
+  const { error } = await supabase.from('courses').update(aEcrire).eq('id', courseId)
   if (error) return { error: error.message }
+
   revalidatePath(`/admin/courses/${courseId}`)
   revalidatePath('/admin/courses')
+  revalidatePath('/admin/planning')
+
+  /* Comparé sur les valeurs RÉELLEMENT écrites, pas sur la saisie brute :
+     `date_prevue` a été convertie, `type_vehicule` normalisé et les vides
+     ramenés à `null`. Comparer la saisie annoncerait des changements
+     imaginaires à chaque ouverture du formulaire. */
+  const changements = comparerCourse(
+    avant as Partial<ChampsModifiables>,
+    { ...(avant as Partial<ChampsModifiables>), ...aEcrire } as Partial<ChampsModifiables>,
+  )
+
+  const modificationId = await journaliserModification(
+    supabase, courseId, changements, user?.id ?? null,
+  )
+
+  /* À qui PEUT-ON écrire ? Question distincte de « qui est concerné » : un
+     client sans adresse connue est concerné sans être joignable, et l'écran
+     doit le dire au lieu de laisser croire qu'un avis est parti. */
+  const emailClient = await emailDuPassager(supabase, {
+    client_id: (avant as any).client_id,
+    passager_email: emailModifiable ? vide(data.passager_email) : (avant as any).passager_email,
+  })
+
+  let chauffeurNom: string | null = null
+  let chauffeurEmail: string | null = null
+  const chauffeurId: string | null = (avant as any).chauffeur_id ?? null
+  if (chauffeurId) {
+    const [profilRes, email] = await Promise.all([
+      supabase.from('profiles').select('prenom, nom').eq('id', chauffeurId).single(),
+      getUserEmail(chauffeurId),
+    ])
+    chauffeurNom = profilRes.data
+      ? `${profilRes.data.prenom ?? ''} ${profilRes.data.nom ?? ''}`.trim() || null
+      : null
+    chauffeurEmail = email
+  }
+
+  return {
+    changements,
+    modificationId,
+    client: {
+      possible: !!emailClient,
+      email: emailClient,
+      /* Une adresse e-mail corrigée justifie un envoi à elle seule : jusque-là
+         le client n'avait RIEN reçu. */
+      concerne: concerneLeClient(changements) || emailCorrige(changements),
+    },
+    chauffeur: {
+      possible: !!chauffeurEmail,
+      nom: chauffeurNom,
+      email: chauffeurEmail,
+      concerne: !!chauffeurId && concerneLeChauffeur(changements),
+    },
+  }
+}
+
+/**
+ * Prévient le client et/ou le chauffeur qu'une course vient d'être modifiée.
+ *
+ * POURQUOI C'EST UNE ACTION SÉPARÉE
+ *
+ * L'envoi n'est pas automatique, et ce n'est pas un oubli. Une modification
+ * arrive souvent par petites touches — on corrige l'adresse, on relit, on
+ * ajuste l'heure, on enregistre à nouveau. Un envoi à chaque sauvegarde
+ * inonderait un vrai client de messages contradictoires. L'exploitant voit
+ * donc ce qui a changé, et décide.
+ *
+ * Ce qu'il ne décide pas, en revanche, c'est la RÉDACTION : les deux messages
+ * sortent des fonctions du projet (`envoyerConfirmationClient`,
+ * `envoyerInfosCourseEmail`), jamais d'un texte écrit à la main. Règle du
+ * projet, née d'un numéro de téléphone inventé parti à une cliente.
+ *
+ * LE VERDICT EST CELUI DE L'ENVOI, PAS CELUI DU CLIC
+ *
+ * Chaque envoi rend `true` ou `false` selon ce que Resend a réellement
+ * accepté, et seul un `true` pose la date dans le journal. C'est le cœur du
+ * dossier fondateur : des messages comptés comme partis alors qu'ils
+ * s'adressaient à une boîte inexistante.
+ */
+export async function prevenirApresModificationAction(
+  courseId: string,
+  modificationId: string | null,
+  champsChanges: NomDeChamp[],
+  cibles: { client: boolean; chauffeur: boolean },
+): Promise<{
+  error?: string
+  clientEnvoye?: boolean
+  clientEmail?: string | null
+  chauffeurEnvoye?: boolean
+  chauffeurEmail?: string | null
+}> {
+  await requireAdminClient()
+  const supabase = createAdminClient()
+
+  if (!cibles.client && !cibles.chauffeur) return {}
+
+  const { data: course } = await supabase
+    .from('courses')
+    .select(`id, ref, ${CHAMPS_COMPARES}, client_id, chauffeur_id, notes, paiement_a_bord, prix_estime, prix_final`)
+    .eq('id', courseId)
+    .single()
+  if (!course) return { error: 'Course introuvable.' }
+
+  const c = course as any
+  const ref: string = c.ref ?? courseId.slice(-6).toUpperCase()
+  const etapesCourse: string[] | null = Array.isArray(c.etapes)
+    ? (c.etapes as unknown[]).filter((e): e is string => typeof e === 'string' && !!e.trim())
+    : null
+
+  /* Les champs viennent de l'écran : on ne garde que des noms connus, et on
+     s'en sert UNIQUEMENT pour rédiger l'encart. Aucun d'eux ne décide d'une
+     écriture ni d'un destinataire. */
+  const connus = champsChanges.filter((ch): ch is NomDeChamp => CHAMPS_MODIFIABLES.includes(ch))
+  const pourPhrase: Changement[] = connus.map(champ => ({
+    champ, libelle: LIBELLE_DU_CHAMP[champ], avant: '', apres: champ === 'passager_email' ? 'x' : '',
+  }))
+
+  const resultat: {
+    clientEnvoye?: boolean; clientEmail?: string | null
+    chauffeurEnvoye?: boolean; chauffeurEmail?: string | null
+  } = {}
+
+  if (cibles.client) {
+    const email = await emailDuPassager(supabase, c)
+    resultat.clientEmail = email
+    if (!email) {
+      resultat.clientEnvoye = false
+    } else {
+      const parti = await envoyerConfirmationClient({
+        clientEmail: email,
+        clientPrenom: c.passager_prenom ?? 'Madame, Monsieur',
+        adresseDepart: c.adresse_depart,
+        adresseArrivee: c.adresse_arrivee,
+        datePrevue: c.date_prevue,
+        typeVehicule: c.type_vehicule,
+        nbPassagers: c.nb_passagers ?? 1,
+        prixEstime: c.prix_final ?? c.prix_estime,
+        refCourse: ref,
+        etapes: etapesCourse,
+        note: phrasePourLeClient(pourPhrase),
+      })
+      resultat.clientEnvoye = parti
+      if (parti) await marquerPrevenu(supabase, modificationId, 'client', email)
+    }
+  }
+
+  if (cibles.chauffeur) {
+    if (!c.chauffeur_id) {
+      resultat.chauffeurEnvoye = false
+      resultat.chauffeurEmail = null
+    } else {
+      const [profilRes, email] = await Promise.all([
+        supabase.from('profiles').select('prenom, nom').eq('id', c.chauffeur_id).single(),
+        /* L'adresse du chauffeur vit dans `auth.users`, PAS dans la colonne
+           `chauffeurs.email` — celle-ci est vide pour les 7 chauffeurs
+           enregistrés (mesuré le 2026-12-07). La lire conclurait à tort
+           « ce chauffeur n'a pas d'adresse ». */
+        getUserEmail(c.chauffeur_id),
+      ])
+      resultat.chauffeurEmail = email
+      if (!email) {
+        resultat.chauffeurEnvoye = false
+      } else {
+        const nom = profilRes.data
+          ? `${profilRes.data.prenom ?? ''} ${profilRes.data.nom ?? ''}`.trim() || null
+          : null
+        const parti = await envoyerInfosCourseEmail({
+          destinataireEmail: email,
+          destinataireNom: nom,
+          ref,
+          adresseDepart: c.adresse_depart,
+          adresseArrivee: c.adresse_arrivee,
+          etapes: etapesCourse,
+          datePrevue: c.date_prevue,
+          nbPassagers: c.nb_passagers,
+          typeVehicule: c.type_vehicule,
+          numVolTrain: c.num_vol_train,
+          terminal: c.terminal,
+          heureArriveeVol: c.heure_arrivee_vol,
+          passagerNom: `${c.passager_prenom ?? ''} ${c.passager_nom ?? ''}`.trim() || null,
+          passagerTel: c.passager_tel,
+          notes: c.notes,
+          paiementABord: c.paiement_a_bord ?? false,
+          prix: c.prix_final ?? c.prix_estime,
+          note: phrasePourLeChauffeur(pourPhrase),
+        })
+        resultat.chauffeurEnvoye = parti
+        if (parti) await marquerPrevenu(supabase, modificationId, 'chauffeur', email)
+      }
+    }
+  }
+
+  revalidatePath(`/admin/courses/${courseId}`)
+  return resultat
 }
 
 /**
