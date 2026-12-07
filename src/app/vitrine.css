@@ -201,7 +201,15 @@ html:has(.vt) .cookie-overlay {
 
   /* ── Surfaces sombres (le premier écran et le bandeau le sont déjà) ──── */
   --nuit:#09091A;             /* fond du premier écran, du bandeau, du curseur */
-  --nuit-rvb:9,9,26;          /* vignette cinématique du premier écran */
+  --nuit-rvb:9,9,26;
+  /* L'OMBRE DU PREMIER ECRAN, separee du fond.
+     La vignette assombrissait avec `--nuit-rvb`, qui est chaud dans la
+     palette A (14,11,8 = brun pur). A 72 % d'opacite, elle repeignait en brun
+     TOUT ce qui passait dessous — mesure : six photos ayant jusqu'a 26 % de
+     froid retombaient a 2-3 % une fois sur la page. Une ombre n'a pas a
+     porter l'identite de la marque : l'or et le chocolat restent sur les
+     titres, les boutons et les cartes. */
+  --vignette-rvb:9,9,26;      /* vignette cinématique du premier écran */
   --nuit-haute:#181832;
   --nuit-basse:#0E0E22;
   --nuit-degrade-1:#14142B;
@@ -1594,22 +1602,76 @@ nav.scrolled{
   min-height:100dvh;
 }
 
-/* Photo de fond du hero — vraie photo (Pexels, cf. skill photo-library) */
+/* Photo de fond du hero — vraie photo (Pexels, cf. skill photo-library)
+
+   MESURE DU 2026-12-06 sur le site en ligne : 98 % des pixels colorés du
+   premier écran tenaient dans UNE SEULE teinte (brun-orangé, 10-39°), et la
+   luminosité moyenne était de 32 sur 255. Un lavis uniforme. C'est de là que
+   venait l'impression de « feuille HTML » — pas d'un manque d'animation :
+   l'écran en portait déjà sept qui tournaient.
+
+   La photo était écrasée DEUX fois avant même la vignette : opacité 0,52,
+   puis brightness(0,82) et saturate(0,75). Il n'en restait presque rien et le
+   brun du fond remplissait tout. On desserre l'étau : l'écran retrouve du
+   clair et du foncé, donc de la profondeur.
+
+   LA DÉRIVE : 60 secondes par aller-retour. Trop lente pour qu'on la remarque
+   image par image, assez pour que l'écran ne soit jamais tout à fait
+   immobile. Uniquement sur `transform`, comme l'exige la charte du projet
+   (« animations : uniquement sur transform et opacity ») : le navigateur ne
+   repeint rien, la carte graphique s'en charge. L'échelle ne descend jamais
+   sous 1.08, donc aucun bord de photo ne peut apparaître pendant la dérive. */
 .hero-photo-overlay{
   position:absolute;inset:0;
-  background:url('/brand_assets/hero-paris-night.webp') center 40% / cover no-repeat,
+  /* Photo retenue le 2026-12-07 apres mesure de six candidates POSEES SUR LA
+     VRAIE PAGE : 88 % de teintes chaudes et 10 % de froides une fois sous la
+     vignette, contre 97 % / 2 % pour la precedente. Le chaud reste le patron
+     — condition posee par l'exploitant — avec enfin un contrepoint.
+     Robert So (Pexels), licence Pexels. Image DECORATIVE : elle ne
+     represente aucun vehicule, lieu ou personne reels d'Owise.
+     Attribution complete : public/brand_assets/hero-voiture-nuit.credit.txt
+     L'ancienne, `hero-paris-night.webp`, reste en service comme image
+     d'apercu au partage sur les reseaux — sa description nomme les
+     Champs-Elysees, on ne la rend pas fausse. */
+  background:url('/brand_assets/hero-voiture-nuit.webp') center 55% / cover no-repeat,
              linear-gradient(135deg,var(--t1) 0%,var(--nuit-degrade-1) 50%,var(--nuit-degrade-2) 100%);
-  opacity:0.52;
-  filter:saturate(0.75) brightness(0.82);
+  opacity:0.74;
+  filter:saturate(0.98) brightness(1);
+  transform:scale(1.08);
+  will-change:transform;
+  animation:hero-derive 60s ease-in-out infinite alternate;
+}
+@keyframes hero-derive{
+  from{transform:scale(1.08) translate3d(0,0,0)}
+  to  {transform:scale(1.14) translate3d(-1.2%,-0.9%,0)}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero-photo-overlay{animation:none;transform:scale(1.08)}
 }
 
 /* Vignette cinématique */
 .hero-vignette{
   position:absolute;inset:0;
   background:
-    linear-gradient(to bottom,rgba(var(--nuit-rvb),.72) 0%,rgba(var(--nuit-rvb),.05) 45%,rgba(var(--nuit-rvb),.72) 100%),
-    radial-gradient(ellipse 120% 90% at 50% 50%,transparent 20%,rgba(var(--nuit-rvb),.55) 100%);
+    linear-gradient(to bottom,rgba(var(--vignette-rvb),.56) 0%,rgba(var(--vignette-rvb),.03) 45%,rgba(var(--vignette-rvb),.60) 100%),
+    radial-gradient(ellipse 120% 90% at 50% 50%,transparent 24%,rgba(var(--vignette-rvb),.40) 100%);
 }
+
+/* LE VOILE DU MENU.
+   Mesure du 2026-12-07 : avec la photo plus claire, le lien « Autocar » est
+   tombe de 6,4:1 a 4,2:1, sous le seuil de 4,5:1. C'est le lien dore, donc
+   la couleur la moins lumineuse de la barre — c'est lui qui cede en premier.
+   On ne l'eclaircit pas : il doit rester dore, c'est ce qui le met en avant.
+   On assombrit la bande ou vit le menu, sur 110 px seulement, sans jamais
+   atteindre le titre. Le voile profite a TOUS les liens, et il tiendra si la
+   photo change encore. */
+.hero-vignette::after{
+  content:'';
+  position:absolute;inset:0 0 auto 0;height:110px;
+  pointer-events:none;
+  background:linear-gradient(to bottom,rgba(var(--vignette-rvb),.62) 0%,rgba(var(--vignette-rvb),.28) 55%,transparent 100%);
+}
+
 
 /* Orbs — adaptées au fond sombre */
 .orb-1{background:radial-gradient(ellipse,rgba(var(--or-rvb),.07) 0%,transparent 70%)}
@@ -2153,6 +2215,9 @@ html:has(.ac) .cookie-overlay {
   /* ── Les surfaces déjà sombres descendent d'un cran, en chaud ───────── */
   --nuit:#0E0B08;             /* premier écran, bandeau de consentement */
   --nuit-rvb:14,11,8;
+  /* L'ombre, elle, reste neutre : c'est elle qui ecrasait tout en brun.
+     Le fond (`--nuit`) demeure chaud, lui, et le bandeau aussi. */
+  --vignette-rvb:10,10,16;
   --nuit-haute:#2E241B;
   --nuit-basse:#1F1813;
   --nuit-degrade-1:#241C15;

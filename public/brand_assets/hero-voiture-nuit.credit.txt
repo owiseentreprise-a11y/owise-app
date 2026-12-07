@@ -1,0 +1,16 @@
+Photo d'accueil du site Owise — fond decoratif du premier ecran.
+
+Source      : Pexels
+Auteur      : Robert So
+Profil      : https://www.pexels.com/@robertkso
+Page photo  : https://www.pexels.com/photo/sleek-black-car-in-motion-on-night-city-street-35899084/
+Licence     : Pexels License (usage commercial autorise, sans attribution
+              obligatoire ; conservee ici par principe)
+Description : Black car driving fast through vibrant city lights at night. Urban street scene with colorful motion blur.
+Orientation : paysage
+Mesure sur la page d'accueil : 88 % de teintes chaudes, 10 % de froides,
+luminosite moyenne 43/255, lisibilite du titre 10,3:1.
+
+IMPORTANT : image DECORATIVE. Elle ne represente ni un vehicule, ni un lieu,
+ni une personne reels d'Owise, et ne doit jamais etre presentee comme telle.
+Integree le 2026-12-07.
