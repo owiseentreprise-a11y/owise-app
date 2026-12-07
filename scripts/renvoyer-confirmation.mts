@@ -92,23 +92,20 @@ if (!email && course.client_id) {
 if (!email) { console.log('ARRET — aucune adresse e-mail sur cette course ni sur son compte.'); process.exit(1) }
 
 /* ── L'aller-retour ───────────────────────────────────────────────────────
-   On cherche une course du MEME client, posterieure, qui refait le trajet en
-   sens inverse. On ne l'apparie que si les deux adresses se correspondent :
-   deux courses du meme jour vers des endroits differents ne sont pas un
-   aller-retour, et les confondre inventerait un trajet. */
-let retour: { datePrevue: string; adresseArrivee?: string } | null = null
-if (!SANS_RETOUR) {
-  const { data: voisines } = await admin.from('courses').select(CHAMPS)
-    .eq('passager_email', course.passager_email)
-    .gt('date_prevue', course.date_prevue)
-    .order('date_prevue', { ascending: true })
-    .limit(5)
-  const memeLieu = (a?: string | null, b?: string | null) =>
-    !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
-  const r = (voisines ?? []).find(v =>
-    memeLieu(v.adresse_depart, course.adresse_arrivee) && memeLieu(v.adresse_arrivee, course.adresse_depart))
-  if (r) retour = { datePrevue: r.date_prevue as string, adresseArrivee: r.adresse_arrivee as string }
-}
+   La regle vit dans UN SEUL endroit : `src/lib/aller-retour.ts`, que l'ecran
+   d'administration appelle aussi.
+
+   Elle etait ecrite ici, en ligne, et l'ecran ne l'avait pas du tout : le
+   panneau « prevenir le client » livre le 2026-12-07 envoyait une
+   confirmation ne parlant que d'un trajet. Deux endroits, deux comportements,
+   et le plus utilise etait le mauvais.
+
+   La version qui vivait ici avait deux faiblesses, corrigees au passage :
+   elle ne cherchait que sur `passager_email` (donc rien pour une course
+   rattachee a un compte), et elle prenait le premier miroir trouve au lieu du
+   plus proche — deux voyages Creil->CDG a trois mois d'ecart s'y melangeaient. */
+const { trouverRetour } = await import('../src/lib/aller-retour')
+const retour = SANS_RETOUR ? null : await trouverRetour(admin, course as any)
 
 const fr = (d: string) => new Date(d).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' })
 const prenom = course.passager_prenom ?? 'Madame, Monsieur'

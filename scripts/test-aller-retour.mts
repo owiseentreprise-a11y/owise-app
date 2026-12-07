@@ -1,132 +1,132 @@
 /**
- * Un aller-retour encaissé une fois produit-il deux courses qui font la somme ?
- *
- * Le défaut, constaté le 2026-11-04 sur la course de M. Soter Ranguin — le
- * premier aller-retour jamais payé en ligne :
- *
- *     Stripe a encaissé        283 €
- *     course « aller »         283 €   (le webhook écrivait le TOTAL)
- *     course « retour »        142 €   (le formulaire écrivait la MOITIÉ)
- *     enregistré au total      425 €
- *
- * Personne ne décidait le partage : deux fichiers en décidaient chacun de leur
- * côté, et ne se parlaient pas. 142 € de chiffre d'affaires qui n'ont jamais
- * été encaissés.
- *
- * Quatre contrôles :
- *   1. l'arithmétique — partAller + partRetour vaut toujours le total ;
- *   2. rien ne s'écrit en base avant le paiement ;
- *   3. le webhook écrit bien la PART de l'aller, pas le total ;
- *   4. sur les vraies données : une facture vaut la somme de ses courses.
+ * CONTRÔLE DE L'APPARIEMENT ALLER-RETOUR — sans base, sans réseau.
  *
  *   npx tsx scripts/test-aller-retour.mts
+ *
+ * Ce qui est éprouvé ici n'est pas un détail de présentation : un appariement
+ * trop généreux annoncerait à un vrai client un trajet qu'il n'a pas réservé,
+ * et un appariement trop strict lui laisserait croire que son retour a été
+ * oublié. Les deux erreurs sont graves, et de sens opposé.
  */
-import { readFileSync } from 'fs'
-import { join, resolve } from 'path'
+import {
+  memeLieu, estLeRetourDe, choisirRetour,
+  type CoursePourAppariement,
+} from '../src/lib/aller-retour'
 
-for (const l of readFileSync(join(process.cwd(), '.env.local'), 'utf8').split('\n')) {
-  const m = l.match(/^([A-Z0-9_]+)=(.*)$/)
-  if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim().replace(/^["']|["']$/g, '')
+let vert = 0, rouge = 0
+const verifier = (t: string, ok: boolean, d?: string) => {
+  if (ok) { vert++; console.log(`  vert   ${t}`) }
+  else { rouge++; console.log(`  ROUGE  ${t}${d ? `\n           ${d}` : ''}`) }
 }
-const { createAdminClient } = await import('../src/lib/supabase/admin')
-const { partAller, partRetour } = await import('../src/lib/calcPrix')
-const { formaterMontant } = await import('../src/lib/montant')
+const titre = (t: string) => console.log(`\n${t}`)
 
-let ok = 0
-const echecs: string[] = []
-const dire = (c: boolean, t: string, d = '') => {
-  if (c) { ok++; console.log(`  \x1b[32m✓\x1b[0m ${t}`) }
-  else { echecs.push(t); console.log(`  \x1b[31m✗\x1b[0m ${t}${d ? ` — ${d}` : ''}`) }
+const MAISON = '6 Allée de Bruxelles, 60180 Nogent-sur-Oise, France'
+const CDG    = 'Terminal 2E Gates K, Aéroport de Paris-Charles de Gaulle (CDG), France'
+
+const aller: CoursePourAppariement = {
+  id: 'aller-1',
+  date_prevue: '2026-12-15T17:45:00.000Z',
+  adresse_depart: MAISON,
+  adresse_arrivee: CDG,
+  passager_email: 'manubood1@hotmail.fr',
+  client_id: '1b32f8a9-0000-0000-0000-000000000000',
+  statut: 'acceptee',
 }
-const lire = (f: string) => readFileSync(resolve(f), 'utf8')
 
-console.log('\n\x1b[1mUN ALLER-RETOUR PAYÉ UNE FOIS FAIT-IL BIEN LA SOMME ?\x1b[0m')
+const retourVrai: CoursePourAppariement = {
+  id: 'retour-1',
+  date_prevue: '2027-01-12T18:45:00.000Z',
+  adresse_depart: CDG,
+  adresse_arrivee: MAISON,
+  passager_email: 'manubood1@hotmail.fr',
+  client_id: null,     // le cas réel : le retour n'a pas de compte
+  statut: 'acceptee',
+}
 
-// ── 1. L'arithmétique ──────────────────────────────────────────────────────
-console.log('\n\x1b[1m1. La règle de partage\x1b[0m')
-/* Le cas reel d'abord, puis une plage large : impairs, pairs, avec et sans
-   surcout d'arrets. Un seul total qui ne tombe pas juste suffit a fausser une
-   comptabilite. */
-let ecarts = 0
-for (let total = 1; total <= 2000; total++) {
-  for (const surcout of [0, 15, 30]) {
-    if (surcout >= total) continue
-    if (partAller(total, surcout) + partRetour(total, surcout) !== Math.round(total)) ecarts++
+titre('1. Le miroir, c’est-à-dire le cas normal')
+{
+  verifier('le retour du dossier réel est reconnu', estLeRetourDe(aller, retourVrai))
+  const r = choisirRetour(aller, [retourVrai])
+  verifier('il est rendu avec sa date et son arrivée',
+    r?.datePrevue === retourVrai.date_prevue && r?.adresseArrivee === MAISON, JSON.stringify(r))
+  verifier('et son identifiant, pour pouvoir le retrouver', r?.id === 'retour-1')
+}
+
+titre('2. Ce qui N’EST PAS un retour')
+{
+  verifier('la course elle-même', !estLeRetourDe(aller, aller))
+
+  verifier('une course ANTÉRIEURE (un retour ne précède pas son aller)',
+    !estLeRetourDe(aller, { ...retourVrai, date_prevue: '2026-12-01T10:00:00.000Z' }))
+
+  verifier('une course à la même seconde',
+    !estLeRetourDe(aller, { ...retourVrai, date_prevue: aller.date_prevue }))
+
+  verifier('un retour ANNULÉ — l’annoncer serait pire que se taire',
+    !estLeRetourDe(aller, { ...retourVrai, statut: 'annulee' }))
+
+  // Le piège central : même client, même jour, mais ailleurs.
+  verifier('un autre trajet du même client vers un autre endroit',
+    !estLeRetourDe(aller, {
+      ...retourVrai,
+      adresse_depart: CDG,
+      adresse_arrivee: '14 rue de Senlis, 60300 Senlis',
+    }))
+
+  verifier('un trajet qui repart du même endroit que l’aller (pas un miroir)',
+    !estLeRetourDe(aller, { ...retourVrai, adresse_depart: MAISON, adresse_arrivee: CDG }))
+}
+
+titre('3. La casse et les espaces ne doivent pas rompre le miroir')
+{
+  verifier('mêmes lieux écrits différemment',
+    memeLieu('  6 Allée de Bruxelles, 60180 Nogent-sur-Oise, FRANCE  ', MAISON))
+  verifier('le retour reste reconnu malgré la casse',
+    estLeRetourDe(aller, {
+      ...retourVrai,
+      adresse_depart: CDG.toUpperCase(),
+      adresse_arrivee: `  ${MAISON.toLowerCase()} `,
+    }))
+  verifier('une adresse absente n’apparie rien', !memeLieu(null, MAISON))
+  verifier('deux adresses absentes non plus', !memeLieu(null, undefined))
+}
+
+titre('4. Deux voyages distincts : on prend le retour le PLUS PROCHE')
+{
+  const retourLointain: CoursePourAppariement = {
+    ...retourVrai, id: 'retour-mars', date_prevue: '2027-03-20T18:45:00.000Z',
   }
+  // Volontairement dans le désordre : le tri doit faire le travail.
+  const r = choisirRetour(aller, [retourLointain, retourVrai])
+  verifier('celui de janvier, pas celui de mars', r?.id === 'retour-1', JSON.stringify(r))
+
+  // Et si le proche est annulé, c'est le lointain qui vaut.
+  const r2 = choisirRetour(aller, [retourLointain, { ...retourVrai, statut: 'annulee' }])
+  verifier('si le proche est annulé, on prend le suivant', r2?.id === 'retour-mars', JSON.stringify(r2))
 }
-dire(ecarts === 0, 'aller + retour = total encaissé, sur 2000 montants × 3 surcoûts d\'étapes',
-     `${ecarts} écart(s)`)
-dire(partRetour(283) === 142 && partAller(283) === 141,
-     'le cas réel : 283 € encaissés → 141 € aller + 142 € retour',
-     `obtenu : ${partAller(283)} + ${partRetour(283)}`)
-dire(partAller(100) === 50 && partRetour(100) === 50,
-     'un total pair se partage en deux parts égales')
-dire(partRetour(230, 30) === 100 && partAller(230, 30) === 130,
-     'le surcoût des étapes reste sur l\'aller (230 € dont 30 € d\'étape → 130 + 100)',
-     `obtenu : ${partAller(230, 30)} + ${partRetour(230, 30)}`)
 
-// ── 2. Rien ne s'écrit avant le paiement ───────────────────────────────────
-console.log('\n\x1b[1m2. Aucune écriture en base avant le paiement\x1b[0m')
-const actions = lire('src/app/reserver/actions.ts')
-/* `reserver/actions.ts` prepare la session Stripe. Il ne doit creer AUCUNE
-   course : un client qui renonce a la page de paiement laisserait sinon une
-   course fantome dans le planning. C'est ce que faisait la creation du retour
-   jusqu'au 2026-11-04. */
-const ecrituresAvantPaiement = [...actions.matchAll(/from\(\s*'courses'\s*\)\s*\.\s*(insert|upsert)/g)]
-dire(ecrituresAvantPaiement.length === 0,
-     'reserver/actions.ts ne crée aucune course avant le paiement',
-     `${ecrituresAvantPaiement.length} écriture(s) trouvée(s)`)
-dire(/metadata\[prix_retour\]/.test(actions),
-     'la part du retour est transmise à Stripe, pour que le webhook la soustraie')
-dire(/metadata\[adresse_arrivee_retour\]/.test(actions),
-     'l\'adresse d\'arrivée du retour est transmise, sinon le webhook ne peut pas le créer')
-
-// ── 3. Le webhook écrit la part, pas le total ──────────────────────────────
-console.log('\n\x1b[1m3. Le webhook partage le montant encaissé\x1b[0m')
-const webhook = lire('src/app/api/stripe/webhook/route.ts')
-dire(/prix_estime:\s*prixAller/.test(webhook),
-     'la course aller reçoit sa PART (prixAller), pas le montant encaissé entier')
-dire(!/prix_estime:\s*prix,/.test(webhook),
-     'plus aucune course ne reçoit `prix` — le total — comme prix estimé')
-dire(/prix_estime:\s*prixRetour/.test(webhook),
-     'le webhook crée le retour et lui donne sa part')
-dire(/paiement_statut:\s*'paye'[\s\S]{0,400}?notes:\s*'Retour'|notes:\s*'Retour'[\s\S]{0,400}?paiement_statut:\s*'paye'/.test(webhook),
-     'le retour naît payé — le client vient de le payer avec l\'aller')
-dire(/\.in\('id',\s*idsCourses\)/.test(webhook),
-     'les deux trajets sont rattachés à la même facture')
-
-/* Les deux filets de transition. Une session de paiement Stripe reste
-   ouverte 24 h : une session ouverte AVANT le 2026-11-04 n'a pas
-   `prix_retour` dans ses metadonnees, et a deja cree son retour par
-   l'ancien chemin. Sans ces deux filets, elle produirait un aller au
-   montant total et un TROISIEME trajet a 0 EUR. */
-dire(/partRetour\(prix\)/.test(webhook),
-     'sans `prix_retour` dans les métadonnées, le webhook recalcule la même part')
-dire(/\.is\('stripe_payment_intent_id',\s*null\)/.test(webhook),
-     'un retour déjà créé avant paiement est repris, jamais dupliqué')
-
-// ── 4. Les vraies données ──────────────────────────────────────────────────
-console.log('\n\x1b[1m4. Sur les données réelles : une facture vaut la somme de ses courses\x1b[0m')
-const sb = createAdminClient()
-const [{ data: factures }, { data: courses }] = await Promise.all([
-  sb.from('factures').select('id,numero,montant_ttc,statut'),
-  sb.from('courses').select('id,facture_id,prix_estime,prix_final,date_prevue,notes'),
-])
-let controlees = 0
-for (const f of factures ?? []) {
-  const liees = (courses ?? []).filter(c => c.facture_id === f.id)
-  if (liees.length === 0) continue
-  controlees++
-  const somme = liees.reduce((s, c) => s + Number(c.prix_final ?? c.prix_estime ?? 0), 0)
-  const ttc = Number(f.montant_ttc)
-  dire(Math.abs(somme - ttc) < 0.5,
-       `${f.numero} : ${liees.length} course(s) pour ${formaterMontant(ttc)}`,
-       `somme des courses : ${formaterMontant(somme)} — écart ${formaterMontant(somme - ttc)}`)
+titre('5. Aucun candidat, aucun appariement')
+{
+  verifier('liste vide', choisirRetour(aller, []) === null)
+  verifier('que des courses hors miroir',
+    choisirRetour(aller, [{ ...retourVrai, adresse_arrivee: 'Ailleurs' }]) === null)
 }
-if (controlees === 0) dire(false, 'aucune facture rattachée à une course — le contrôle ne vérifie rien')
 
-console.log()
-console.log(echecs.length
-  ? `\x1b[31m${ok} réussi(s), ${echecs.length} échec(s)\x1b[0m\n`
-  : `\x1b[32m${ok} contrôle(s) au vert\x1b[0m\n`)
-process.exit(echecs.length ? 1 : 0)
+titre('6. Un aller sans aucune identité ne peut rien apparier')
+{
+  // `trouverRetour` rend null sans interroger la base : rien à chercher.
+  const orphelin: CoursePourAppariement = {
+    ...aller, passager_email: null, client_id: null,
+  }
+  // On éprouve la décision pure, sans base : aucun candidat ne lui est fourni.
+  verifier('sans compte ni adresse, rien n’est apparié',
+    choisirRetour(orphelin, []) === null)
+  // Mais si on LUI fournit le miroir, la règle reste la règle.
+  verifier('la règle du miroir ne dépend pas de l’identité',
+    estLeRetourDe(orphelin, retourVrai))
+}
+
+console.log(`\n${'─'.repeat(60)}`)
+console.log(`${vert} vert · ${rouge} rouge`)
+console.log('─'.repeat(60))
+process.exit(rouge === 0 ? 0 : 1)

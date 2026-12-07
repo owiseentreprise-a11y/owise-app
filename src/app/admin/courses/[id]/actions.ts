@@ -21,6 +21,7 @@ import {
   type Changement, type ChampsModifiables, type NomDeChamp,
 } from '@/lib/modifications-course'
 import { journaliserModification, marquerPrevenu } from '@/lib/journal-modifications'
+import { trouverRetour } from '@/lib/aller-retour'
 
 export async function assignerChauffeur(courseId: string, chauffeurId: string | null): Promise<void> {
   // Vérification admin via JWT (anon key)
@@ -300,7 +301,17 @@ export type ResultatModification = {
   /** La ligne du journal, à repasser à `prevenirApresModificationAction`. */
   modificationId?: string | null
   /** Le client peut-il être prévenu, et à quelle adresse. */
-  client?: { possible: boolean; email: string | null; concerne: boolean }
+  client?: {
+    possible: boolean
+    email: string | null
+    concerne: boolean
+    /**
+     * La date du trajet retour qui sera joint au même message, s'il en existe
+     * un. Annoncé AVANT l'envoi, et pas seulement après : l'exploitant doit
+     * pouvoir vérifier que le retour trouvé est bien celui de ce voyage-là.
+     */
+    retourLe?: string | null
+  }
   /** Le chauffeur affecté peut-il être prévenu, et qui est-ce. */
   chauffeur?: { possible: boolean; nom: string | null; email: string | null; concerne: boolean }
 }
@@ -439,6 +450,18 @@ export async function modifierCourseDetails(
     passager_email: emailModifiable ? vide(data.passager_email) : (avant as any).passager_email,
   })
 
+  /* Le retour est cherché sur l'état d'APRÈS : si la modification vient de
+     corriger une adresse, c'est la nouvelle qui doit faire miroir. Cherché sur
+     l'ancienne, l'appariement se romprait au moment précis où il sert. */
+  const retourTrouve = await trouverRetour(supabase, {
+    id: courseId,
+    date_prevue:     aEcrire.date_prevue as string,
+    adresse_depart:  aEcrire.adresse_depart as string,
+    adresse_arrivee: aEcrire.adresse_arrivee as string,
+    passager_email:  emailModifiable ? (aEcrire.passager_email as string | null) : (avant as any).passager_email,
+    client_id:       (avant as any).client_id,
+  })
+
   let chauffeurNom: string | null = null
   let chauffeurEmail: string | null = null
   const chauffeurId: string | null = (avant as any).chauffeur_id ?? null
@@ -462,6 +485,7 @@ export async function modifierCourseDetails(
       /* Une adresse e-mail corrigée justifie un envoi à elle seule : jusque-là
          le client n'avait RIEN reçu. */
       concerne: concerneLeClient(changements) || emailCorrige(changements),
+      retourLe: retourTrouve?.datePrevue ?? null,
     },
     chauffeur: {
       possible: !!chauffeurEmail,
@@ -504,6 +528,8 @@ export async function prevenirApresModificationAction(
   error?: string
   clientEnvoye?: boolean
   clientEmail?: string | null
+  /** Le message au client portait-il aussi le trajet retour ? */
+  retourInclus?: boolean
   chauffeurEnvoye?: boolean
   chauffeurEmail?: string | null
 }> {
@@ -534,7 +560,7 @@ export async function prevenirApresModificationAction(
   }))
 
   const resultat: {
-    clientEnvoye?: boolean; clientEmail?: string | null
+    clientEnvoye?: boolean; clientEmail?: string | null; retourInclus?: boolean
     chauffeurEnvoye?: boolean; chauffeurEmail?: string | null
   } = {}
 
@@ -544,6 +570,14 @@ export async function prevenirApresModificationAction(
     if (!email) {
       resultat.clientEnvoye = false
     } else {
+      /* L'ALLER-RETOUR, ET POURQUOI IL EST INDISPENSABLE ICI.
+         Un aller-retour est DEUX lignes de `courses` que rien ne relie. Sans
+         cette recherche, le client modifié reçoit une confirmation qui ne
+         parle que d'un seul trajet — et peut croire que l'autre a été annulé.
+         C'est précisément le dossier du 2026-12-07, où les deux courses ont
+         changé de date ensemble. Voir `src/lib/aller-retour.ts`. */
+      const retour = await trouverRetour(supabase, c)
+      resultat.retourInclus = !!retour
       const parti = await envoyerConfirmationClient({
         clientEmail: email,
         clientPrenom: c.passager_prenom ?? 'Madame, Monsieur',
@@ -555,6 +589,7 @@ export async function prevenirApresModificationAction(
         prixEstime: c.prix_final ?? c.prix_estime,
         refCourse: ref,
         etapes: etapesCourse,
+        retour: retour ? { datePrevue: retour.datePrevue, adresseArrivee: retour.adresseArrivee } : null,
         note: phrasePourLeClient(pourPhrase),
       })
       resultat.clientEnvoye = parti

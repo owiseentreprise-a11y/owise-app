@@ -1130,6 +1130,20 @@ export default function CourseActions({
                                 ? suite.client.email
                                 : 'Aucune adresse e-mail connue : renseignez-la ci-dessus pour pouvoir le prévenir.'}
                             </div>
+                            {/* L'ALLER-RETOUR, ANNONCÉ AVANT L'ENVOI.
+                                Un aller-retour est deux courses que rien ne
+                                relie en base. Sans ce rappel, l'exploitant
+                                croit n'envoyer qu'un trajet — ou, pire, croit
+                                en envoyer deux quand le retour n'a pas été
+                                reconnu. Il doit voir la date trouvée pour la
+                                vérifier lui-même. */}
+                            {suite.client?.possible && (
+                              <div style={{ color: 'var(--gold)', fontSize: 10.5, marginTop: 2 }}>
+                                {suite.client.retourLe
+                                  ? `Le retour du ${new Date(suite.client.retourLe).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} sera joint au même message.`
+                                  : 'Aucun trajet retour apparié : le message ne parlera que de cette course.'}
+                              </div>
+                            )}
                           </span>
                         </label>
 
@@ -1175,7 +1189,7 @@ export default function CourseActions({
                                pas qu'un message est parti. */
                             if (prevenirClient) {
                               lignes.push(r.clientEnvoye
-                                ? `Client prévenu à ${r.clientEmail}.`
+                                ? `Client prévenu à ${r.clientEmail}${r.retourInclus ? ', aller et retour dans le même message' : ''}.`
                                 : `Client NON prévenu${r.clientEmail ? ` (${r.clientEmail} a été refusée)` : ' : aucune adresse connue'}.`)
                             }
                             if (prevenirChauffeur) {
