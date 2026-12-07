@@ -1229,11 +1229,24 @@ export async function envoyerAnnulation(params: {
 export async function envoyerInfosCourseEmail(params: InfosCourseParams & {
   destinataireEmail: string
   destinataireNom: string | null
+  /**
+   * Encart affiché en tête, quand cet envoi en REMPLACE un précédent.
+   *
+   * Sans lui, un chauffeur dont la date ou l'adresse vient de changer reçoit
+   * un e-mail qui ressemble trait pour trait au précédent : il le survole et
+   * ne voit pas la différence. C'est arrivé le 2026-12-07, où deux courses
+   * ont changé de date à trois jours du départ.
+   *
+   * Même rôle, même apparence et même nom que le `note` de
+   * `envoyerConfirmationClient` : une seule façon de dire « ceci remplace un
+   * envoi précédent », pas deux.
+   */
+  note?: string
 }) {
   const {
     destinataireEmail, destinataireNom, ref, adresseDepart, adresseArrivee, etapes, datePrevue,
     nbPassagers, typeVehicule, numVolTrain, terminal, heureArriveeVol,
-    passagerNom, passagerTel, notes, paiementABord, prix,
+    passagerNom, passagerTel, notes, paiementABord, prix, note,
   } = params
 
   // Les arrêts intermédiaires manquaient à cet e-mail comme au message texte :
@@ -1242,9 +1255,10 @@ export async function envoyerInfosCourseEmail(params: InfosCourseParams & {
 
   const html = base(`
     <h2 style="margin:0 0 6px;font-size:22px;color:#09091A;font-weight:600;">Course à effectuer</h2>
-    <p style="margin:0 0 24px;font-size:14px;color:#848499;">
+    <p style="margin:0 0 ${note ? '16' : '24'}px;font-size:14px;color:#848499;">
       Bonjour${destinataireNom ? ` ${destinataireNom}` : ''}, voici les informations d'une course OWISE.
     </p>
+    ${note ? `<div style="margin:0 0 24px;padding:12px 16px;border-radius:8px;background:#FDF6E3;border:1px solid rgba(201,168,76,.35);font-size:13px;color:#6B5518;line-height:1.55;">${note}</div>` : ''}
     <div style="background:#F8F6F1;border-radius:10px;padding:20px 24px;margin-bottom:24px;">
       <table width="100%" cellpadding="0" cellspacing="0">
         ${row('Référence', `#${ref}`)}
@@ -1266,7 +1280,13 @@ export async function envoyerInfosCourseEmail(params: InfosCourseParams & {
     </p>
   `)
 
-  await send(destinataireEmail, `[OWISE] Course #${ref} – ${fmtDate(datePrevue)} à ${fmtTime(datePrevue)}`, html)
+  /* Le sujet dit lui aussi que quelque chose a change : un chauffeur trie ses
+     messages au sujet, pas au corps. Deux e-mails au sujet identique se
+     confondent dans une liste. */
+  const sujet = note
+    ? `[OWISE] MODIFIÉ — Course #${ref} – ${fmtDate(datePrevue)} à ${fmtTime(datePrevue)}`
+    : `[OWISE] Course #${ref} – ${fmtDate(datePrevue)} à ${fmtTime(datePrevue)}`
+  await send(destinataireEmail, sujet, html)
 }
 
 // ── 14. Devis commercial ─────────────────────────────────────────────────────
