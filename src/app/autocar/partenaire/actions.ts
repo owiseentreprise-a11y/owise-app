@@ -102,7 +102,14 @@ export async function deposerDocumentAction(jeton: string, fd: FormData): Promis
   if (!(fichier instanceof File) || fichier.size === 0) erreurs.push('Choisissez un fichier.')
   else {
     if (!TYPES_FICHIER[fichier.type]) erreurs.push('Format accepté : PDF, JPEG ou PNG.')
-    if (fichier.size > 10 * 1024 * 1024) erreurs.push('Fichier trop lourd (10 Mo au plus).')
+    /* 4 Mo, pas 10. L'écran annonçait « 10 Mo au plus » et ce contrôle laissait
+       passer jusqu'à 10 Mo — mais rien au-dessus d'environ 4,5 Mo n'arrive
+       jamais jusqu'ici : c'est le plafond d'une requête chez l'hébergeur, et
+       Next refuse même au-delà d'1 Mo sans réglage. L'autocariste recevait donc
+       une erreur technique obscure après avoir attendu son envoi.
+       Le plafond est maintenant le même aux trois endroits : ici, dans le texte
+       de l'écran, et dans `next.config.ts` (`bodySizeLimit: '4mb'`). */
+    if (fichier.size > 4 * 1024 * 1024) erreurs.push('Fichier trop lourd (4 Mo au plus).')
   }
   if (expire && (!/^\d{4}-\d{2}-\d{2}$/.test(expire) || expire <= aujourdhuiParis())) erreurs.push('La date de fin de validité doit être dans le futur.')
   if ((type === 'assurance_rc' || type === 'urssaf') && !expire) erreurs.push('Indiquez la date de fin de validité de cette attestation.')

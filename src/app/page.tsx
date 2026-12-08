@@ -223,13 +223,13 @@ export default async function VitrinePage() {
                  « dès 29 € » est le tarif Paris ↔ Paris de la grille, vérifié
                  le 2026-10-19 par calculerPrix() — comme tous les montants de
                  cette liste depuis les étapes 37 à 47. */
-              { slug: 'vtc-paris',             title: 'VTC Paris',                     prix: 'dès 29€',  desc: 'Chauffeur privé Paris : aéroports, gares, mise à disposition' },
-              { slug: 'vtc-aeroport-cdg',      title: 'VTC Aéroport CDG',              prix: 'dès 59€',  desc: 'Transfert Charles de Gaulle, suivi de vol' },
-              { slug: 'vtc-aeroport-orly',     title: 'VTC Aéroport Orly',             prix: 'dès 59€',  desc: 'Transfert Paris-Orly, tous terminaux' },
+              { slug: 'vtc-paris',             title: 'VTC Paris',                     prix: 'dès 29 €',  desc: 'Chauffeur privé Paris : aéroports, gares, mise à disposition' },
+              { slug: 'vtc-aeroport-cdg',      title: 'VTC Aéroport CDG',              prix: 'dès 59 €',  desc: 'Transfert Charles de Gaulle, suivi de vol' },
+              { slug: 'vtc-aeroport-orly',     title: 'VTC Aéroport Orly',             prix: 'dès 59 €',  desc: 'Transfert Paris-Orly, tous terminaux' },
               /* « dès 59€ » promettait ici le tarif Beauvais-ville → Beauvais-Tillé,
                  un trajet de 5 km, alors que la page d'arrivée facture 69 € depuis
                  Creil. L'accueil et la page se contredisaient : le visiteur cliquait
-                 sur 59€ et trouvait 69 €.
+                 sur 59 € et trouvait 69 €.
                  L'espace entre 69 et € est INSÉCABLE (U+00A0), comme sur la page
                  destination — caractère invisible, signalé pour qu'une recherche
                  « 69 € » avec une espace ordinaire ne passe pas à côté.
@@ -238,22 +238,22 @@ export default async function VitrinePage() {
                  carte déborde. Ce span est en `nowrap` : un texte trop long ne se
                  replie pas, il pousse. */
               { slug: 'vtc-aeroport-beauvais', title: 'VTC Aéroport Beauvais-Tillé',   prix: 'Creil → Beauvais-Tillé : 69 € en berline',  desc: 'Hub Ryanair & Wizzair depuis l\'Oise' },
-              { slug: 'vtc-creil',             title: 'VTC Creil & Oise Sud',           prix: 'dès 59€ vers CDG',  desc: 'Senlis, Chantilly, Lamorlaye, Saint-Maximin' },
-              { slug: 'vtc-chantilly',         title: 'VTC Chantilly',                  prix: 'dès 59€',  desc: 'Château, Hippodrome, hôtels de prestige' },
-              { slug: 'vtc-senlis',            title: 'VTC Senlis & Environs',          prix: 'dès 59€',  desc: 'Cité médiévale, Forêt de Chantilly' },
-              { slug: 'vtc-gouvieux',          title: 'VTC Gouvieux & Lamorlaye',       prix: 'dès 59€',  desc: 'Coye-la-Forêt, Orry-la-Ville, Précy' },
-              { slug: 'vtc-lamorlaye',         title: 'VTC Lamorlaye',                  prix: 'dès 59€',  desc: 'Forêt de Chantilly, Boran-sur-Oise' },
-              { slug: 'vtc-compiegne',         title: 'VTC Compiègne',                  prix: 'dès 115€', desc: 'Margny, Venette, Oise Nord' },
+              { slug: 'vtc-creil',             title: 'VTC Creil & Oise Sud',           prix: 'dès 59 € vers CDG',  desc: 'Senlis, Chantilly, Lamorlaye, Saint-Maximin' },
+              { slug: 'vtc-chantilly',         title: 'VTC Chantilly',                  prix: 'dès 59 €',  desc: 'Château, Hippodrome, hôtels de prestige' },
+              { slug: 'vtc-senlis',            title: 'VTC Senlis & Environs',          prix: 'dès 59 €',  desc: 'Cité médiévale, Forêt de Chantilly' },
+              { slug: 'vtc-gouvieux',          title: 'VTC Gouvieux & Lamorlaye',       prix: 'dès 59 €',  desc: 'Coye-la-Forêt, Orry-la-Ville, Précy' },
+              { slug: 'vtc-lamorlaye',         title: 'VTC Lamorlaye',                  prix: 'dès 59 €',  desc: 'Forêt de Chantilly, Boran-sur-Oise' },
+              { slug: 'vtc-compiegne',         title: 'VTC Compiègne',                  prix: 'dès 115 €', desc: 'Margny, Venette, Oise Nord' },
               { slug: 'vtc-pontoise',          title: 'VTC Pontoise & Cergy',           prix: 'Prix selon adresse',  desc: 'Val-d\'Oise, Saint-Ouen-l\'Aumône' },
               { slug: 'vtc-versailles',        title: 'VTC Versailles & Yvelines',      prix: 'Prix selon adresse',  desc: 'Château, Vélizy, Saint-Quentin-en-Yvelines' },
-              { slug: 'vtc-coye-la-foret',     title: 'VTC Coye-la-Forêt',             prix: 'dès 59€',  desc: 'Forêt de Chantilly, Lamorlaye, Orry-la-Ville' },
-              { slug: 'vtc-orry-la-ville',     title: 'VTC Orry-la-Ville',             prix: 'dès 59€',  desc: 'Entre Chantilly et CDG, Mortefontaine' },
-              { slug: 'vtc-la-chapelle-en-serval', title: 'VTC La Chapelle-en-Serval', prix: 'dès 59€',  desc: 'Proche A1, Mortefontaine, Plailly' },
-              { slug: 'vtc-boran-sur-oise',    title: 'VTC Boran-sur-Oise',            prix: 'dès 59€',  desc: 'Vallée de l\'Oise, Précy, Mesnil-en-Thelle' },
-              { slug: 'vtc-precy-sur-oise',    title: 'VTC Précy-sur-Oise',            prix: 'dès 59€',  desc: 'Oise Nord, Boran, Villeneuve-sur-Verberie' },
-              { slug: 'vtc-luzarches',         title: 'VTC Luzarches',                 prix: 'dès 59€',  desc: 'Pays de France, Asnières-sur-Oise, Val-d\'Oise' },
+              { slug: 'vtc-coye-la-foret',     title: 'VTC Coye-la-Forêt',             prix: 'dès 59 €',  desc: 'Forêt de Chantilly, Lamorlaye, Orry-la-Ville' },
+              { slug: 'vtc-orry-la-ville',     title: 'VTC Orry-la-Ville',             prix: 'dès 59 €',  desc: 'Entre Chantilly et CDG, Mortefontaine' },
+              { slug: 'vtc-la-chapelle-en-serval', title: 'VTC La Chapelle-en-Serval', prix: 'dès 59 €',  desc: 'Proche A1, Mortefontaine, Plailly' },
+              { slug: 'vtc-boran-sur-oise',    title: 'VTC Boran-sur-Oise',            prix: 'dès 59 €',  desc: 'Vallée de l\'Oise, Précy, Mesnil-en-Thelle' },
+              { slug: 'vtc-precy-sur-oise',    title: 'VTC Précy-sur-Oise',            prix: 'dès 59 €',  desc: 'Oise Nord, Boran, Villeneuve-sur-Verberie' },
+              { slug: 'vtc-luzarches',         title: 'VTC Luzarches',                 prix: 'dès 59 €',  desc: 'Pays de France, Asnières-sur-Oise, Val-d\'Oise' },
               { slug: 'vtc-clermont',          title: 'VTC Clermont (Oise)',           prix: 'Prix selon adresse', desc: 'Clermontois, Agnetz, Breuil-le-Vert, Étouy' },
-              { slug: 'vtc-liancourt',         title: 'VTC Liancourt · Rantigny',      prix: 'dès 59€', desc: 'Rantigny, Cauffry, Laigneville, Monchy-Saint-Éloi' },
+              { slug: 'vtc-liancourt',         title: 'VTC Liancourt · Rantigny',      prix: 'dès 59 €', desc: 'Rantigny, Cauffry, Laigneville, Monchy-Saint-Éloi' },
               { slug: 'vtc-chambly',           title: 'VTC Chambly',                   prix: 'Prix selon adresse',  desc: 'Bornel, Balagny, Neuilly-en-Thelle — proche CDG' },
               { slug: 'vtc-meru',              title: 'VTC Méru · Oise Ouest',         prix: 'Prix selon adresse',  desc: 'Noailles, Saint-Crépin, Bornel — accès Beauvais 35 km' },
               { slug: 'vtc-verberie',          title: 'VTC Verberie',                  prix: 'Prix selon adresse',  desc: 'Longueil-Ste-Marie, Pont-Ste-Maxence, vallée de l\'Oise' },
@@ -290,16 +290,16 @@ export default async function VitrinePage() {
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
             {[
-              { slug: 'vtc-chantilly-cdg',     title: 'VTC Chantilly → CDG',       prix: '59€',      desc: 'Gouvieux, Lamorlaye — suivi de vol inclus' },
-              { slug: 'vtc-creil-cdg',         title: 'VTC Creil → CDG',           prix: '59€',      desc: 'Nogent-sur-Oise, Montataire, 40–55 min via A1' },
-              { slug: 'vtc-senlis-cdg',        title: 'VTC Senlis → CDG',          prix: '59€',  desc: 'Aumont-en-Halatte, Fleurines, 45–60 min' },
-              { slug: 'vtc-compiegne-cdg',     title: 'VTC Compiègne → CDG',       prix: '115€', desc: 'Margny, Venette, 70–90 min via A1' },
-              { slug: 'vtc-chantilly-orly',    title: 'VTC Chantilly → Orly',      prix: 'dès 139€', desc: 'Gouvieux, Lamorlaye, 60–80 min' },
-              { slug: 'vtc-creil-orly',        title: 'VTC Creil → Orly',          prix: 'dès 145€', desc: 'Nogent-sur-Oise, Montataire, 65–85 min' },
-              { slug: 'vtc-senlis-orly',       title: 'VTC Senlis → Orly',         prix: '139€', desc: 'Aumont-en-Halatte, Fleurines, 70–90 min' },
-              { slug: 'vtc-compiegne-orly',    title: 'VTC Compiègne → Orly',      prix: '149€', desc: 'Margny, Venette, 80–100 min' },
-              { slug: 'vtc-chantilly-beauvais',title: 'VTC Chantilly → Beauvais-Tillé',  prix: '79€',  desc: 'Hub Ryanair, 40–55 min sans traverser Paris' },
-              { slug: 'vtc-creil-beauvais',    title: 'VTC Creil → Beauvais-Tillé',      prix: '69€',  desc: 'Nogent, Montataire — hub Ryanair & Wizzair' },
+              { slug: 'vtc-chantilly-cdg',     title: 'VTC Chantilly → CDG',       prix: '59 €',      desc: 'Gouvieux, Lamorlaye — suivi de vol inclus' },
+              { slug: 'vtc-creil-cdg',         title: 'VTC Creil → CDG',           prix: '59 €',      desc: 'Nogent-sur-Oise, Montataire, 40–55 min via A1' },
+              { slug: 'vtc-senlis-cdg',        title: 'VTC Senlis → CDG',          prix: '59 €',  desc: 'Aumont-en-Halatte, Fleurines, 45–60 min' },
+              { slug: 'vtc-compiegne-cdg',     title: 'VTC Compiègne → CDG',       prix: '115 €', desc: 'Margny, Venette, 70–90 min via A1' },
+              { slug: 'vtc-chantilly-orly',    title: 'VTC Chantilly → Orly',      prix: 'dès 139 €', desc: 'Gouvieux, Lamorlaye, 60–80 min' },
+              { slug: 'vtc-creil-orly',        title: 'VTC Creil → Orly',          prix: 'dès 145 €', desc: 'Nogent-sur-Oise, Montataire, 65–85 min' },
+              { slug: 'vtc-senlis-orly',       title: 'VTC Senlis → Orly',         prix: '139 €', desc: 'Aumont-en-Halatte, Fleurines, 70–90 min' },
+              { slug: 'vtc-compiegne-orly',    title: 'VTC Compiègne → Orly',      prix: '149 €', desc: 'Margny, Venette, 80–100 min' },
+              { slug: 'vtc-chantilly-beauvais',title: 'VTC Chantilly → Beauvais-Tillé',  prix: '79 €',  desc: 'Hub Ryanair, 40–55 min sans traverser Paris' },
+              { slug: 'vtc-creil-beauvais',    title: 'VTC Creil → Beauvais-Tillé',      prix: '69 €',  desc: 'Nogent, Montataire — hub Ryanair & Wizzair' },
             ].map(d => (
               <a key={d.slug} href={`/${d.slug}`} style={{ display: 'block', background: 'var(--ed-carte)', borderRadius: 12, padding: '20px 20px', textDecoration: 'none', border: '1px solid rgba(var(--ed-filet-rvb),.06)', transition: 'box-shadow .15s' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>

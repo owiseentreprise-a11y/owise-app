@@ -169,7 +169,7 @@ export default async function PaiementMerciPage({
               Parrainez vos proches, gagnez 10 €
             </div>
             <div style={{ fontSize: 12, color: '#9B9B9B', marginBottom: 14, lineHeight: 1.6 }}>
-              -10% pour eux sur leur 1ère course, 10€ de crédit pour vous dès leur paiement.
+              -10% pour eux sur leur 1ère course, 10 € de crédit pour vous dès leur paiement.
             </div>
             <div style={{
               display: 'inline-block',

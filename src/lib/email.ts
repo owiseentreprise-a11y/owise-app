@@ -593,7 +593,7 @@ export async function envoyerRecuClient(params: {
     ${codeParrainage ? `
     <div style="background:#F8F6F1;border:1px solid #C9A84C33;border-radius:10px;padding:18px 24px;margin-bottom:24px;text-align:center;">
       <div style="font-size:14px;font-weight:600;color:#09091A;margin-bottom:6px;">Parrainez vos proches, gagnez 10 €</div>
-      <div style="font-size:12.5px;color:#848499;margin-bottom:12px;">Partagez votre code : ils bénéficient de -10% sur leur 1ère course, vous recevez 10€ de crédit dès leur paiement.</div>
+      <div style="font-size:12.5px;color:#848499;margin-bottom:12px;">Partagez votre code : ils bénéficient de -10% sur leur 1ère course, vous recevez 10 € de crédit dès leur paiement.</div>
       <div style="display:inline-block;background:#09091A;color:#C9A84C;font-family:'Courier New',monospace;font-size:16px;font-weight:700;letter-spacing:.15em;padding:8px 18px;border-radius:8px;">${codeParrainage}</div>
     </div>` : ''}
 

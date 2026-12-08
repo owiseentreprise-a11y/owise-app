@@ -1660,7 +1660,10 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                     <div style={{fontSize:9.5,letterSpacing:'.16em',textTransform:'uppercase',color:'var(--t2)',marginBottom:3}}>À partir de</div>
                     {bcPrice !== null && (
                       <div style={{fontSize:30,fontWeight:700,color:'var(--gold)',lineHeight:1.1,marginBottom:4}}>
-                        <span style={{fontSize:18,verticalAlign:'super'}}>€</span>{bcPrice}
+                        {/* Usage français : le montant d'abord, le symbole après,
+                            sur la ligne. Il était en exposant AVANT le chiffre
+                            (« €59 »), qui est l'usage anglais. */}
+                        {bcPrice}<span style={{fontSize:18,marginLeft:3}}>€</span>
                       </div>
                     )}
                     <div style={{fontSize:12,fontWeight:600,color:'var(--t1)',marginBottom:5}}>
@@ -1676,7 +1679,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                 {bcPrice !== null && !exigeUnDevis(bcPax) && (
                   <div className="bc-price show" key={bcPrice}>
                     <div className="bc-price-label">{bcIsKm ? 'Estimation TTC' : 'Tarif fixe TTC'}</div>
-                    <div className="bc-price-amount"><sup className="chrome-gold-static">€</sup><span className="chrome-gold-static">{bcPrice}</span></div>
+                    <div className="bc-price-amount"><span className="chrome-gold-static">{bcPrice}</span><span className="bc-price-cur chrome-gold-static">{' €'}</span></div>
                     <div className="bc-price-sub">{(bcVeh ? vehiculeParCle(bcVeh)?.nom : null) ?? vehiculeParDefaut(bcPax)?.nom ?? getVehicle(bcPax).name} · {bcIsKm ? 'Tarif au km · Prix estimé' : 'Tarif fixe · Prix garanti'}</div>
                   </div>
                 )}
@@ -2236,7 +2239,11 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                               fontFamily:"'JetBrains Mono',monospace",
                               fontSize:20, fontWeight:700, color:'var(--gold)',
                             }}>{Math.round(Number(prix))}</span>
-                            <span style={{ fontSize:12, color:'var(--t2)', marginLeft:2 }}>€</span>
+                            {/* L'espace est une INSÉCABLE dans le texte, pas une
+                                marge CSS : une marge se voit mais ne s'écrit pas,
+                                et le montant se lisait « 69€ » à la copie comme
+                                pour un lecteur d'écran. */}
+                            <span style={{ fontSize:12, color:'var(--t2)' }}>{' €'}</span>
                             {!r.isFixed && <div style={{ fontSize:9, color:'var(--t2)', letterSpacing:'.06em', textTransform:'uppercase' }}>dès</div>}
                           </div>
                         ) : <span style={{ color:'rgba(var(--contraste-rvb),0.2)' }}>—</span>}
@@ -2897,7 +2904,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                   <div className="estimate-display" style={{textAlign:'center'}}>
                     <div className="est-lbl">{grandVanFerme ? 'Prix ferme' : 'À partir de'}</div>
                     {currentEst != null && (
-                      <div className="est-price"><span className="est-cur">€</span><span>{currentEst}</span></div>
+                      <div className="est-price"><span>{currentEst}</span><span className="est-cur">{' €'}</span></div>
                     )}
                     <div style={{fontSize:14,fontWeight:600,color:'var(--gold)',margin:'6px 0 6px'}}>
                       {vehiculeParDefaut(pax)?.nom ?? 'Grand Van 8 places'} · sous réserve de disponibilité
@@ -2921,7 +2928,10 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                 ) : (
                 <div className="estimate-display">
                   <div className="est-lbl">Estimation TTC</div>
-                  <div className="est-price"><span className="est-cur">€</span><span>{currentEst}</span> <span className="est-ttc">TTC</span></div>
+                  {/* Le « € » ne s'affiche QU'AVEC un montant : sans cette garde,
+                      l'écran annonçait un « € TTC » tout seul quand l'estimation
+                      n'était pas encore revenue. */}
+                  <div className="est-price">{currentEst != null && <><span>{currentEst}</span><span className="est-cur">{' €'}</span> </>}<span className="est-ttc">TTC</span></div>
                   <div className="est-details">
                     <span>{currentVeh.name}</span> · <span>
                       {/cdg|roissy|charles de gaulle|orly|beauvais/i.test(form.dest+form.origin)||form.destType==='airport'?'Transfert aéroport':/\bgare\b/i.test(form.dest+form.origin)||form.destType==='gare'?'Transfert gare':etapeOpen?'Avec étape':'Course standard'}

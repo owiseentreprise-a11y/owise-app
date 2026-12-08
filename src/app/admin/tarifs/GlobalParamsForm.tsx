@@ -161,7 +161,7 @@ export default function GlobalParamsForm({ p }: { p: any }) {
         />
         {etape === 0 && (
           <div style={{ fontSize: 11, color: 'var(--amber)', padding: '6px 12px', background: 'rgba(232,160,48,.08)', borderRadius: 8 }}>
-            ⚠ Frais à 0€ : l'étape ajoute uniquement les km du détour, sans surcoût fixe.
+            ⚠ Frais à 0 € : l'étape ajoute uniquement les km du détour, sans surcoût fixe.
           </div>
         )}
       </Section>
@@ -182,7 +182,7 @@ export default function GlobalParamsForm({ p }: { p: any }) {
       <Section title="Suppléments horaires (% ajouté au prix de base)">
         <Row
           label={`Supplément nuit${nuit > 0 ? ` — +${nuit}%` : ' — Inactif'}`}
-          desc="Appliqué sur les courses démarrant entre 22h00 et 06h00. Ex : une course à 100€ devient 120€ avec 20%."
+          desc="Appliqué sur les courses démarrant entre 22h00 et 06h00. Ex : une course à 100 € devient 120 € avec 20%."
           name="supplement_nuit"
           unit="%"
           value={p?.supplement_nuit ?? 0}
@@ -296,7 +296,7 @@ export default function GlobalParamsForm({ p }: { p: any }) {
         </div>
         <Row
           label={`Berline Premium — coefficient ${coefBP}×`}
-          desc={`Prix Berline Premium = prix grille × ${coefBP}. Exemple : grille 100€ → ${Math.round(100 * coefBP)}€ en Berline Premium.`}
+          desc={`Prix Berline Premium = prix grille × ${coefBP}. Exemple : grille 100 € → ${Math.round(100 * coefBP)}€ en Berline Premium.`}
           name="coef_berline_premium"
           value={p?.coef_berline_premium ?? DEFAULT_COEF_PREMIUM}
           unit="×"
@@ -304,7 +304,7 @@ export default function GlobalParamsForm({ p }: { p: any }) {
         />
         <Row
           label={`Van 7 places — coefficient ${coefV}×`}
-          desc={`Prix Van = prix grille × ${coefV}. Exemple : grille 100€ → ${Math.round(100 * coefV)}€ en Van.`}
+          desc={`Prix Van = prix grille × ${coefV}. Exemple : grille 100 € → ${Math.round(100 * coefV)}€ en Van.`}
           name="coef_van"
           value={p?.coef_van ?? DEFAULT_COEF_VAN}
           unit="×"

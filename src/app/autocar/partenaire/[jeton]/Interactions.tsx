@@ -40,7 +40,7 @@ export function FormulaireDocument({ jeton, types }: { jeton: string; types: { c
       if (r.ok) { setOk(true); form.reset(); router.refresh() } else setE(r.erreurs)
     }}>
       <label>Pièce<select name="type">{types.map(t => <option key={t.code} value={t.code}>{t.libelle}</option>)}</select></label>
-      <label>Fichier (PDF, JPEG ou PNG, 10 Mo au plus)<input name="fichier" type="file" accept="application/pdf,image/jpeg,image/png" required /></label>
+      <label>Fichier (PDF, JPEG ou PNG, 4 Mo au plus)<input name="fichier" type="file" accept="application/pdf,image/jpeg,image/png" required /></label>
       <label>Fin de validité (si la pièce en a une)<input name="expire_le" type="date" /></label>
       <div><button type="submit" className="ac-btn ac-btn-ligne" disabled={en}>{en ? "Envoi…" : "Déposer"}</button></div>
       {ok && <p className="ac-note" role="status">Pièce reçue : elle sera vérifiée par Owise.</p>}

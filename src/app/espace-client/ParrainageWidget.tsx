@@ -63,7 +63,7 @@ export default function ParrainageWidget({
           {[
             { num: '1', text: 'Partagez votre code à un proche' },
             { num: '2', text: 'Il réserve avec -10% sur sa 1ère course' },
-            { num: '3', text: 'Vous recevez 10€ de crédit' },
+            { num: '3', text: 'Vous recevez 10 € de crédit' },
           ].map((s, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, flex: '1 1 140px' }}>
               <div style={{

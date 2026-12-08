@@ -18,7 +18,7 @@ export const GBP_TEMPLATES: GbpTemplate[] = [
   {
     id: 'cdg-tarif',
     summary:
-      '✈️ VTC Aéroport CDG — Tarif fixe garanti dès 59€\n\n' +
+      '✈️ VTC Aéroport CDG — Tarif fixe garanti dès 59 €\n\n' +
       'Votre vol décolle tôt le matin ? Nous assurons vos transferts vers Roissy-Charles-de-Gaulle 24h/24, 7j/7.\n\n' +
       '• Berline ou Van jusqu\'à 7 passagers\n' +
       '• Suivi de vol en temps réel\n' +
@@ -104,8 +104,8 @@ export const GBP_TEMPLATES: GbpTemplate[] = [
     summary:
       '🏡 VTC Chantilly & Gouvieux — CDG et Orly en toute sérénité\n\n' +
       'Habitant de Chantilly, Gouvieux ou Lamorlaye ? Owise assure vos transferts aéroport depuis l\'Oise.\n\n' +
-      '• Chantilly → CDG dès 59€\n' +
-      '• Chantilly → Orly dès 139€\n' +
+      '• Chantilly → CDG dès 59 €\n' +
+      '• Chantilly → Orly dès 139 €\n' +
       '• Beauvais → tarif sur devis\n' +
       '• Disponible à toute heure\n\n' +
       'Réservez en ligne, payez en ligne.',

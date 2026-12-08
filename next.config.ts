@@ -5,6 +5,21 @@ const nextConfig: NextConfig = {
   transpilePackages: ['firebase'],
   turbopack: { root: __dirname },
 
+  /* ── LA TAILLE D'UN ENVOI DE FICHIER ──────────────────────────────────────
+     Next refuse par défaut toute action serveur dont le corps dépasse 1 Mo.
+     L'écran de l'autocariste annonçait pourtant « 10 Mo au plus » : une simple
+     photo d'attestation passait au-dessus d'1 Mo et échouait sur une erreur
+     technique, sans rapport avec le message affiché.
+     4 Mo et pas davantage : l'hébergeur plafonne une requête à environ 4,5 Mo
+     (https://vercel.com/docs/errors/FUNCTION_PAYLOAD_TOO_LARGE). Promettre
+     10 Mo remplacerait un mensonge par un autre.
+     Ce chiffre est le même à trois endroits : ici, dans le texte de l'écran
+     (`autocar/partenaire/[jeton]/Interactions.tsx`) et dans la vérification
+     serveur (`autocar/partenaire/actions.ts`). */
+  experimental: {
+    serverActions: { bodySizeLimit: '4mb' },
+  },
+
   async rewrites() {
     return [
       { source: '/', destination: '/vitrine.html' },
