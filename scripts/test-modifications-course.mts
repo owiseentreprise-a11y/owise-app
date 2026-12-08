@@ -69,6 +69,25 @@ titre('2. Le piège de l’heure : deux écritures du même instant')
 
   const r3 = comparerCourse(base, { ...base, date_prevue: '2026-12-15T18:45:00.000Z' })
   verifier('une vraie heure différente EST détectée', r3.length === 1 && r3[0].champ === 'date_prevue')
+
+  /* LES SECONDES, mesurées en production le 2026-12-08. Une date arrivée en
+     base avec des secondes est rabotée dès la première sauvegarde : le
+     formulaire est un `datetime-local`, il ne sait pas les écrire. La
+     comparaison criait alors au changement, en affichant deux fois la MÊME
+     heure (« à 13:18 → à 13:18 »), et l'application proposait de prévenir le
+     client d'un changement qui n'avait pas eu lieu. */
+  const r4 = comparerCourse(
+    { ...base, date_prevue: '2026-12-15T17:45:37.000Z' },
+    { ...base, date_prevue: '2026-12-15T17:45:00.000Z' },
+  )
+  verifier('un rabotage des SECONDES n’est pas un changement', r4.length === 0, JSON.stringify(r4))
+
+  const r5 = comparerCourse(
+    { ...base, date_prevue: '2026-12-15T17:45:59.000Z' },
+    { ...base, date_prevue: '2026-12-15T17:46:00.000Z' },
+  )
+  verifier('une minute d’écart RESTE un changement', r5.length === 1 && r5[0].champ === 'date_prevue',
+    JSON.stringify(r5))
 }
 
 titre('3. Les trois façons d’être vide ne sont pas des changements')

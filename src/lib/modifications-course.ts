@@ -174,11 +174,25 @@ function identiques(champ: NomDeChamp, a: unknown, b: unknown): boolean {
 
   if (champ === 'date_prevue') {
     /* Des instants, jamais des chaînes : « 2026-12-15T17:45:00Z » et
-       « 2026-12-15T17:45:00.000+00:00 » sont la même seconde. */
+       « 2026-12-15T17:45:00.000+00:00 » sont la même seconde.
+
+       ET À LA MINUTE PRÈS, pas à la seconde. Le formulaire est un
+       `datetime-local` : il ne sait ni lire ni écrire les secondes. Une date
+       arrivée en base avec des secondes (import, reprise, script) était donc
+       rabotée à la première sauvegarde, et la comparaison criait au
+       changement — en affichant « jeudi 7 janvier 2027 à 13:18 → jeudi
+       7 janvier 2027 à 13:18 », identique des deux côtés. Pire que laid : le
+       registre inventait une modification, et l'application proposait de
+       prévenir le client d'un changement qui n'avait pas eu lieu.
+       Mesuré le 2026-12-08 sur une course d'essai. Les 39 courses réelles
+       portaient toutes des secondes à zéro — le défaut était latent, pas
+       encore survenu. On compare à la précision que l'écran sait exprimer :
+       rien de réel ne peut se cacher sous la minute. */
     const ta = new Date(a as string).getTime()
     const tb = new Date(b as string).getTime()
     if (Number.isNaN(ta) || Number.isNaN(tb)) return String(a) === String(b)
-    return ta === tb
+    const MINUTE = 60_000
+    return Math.floor(ta / MINUTE) === Math.floor(tb / MINUTE)
   }
   if (champ === 'etapes') {
     const na = (a as string[]).map(e => e.trim()).filter(Boolean)
