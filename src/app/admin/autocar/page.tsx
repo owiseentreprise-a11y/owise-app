@@ -15,6 +15,11 @@ import { Solliciter, SaisirPrix, Refus, Piece, Commission, Fermer, Decision, Pho
 
 export const dynamic = 'force-dynamic'
 
+/* L'onglet du navigateur affichait « Owise — Chauffeur privé VTC », le titre
+   général du site : avec plusieurs onglets ouverts, l'exploitant ne retrouvait
+   pas son poste de pilotage. Vu à l'écran le 2026-12-08. */
+export const metadata = { title: 'Poste de pilotage autocar — Owise' }
+
 type Candidat = { siren: string; nom: string; dep: string; cars: number; deja: boolean; bloque: string }
 
 export default async function PilotageAutocar({ searchParams }: { searchParams: Promise<{ d?: string; deps?: string }> }) {
@@ -85,7 +90,22 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
         <div className="ac-grille" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
           <section className="ac-carte">
             <h2>Demandes</h2>
-            {!liste.length && <p className="ac-note">Aucune demande pour l&apos;instant.</p>}
+            {/* ÉCRAN VIDE : il disait seulement « aucune demande » et laissait
+                l'exploitant devant cinq cartes vides, sans lui dire ce qui se
+                passe ensuite ni ce qu'il n'a PAS à faire. Vu à l'écran le
+                2026-12-08. On lui dit la suite, en trois temps, et on ne promet
+                rien qui ne soit vrai : le registre national est bien là, et
+                c'est bien lui qui écrit aux autocaristes en phase de lancement. */}
+            {!liste.length && (
+              <>
+                <p className="ac-note">Aucune demande pour l&apos;instant.</p>
+                <ol className="ac-etapes" style={{ marginTop: 12 }}>
+                  <li><span>Un client dépose sa demande sur la page Autocar : elle arrive ici toute seule.</span></li>
+                  <li><span>Vous voyez alors les autocaristes autorisés de son département, tirés du registre national — rien à inscrire à l&apos;avance.</span></li>
+                  <li><span>Vous leur envoyez la demande, ou vous saisissez le prix qu&apos;ils vous donnent au téléphone. Le compteur en tête de chaque demande indique le temps écoulé sur les {rp.delai_reponse_heures} h annoncées au client.</span></li>
+                </ol>
+              </>
+            )}
             <ul className="ac-liste" style={{ marginTop: 10 }}>
               {liste.slice(0, 20).map(d => {
                 const h = depuis(d.cree_le); const delai = delaiAnnonceHeures(rp, versDemande(d))
@@ -181,7 +201,13 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
                       {!c.deja && !c.bloque && (
                         <details style={{ marginTop: 8 }}>
                           <summary className="ac-note" style={{ cursor: 'pointer' }}>Solliciter ou saisir un prix reçu</summary>
-                          <div className="ac-grille ac-grille-2" style={{ marginTop: 10 }}>
+                          {/* `alignItems: start` : sans lui, la grille étire les deux
+                              formulaires à la même hauteur. Celui de gauche a deux
+                              champs, celui de droite en a huit — et l'espace en trop
+                              partait dans le TITRE de gauche, mesuré à 224 px de haut
+                              au lieu de 22, laissant un grand vide avant le premier
+                              champ. Vu et mesuré à l'écran le 2026-12-08. */}
+                          <div className="ac-grille ac-grille-2" style={{ marginTop: 10, alignItems: 'start' }}>
                             <Solliciter demandeId={demande.id} siren={c.siren} />
                             <SaisirPrix demandeId={demande.id} siren={c.siren} jourDepart={demande.jour_depart} annulationRequise={annulationObligatoire(versDemande(demande))} />
                           </div>
