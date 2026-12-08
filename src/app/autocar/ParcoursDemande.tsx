@@ -430,7 +430,7 @@ export default function ParcoursDemande({ demain, delaiHeures, delaiCircuitHeure
             </ul>
             <p className="ac-petit">Estimation tout compris : conducteurs, carburant, péages, frais de route. Chaque offre précise ce qu&apos;elle comprend.</p>
             <p className="ac-petit" style={{ marginBottom: 0 }}>
-              Les autocaristes sont invités à répondre sous {delaiHeures} h ({delaiCircuitHeures} h pour un voyage de plusieurs jours) —
+              Les autocaristes sont invités à répondre sous {delaiHeures} h{delaiCircuitHeures > delaiHeures ? ` (${delaiCircuitHeures} h pour un voyage de plusieurs jours)` : ""} —
               délai indicatif, qui court à compter de la transmission de votre demande.
             </p>
           </section>

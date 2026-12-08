@@ -84,7 +84,7 @@ export default async function PilotageAutocar({ searchParams }: { searchParams: 
         <div>
           <p className="ac-sur">Plateforme autocar · {rp.mode === 'lancement' ? 'phase de lancement' : 'automatique'}</p>
           <h1 style={{ fontSize: 'clamp(28px,4vw,38px)' }}>Poste de pilotage</h1>
-          <p className="ac-note">Commission {String(rp.commission_taux_defaut).replace('.', ',')} % · offres promises sous {rp.delai_reponse_heures} h ({rp.delai_reponse_circuit_heures} h sur plusieurs jours) · commission par virement à {rp.commission_delai_paiement_jours} jours</p>
+          <p className="ac-note">Commission {String(rp.commission_taux_defaut).replace('.', ',')} % · offres promises sous {rp.delai_reponse_heures} h{rp.delai_reponse_circuit_heures > rp.delai_reponse_heures ? ` (${rp.delai_reponse_circuit_heures} h sur plusieurs jours)` : ""} · commission par virement à {rp.commission_delai_paiement_jours} jours</p>
         </div>
 
         <div className="ac-grille" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
