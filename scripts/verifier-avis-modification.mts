@@ -56,37 +56,32 @@ const verifier = (t: string, ok: boolean, detail?: string) => {
 
 const supabase = createAdminClient()
 
-/* ── 1. LE JOURNAL SANS SA TABLE ──────────────────────────────────────────
-   La migration peut ne pas être appliquée. Dans ce cas tout doit dégrader en
-   silence : une fiche de course qui s'effondre parce qu'un journal manque
-   serait un remède pire que le mal. */
-console.log('\n1. Le journal se tait quand sa table n’existe pas')
+/* ── 1. LE JOURNAL SE LIT SANS RIEN CASSER ────────────────────────────────
+   DÉGÂT MESURÉ LE 2026-12-08 : ce bloc appelait `journaliserModification` avec
+   des valeurs bidon (« a → b ») pour vérifier qu'une écriture SANS TABLE rend
+   `null`. Tant que la migration n'était pas appliquée, l'appel ne faisait
+   rien. Le jour où la table est née, le même appel a RÉUSSI — et il a inscrit
+   « Date et heure : a → b » dans le registre d'audit d'une VRAIE course, celle
+   du passager « Bood ». Le registre d'un client portait une modification qui
+   n'a jamais eu lieu, et le pied de page de ce script affichait encore
+   « Aucune écriture en base ».
+   Ce contrôle ne LIT plus que la base. Il n'écrit plus rien, jamais. */
+console.log('\n1. Le journal se lit sans rien casser')
 {
   const histo = await lireHistoriqueModifications(supabase, courses[0])
   verifier('la lecture rend un tableau, jamais une exception', Array.isArray(histo))
+  console.log(`         ${histo.length} modification(s) au registre de cette course`)
 
-  const id = await journaliserModification(
-    supabase, courses[0],
-    [{ champ: 'date_prevue', libelle: 'Date et heure', avant: 'a', apres: 'b' }],
-    null,
-  )
-  const tableAbsente = id === null
-  verifier(
-    tableAbsente
-      ? 'sans la table : l’écriture rend null sans lever'
-      : 'avec la table : l’écriture rend un identifiant',
-    id === null || typeof id === 'string',
-    `rendu : ${JSON.stringify(id)}`,
-  )
-  if (tableAbsente) {
-    console.log('         → la migration 20261207000000 n’est PAS appliquée.')
-    console.log('           L’historique n’apparaîtra pas tant qu’elle ne l’est pas ;')
-    console.log('           les avis au client et au chauffeur fonctionnent sans elle.')
-  }
-
-  // Ne doit rien faire, ni se plaindre, quand le journal est indisponible.
+  // Avec un identifiant nul, cette fonction ne doit rien faire ni se plaindre.
   await marquerPrevenu(supabase, null, 'client', 'personne@exemple.fr')
-  verifier('marquer « prévenu » sans journal ne lève pas', true)
+  verifier('marquer « prévenu » sans ligne de journal ne lève pas', true)
+
+  /* La fonction d'écriture est importée mais volontairement JAMAIS appelée :
+     elle écrirait dans la base d'un vrai client. Son comportement est couvert
+     par `eprouver-historique-modifications.mjs`, qui travaille uniquement sur
+     une course d'essai qu'il crée et supprime lui-même. */
+  verifier('l’écriture n’est pas exercée ici (vrai client)',
+    typeof journaliserModification === 'function')
 }
 
 /* ── 2. LES VRAIES LIGNES, ET LES VRAIS CHANGEMENTS ───────────────────────── */
