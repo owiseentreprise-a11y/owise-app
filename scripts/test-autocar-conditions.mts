@@ -41,6 +41,18 @@ verifier(!/\b(1[0-9]|20) %/.test(article(CONDITIONS_AUTOCARISTES, 8).replace(`${
 for (const [nom, t] of [['clients', C], ['autocaristes', A]] as const) {
   verifier(t.includes(`${r.delai_reponse_heures} heures`), `${nom} : délai de réponse ${r.delai_reponse_heures} h`)
   verifier(t.includes(`${r.delai_reponse_circuit_heures} heures`), `${nom} : délai circuit / plusieurs jours ${r.delai_reponse_circuit_heures} h`)
+  /* AJOUT DU 2026-12-08. Les deux vérifications ci-dessus regardent si le texte
+     CONTIENT le bon délai — pas s'il n'en contient AUCUN autre. Avec un seul
+     délai (48 h pour tout), elles passaient au vert même avec un « 24 heures »
+     oublié à côté. On isole donc la PHRASE du délai de réponse et on y refuse
+     toute durée qui n'est pas un réglage. Les autres « N heures » des
+     conditions (par exemple « informe Owise sous 48 heures » d'un retrait de
+     licence) ne sont pas dans cette phrase et ne sont pas concernées. */
+  const phrases = t.split(/(?<=.)s/).filter(p => /délai indicatif/.test(p))
+  verifier(phrases.length > 0, `${nom} : la phrase du délai de réponse existe`)
+  const permis = new Set([r.delai_reponse_heures, r.delai_reponse_circuit_heures])
+  const intrus = phrases.flatMap(p => [...p.matchAll(/(d+) heures/g)].map(m => Number(m[1]))).filter(h => !permis.has(h))
+  verifier(intrus.length === 0, `${nom} : aucune autre durée dans la phrase du délai${intrus.length ? ` (trouvé : ${intrus.join(', ')} h)` : ''}`)
 }
 verifier(article(CONDITIONS_AUTOCARISTES, 9).includes(`délai de ${r.confirmation_tacite_jours} jours après la date de retour`), `constat tacite : ${r.confirmation_tacite_jours} jours`)
 verifier(article(CONDITIONS_AUTOCARISTES, 9).includes(`délai de ${r.commission_delai_paiement_jours} jours`), `paiement de la commission : ${r.commission_delai_paiement_jours} jours`)

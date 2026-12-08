@@ -18,6 +18,15 @@
  * (règle de CLAUDE.md, test-identite-privee.mjs).
  *
  * PROJET À FAIRE RELIRE PAR UN AVOCAT avant l'ouverture au public.
+ *
+ * VERSION 2026-12-08 (les deux textes). Délai de réponse indicatif porté à
+ * 48 heures pour TOUTES les demandes — décision de l'exploitant du jour :
+ * pendant le lancement, il cherche lui-même les coordonnées de chaque
+ * autocariste (le registre national n'en donne aucune), et 24 h n'était pas
+ * tenable. Entrée en vigueur immédiate, sans le préavis de 15 jours dû aux
+ * autocaristes : mesuré le jour même, AUCUN autocariste inscrit, AUCUNE
+ * demande, AUCUNE offre — personne n'avait accepté la version précédente.
+ * Dès qu'un autocariste est inscrit, ce raccourci n'est plus permis.
  */
 
 /** Un paragraphe, une liste, ou un encadré (clause à rendre « très apparente », art. 48 CPC). */
@@ -25,8 +34,8 @@ export type Bloc = string | { liste: string[] } | { encadre: string }
 export type Article = { titre: string; blocs: Bloc[] }
 export type TexteContractuel = { titre: string; version: string; enVigueurLe: string; chapeau: string; articles: Article[] }
 
-export const VERSION_CLIENTS = '2026-12-03'
-export const VERSION_AUTOCARISTES = '2026-12-05'
+export const VERSION_CLIENTS = '2026-12-08'
+export const VERSION_AUTOCARISTES = '2026-12-08'
 
 /** Adresse de contact publique. Elle figure AUSSI en clair dans trois articles
  *  ci-dessous : les y remplacer par cette constante reste à faire, et ce n'est pas
@@ -44,7 +53,7 @@ const NOTIFICATIONS = 'Les communications prévues par les présentes conditions
 export const CONDITIONS_CLIENTS: TexteContractuel = {
   titre: 'Conditions d’utilisation du service de mise en relation autocar',
   version: VERSION_CLIENTS,
-  enVigueurLe: '3 décembre 2026',
+  enVigueurLe: '8 décembre 2026',
   chapeau: 'Owise vous met en relation avec des autocaristes professionnels. Owise ne transporte pas, ne vend pas le voyage et ne l’encaisse pas : votre contrat de transport est conclu avec l’autocariste que vous choisissez, qui vous facture et que vous payez directement. Vous ne payez rien à Owise : elle est rémunérée par une commission que lui verse l’autocariste retenu, si le voyage a lieu (article 5).',
   articles: [
     {
@@ -79,7 +88,7 @@ export const CONDITIONS_CLIENTS: TexteContractuel = {
       titre: '4. Votre demande',
       blocs: [
         'Déposer une demande est gratuit et ne vous engage à rien. Vous vous engagez à décrire votre voyage de manière exacte et complète : nombre de passagers (enfants et personnes à mobilité réduite compris), lieux, dates, horaires, bagages et besoins particuliers. Les offres sont établies sur cette base ; un écart peut conduire l’autocariste à modifier son prix ou à refuser le voyage.',
-        'Owise transmet votre demande, sans vos coordonnées, à des autocaristes autorisés à transporter votre groupe : licence communautaire en cours de validité au registre national, et nombre de copies de licence suffisant pour les véhicules nécessaires. Quand l’autocariste est inscrit sur la plateforme, il doit aussi desservir votre département de départ. Pendant la phase de lancement, Owise sollicite elle-même, par e-mail ou par téléphone, des autocaristes qui remplissent ces conditions. Elle les choisit d’après leur proximité du lieu de départ et la taille de leur flotte, jamais d’après la commission qu’ils lui verseraient, qui est la même pour toutes les offres faites sur une même demande. Une demande reçoit au plus 6 offres, dans leur ordre d’arrivée. Les autocaristes sont invités à répondre dans un délai indicatif de 24 heures, porté à 48 heures pour un circuit ou un voyage de plusieurs jours. Owise ne garantit ni le nombre d’offres, ni leur délai, ni qu’une offre vous sera faite.',
+        'Owise transmet votre demande, sans vos coordonnées, à des autocaristes autorisés à transporter votre groupe : licence communautaire en cours de validité au registre national, et nombre de copies de licence suffisant pour les véhicules nécessaires. Quand l’autocariste est inscrit sur la plateforme, il doit aussi desservir votre département de départ. Pendant la phase de lancement, Owise sollicite elle-même, par e-mail ou par téléphone, des autocaristes qui remplissent ces conditions. Elle les choisit d’après leur proximité du lieu de départ et la taille de leur flotte, jamais d’après la commission qu’ils lui verseraient, qui est la même pour toutes les offres faites sur une même demande. Une demande reçoit au plus 6 offres, dans leur ordre d’arrivée. Les autocaristes sont invités à répondre dans un délai indicatif de 48 heures. Owise ne garantit ni le nombre d’offres, ni leur délai, ni qu’une offre vous sera faite.',
         'Si le groupe comprend des mineurs, vous l’indiquez dans la demande. Pour un transport organisé principalement pour des mineurs, la réglementation et le contrat type des services occasionnels mettent à la charge de l’organisateur du groupe des obligations que l’autocariste ne peut pas remplir à sa place : désigner des accompagnateurs, déclarer à l’avance le nombre de mineurs et d’accompagnateurs, tenir la liste des passagers, compter les enfants à chaque montée et à chaque descente. Owise ne contrôle ni les conducteurs, ni les accompagnateurs, ni l’encadrement du groupe.',
         'Une demande reste ouverte jusqu’au jour du départ ou jusqu’à ce que vous acceptiez une offre. Vous pouvez l’abandonner à tout moment avant d’avoir accepté une offre, sans frais. Si aucune offre ne vous convient ou si aucune ne vous parvient, vous n’êtes engagé envers personne et rien ne vous est dû ni réclamé.',
       ],
@@ -190,7 +199,7 @@ export const CONDITIONS_CLIENTS: TexteContractuel = {
 export const CONDITIONS_AUTOCARISTES: TexteContractuel = {
   titre: 'Conditions d’utilisation de la plateforme par les autocaristes',
   version: VERSION_AUTOCARISTES,
-  enVigueurLe: '3 décembre 2026',
+  enVigueurLe: '8 décembre 2026',
   chapeau: 'Vous recevez gratuitement des demandes de transport de groupes. Vous fixez seul votre prix et vos conditions ; le client contracte et paie directement chez vous. Owise perçoit une commission, au taux affiché avant votre réponse, uniquement si le client vous choisit et que le voyage a lieu.',
   articles: [
     {
@@ -229,7 +238,7 @@ export const CONDITIONS_AUTOCARISTES: TexteContractuel = {
       titre: '4. Transmission des demandes',
       blocs: [
         'Owise transmet une demande à l’autocariste lorsqu’il est autorisé à l’exécuter (licence valide, capacité suffisante) et, s’il s’est inscrit en ligne, lorsqu’elle part d’un département qu’il a déclaré. Pendant la phase de lancement, Owise peut aussi transmettre une demande par e-mail ou par téléphone à un autocariste inscrit au registre qui ne s’est pas encore inscrit sur la plateforme ; celui-ci n’est engagé par les présentes conditions que s’il les accepte en répondant.',
-        'La demande est transmise sans les coordonnées du client. L’autocariste est invité à répondre dans un délai indicatif de 24 heures, 48 heures pour un circuit ou un voyage de plusieurs jours. Owise ne garantit aucun volume de demandes.',
+        'La demande est transmise sans les coordonnées du client. L’autocariste est invité à répondre dans un délai indicatif de 48 heures. Owise ne garantit aucun volume de demandes.',
         'Les informations d’une demande sont confidentielles. L’autocariste ne les utilise que pour établir son offre et ne les communique à personne, sauf à ses préposés qui en ont besoin.',
       ],
     },
