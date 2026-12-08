@@ -143,7 +143,7 @@ export default function BandeauAcceptation({
         </div>
       )}
 
-      <div style={{ marginTop: 12, fontSize: 11.5, color: '#8A8A7A', textAlign: 'center' }}>
+      <div style={{ marginTop: 12, fontSize: 12, color: '#8A8A7A', textAlign: 'center' }}>
         Devis {numero}
         {valableJusquau ? ` · valable jusqu’au ${valableJusquau}` : ''}
       </div>

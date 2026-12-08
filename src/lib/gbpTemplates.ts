@@ -32,7 +32,7 @@ export const GBP_TEMPLATES: GbpTemplate[] = [
   {
     id: 'orly-tarif',
     summary:
-      '✈️ VTC Aéroport d\'Orly — Ponctualité garantie\n\n' +
+      '✈️ VTC Aéroport d\'Orly — Prix fixe annoncé d\'avance\n\n' +
       'Transfert professionnel vers Orly depuis toute l\'Île-de-France et l\'Oise.\n\n' +
       '• Tarif fixe, sans supplément trafic\n' +
       '• Berline premium ou Van 7 places\n' +

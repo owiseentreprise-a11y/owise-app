@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 /* La palette « Paris en mouvement » vit dans `vitrine.css`, sous
    `.vt.vt-palette-a`. On l'importe plutôt que d'en recopier les valeurs. */
 import '../vitrine.css'
+import { chauffeurPrive } from '@/lib/libelle-visible'
 
 export const revalidate = 3600
 
@@ -97,11 +98,11 @@ export default async function BlogPage() {
 
       {/* Header */}
       <div style={{ background: 'var(--nuit)', padding: '48px 24px 40px', textAlign: 'center' }}>
-        <Link href="/" style={{ textDecoration: 'none' }}>
+        <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
           <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 24, fontWeight: 600, letterSpacing: '.12em', color: 'var(--t1)', marginBottom: 24 }}>OWISE</div>
         </Link>
         <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(32px, 5.6vw, 52px)', fontWeight: 500, letterSpacing: '-.01em', lineHeight: 1.12, color: 'var(--t1)', margin: '0 0 12px' }}>
-          Blog & Guides VTC
+          Blog & guides
         </h1>
         <p style={{ fontSize: 15, color: 'var(--t2)', maxWidth: 560, margin: '0 auto' }}>
           Conseils, tarifs et guides pratiques pour vos transferts en Île-de-France et Oise
@@ -136,17 +137,17 @@ export default async function BlogPage() {
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{
-                        fontSize: 9, fontWeight: 600, letterSpacing: '.12em',
+                        fontSize: 12, fontWeight: 600, letterSpacing: '.12em',
                         textTransform: 'uppercase', padding: '3px 10px',
                         borderRadius: 20, background: `rgba(${rvb},.12)`, color: encre,
                       }}>{categories[cat] ?? cat}</span>
-                      {date && <span style={{ fontSize: 11, color: 'var(--t2)', marginLeft: 'auto' }}>{date}</span>}
+                      {date && <span style={{ fontSize: 12, color: 'var(--t2)', marginLeft: 'auto' }}>{date}</span>}
                     </div>
                     <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--t1)', margin: 0, lineHeight: 1.4 }}>
-                      {post.titre}
+                      {chauffeurPrive(post.titre)}
                     </h2>
                     <p style={{ fontSize: 13, color: 'var(--t2)', lineHeight: 1.6, margin: 0, flex: 1 }}>
-                      {post.meta_desc?.slice(0, 120)}{(post.meta_desc?.length ?? 0) > 120 ? '…' : ''}
+                      {chauffeurPrive(post.meta_desc?.slice(0, 120))}{(post.meta_desc?.length ?? 0) > 120 ? '…' : ''}
                     </p>
                     <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 500, marginTop: 4 }}>
                       Lire l'article →
@@ -165,7 +166,7 @@ export default async function BlogPage() {
           border: '1px solid rgba(var(--contraste-rvb),.08)',
         }}>
           <div style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 30, fontWeight: 500, color: 'var(--t1)', marginBottom: 12 }}>
-            Prêt à réserver votre VTC ?
+            Prêt à réserver votre chauffeur ?
           </div>
           <p style={{ color: 'var(--t2)', fontSize: 14, marginBottom: 24 }}>
             Tarif fixe garanti · Disponible 24h/24 · Paris, Île-de-France & Oise

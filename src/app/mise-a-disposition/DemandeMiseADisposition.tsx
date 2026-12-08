@@ -140,7 +140,7 @@ const champStyle: React.CSSProperties = {
 function Champ({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <span style={{ fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: PALE }}>
+      <span style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: PALE }}>
         {label}
       </span>
       {children}
@@ -254,7 +254,7 @@ export default function DemandeMiseADisposition(
 
       {/* ── Le véhicule ─────────────────────────────────────────────── */}
       <div>
-        <p style={{ fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: PALE, marginBottom: 10 }}>
+        <p style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: PALE, marginBottom: 10 }}>
           {m.vehicule}
         </p>
         {/* 145 px ET NON 190 — mesuré. Sur un téléphone de 390 px, la
@@ -331,7 +331,7 @@ export default function DemandeMiseADisposition(
                     <span style={{ display: 'block', fontSize: 14.5, fontWeight: 600, color: actif ? OR : CREME }}>
                       {v.nom}
                     </span>
-                    <span style={{ display: 'block', fontSize: 11.5, color: PALE, marginTop: 2 }}>{v.places}</span>
+                    <span style={{ display: 'block', fontSize: 12, color: PALE, marginTop: 2 }}>{v.places}</span>
                   </span>
                 </div>
                 <div style={{
@@ -348,7 +348,7 @@ export default function DemandeMiseADisposition(
                     simulation, c'est tout en bas », 2026-11-13. Une seule
                     écriture, à l'endroit où l'on choisit. */}
                 {v.prixHeure != null && v.prixKmSup != null && (
-                  <div style={{ fontSize: 11, color: PALE, marginTop: 6, lineHeight: 1.45 }}>
+                  <div style={{ fontSize: 12, color: PALE, marginTop: 6, lineHeight: 1.45 }}>
                     {m.kmSup(v.prixKmSup)}
                   </div>
                 )}
@@ -363,7 +363,7 @@ export default function DemandeMiseADisposition(
             phrase vient de `presentation-vehicules.ts`, à côté des images
             qu'elle concerne — recopiée ici, elle aurait fini par ne plus
             exister que sur une des deux pages. */}
-        <p style={{ fontSize: 11.5, lineHeight: 1.5, color: PALE, margin: '10px 0 0' }}>
+        <p style={{ fontSize: 12, lineHeight: 1.5, color: PALE, margin: '10px 0 0' }}>
           {m.illustration}
         </p>
       </div>
@@ -393,7 +393,7 @@ export default function DemandeMiseADisposition(
           background: 'var(--nuit, #0D0D20)', border: '1px solid rgba(var(--contraste-rvb, 237,232,223),.14)',
           borderRadius: 12, padding: '13px 16px',
         }}>
-          <div style={{ fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: PALE, marginBottom: 4 }}>
+          <div style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: PALE, marginBottom: 4 }}>
             {m.prix}
           </div>
           <div style={{

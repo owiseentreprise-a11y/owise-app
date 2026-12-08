@@ -1,6 +1,6 @@
 'use client'
 
-import { ANNULATION_COURTE, ANNULATION_PHRASE } from '@/lib/conditions'
+import { ANNULATION_COURTE, ANNULATION_PHRASE, ATTENTE_OFFERTE_MIN } from '@/lib/conditions'
 import { GAMME, capaciteTexte, exigeUnDevis, vehiculeParCle, vehiculeParDefaut, vehiculesPour } from '@/lib/gamme'
 import { PRESENTATION_VEHICULES, MENTION_ILLUSTRATION } from '@/lib/presentation-vehicules'
 
@@ -93,11 +93,11 @@ function getVehicle(p:number) { return VEHICLES.find(v=>p>=v.min&&p<=v.max)||VEH
 
 /* ── FAQ data ──────────────────────────────────────────── */
 const FAQS = [
-  { q:'Comment réserver un VTC Owise ?', a:'Réservez directement via notre formulaire en ligne, disponible 24h/24. Renseignez votre trajet, vos passagers et l\'horaire souhaité, et recevez une confirmation immédiate par e-mail. Vous pouvez aussi nous joindre par téléphone ou WhatsApp pour une réservation assistée.' },
+  { q:'Comment réserver un chauffeur Owise ?', a:'Réservez directement via notre formulaire en ligne, disponible 24h/24. Renseignez votre trajet, vos passagers et l\'horaire souhaité, et recevez une confirmation immédiate par e-mail. Vous pouvez aussi nous joindre par téléphone ou WhatsApp pour une réservation assistée.' },
   { q:'Les tarifs sont-ils fixes et garantis ?', a:'Oui. Chaque devis est calculé à l\'avance et garanti — aucune majoration en cours de route, aucune surprise à l\'arrivée. Le tarif communiqué lors de la réservation est celui que vous payez, quelle que soit la durée du trajet ou les conditions de circulation.' },
   { q:'Quelles sont vos conditions d\'annulation ?', a: ANNULATION_PHRASE },
   { q:'Comment sont sélectionnés vos chauffeurs ?', a:'Tous nos chauffeurs sont titulaires de la carte professionnelle VTC, obligatoire en France, et justifient d\'un casier judiciaire vierge. Ils sont sélectionnés sur leur expérience de conduite et leur sens du service avant de rejoindre notre flotte, et nos véhicules disposent tous d\'une assurance transport de personnes en cours de validité.' },
-  { q:'Quels moyens de paiement acceptez-vous ?', a:'Carte bancaire, Apple Pay et Google Pay, via un paiement 100% sécurisé (Stripe, chiffrement SSL/TLS). Aucune donnée bancaire n\'est stockée sur nos serveurs. Les comptes entreprise peuvent également être facturés mensuellement sur facture unique.' },
+  { q:'Quels moyens de paiement acceptez-vous ?', a:'Carte bancaire, via un paiement sécurisé par Stripe (chiffrement SSL/TLS). Aucune donnée bancaire n\'est stockée sur nos serveurs. Les comptes entreprise peuvent également être facturés mensuellement sur facture unique.' },
   { q:'Quels aéroports desservez-vous ?', a:'Nous assurons les transferts vers et depuis Paris-CDG (Roissy), Paris-Orly, et Beauvais-Tillé. Nous intervenons également sur les héliports parisiens et les aéroports secondaires d\'Île-de-France sur demande. Pour CDG, nous suivons les retards de vol en temps réel.' },
   { q:'Que se passe-t-il si mon vol est retardé ?', a:'Nous surveillons les horaires de vol en temps réel. Si votre vol est retardé, votre chauffeur ajuste son arrivée en conséquence, sans frais supplémentaires pour des retards raisonnables. En cas de délai important, notre équipe vous contacte directement pour adapter la prise en charge.' },
   { q:'Puis-je réserver à l\'avance ?', a:'Absolument — et c\'est même recommandé pour les transferts aéroport, les événements ou les déplacements d\'entreprise. Vous pouvez réserver jusqu\'à 6 mois à l\'avance. Votre confirmation est immédiate et votre chauffeur est attribué dès la réservation.' },
@@ -368,7 +368,7 @@ function VtAddressInput({ value, onSelect, placeholder, className, style }: {
               </span>
               <div>
                 <div style={{ fontSize: 13, fontWeight: s.isLieu ? 500 : 400, color: 'var(--encre)' }}>{s.label}</div>
-                {s.sublabel && <div style={{ fontSize: 10, color: 'var(--t2)', marginTop: 1 }}>{s.sublabel}</div>}
+                {s.sublabel && <div style={{ fontSize: 12, color: 'var(--t2)', marginTop: 1 }}>{s.sublabel}</div>}
               </div>
             </button>
           ))}
@@ -1259,7 +1259,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
             <div style={{
               display:'inline-flex',alignItems:'center',gap:6,
               background:'rgba(var(--or-rvb),0.1)',border:'1px solid rgba(var(--or-rvb),0.25)',
-              borderRadius:20,padding:'5px 14px',fontSize:10,color:'var(--gold)',
+              borderRadius:20,padding:'5px 14px',fontSize:12,color:'var(--gold)',
               letterSpacing:'.1em',textTransform:'uppercase',marginBottom:20,
             }}>
               <span style={{width:5,height:5,borderRadius:'50%',background:'var(--gold)',flexShrink:0}}/>
@@ -1279,7 +1279,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
 
             {/* CTA WhatsApp */}
             <a
-              href="https://wa.me/33619106356?text=Bonjour%2C%20je%20souhaite%20un%20devis%20VTC"
+              href="https://wa.me/33619106356?text=Bonjour%2C%20je%20souhaite%20un%20devis%20pour%20un%20chauffeur%20priv%C3%A9"
               target="_blank" rel="noopener"
               onClick={()=>setExitVisible(false)}
               style={{
@@ -1311,7 +1311,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
               Voir les tarifs →
             </button>
 
-            <p style={{fontSize:10,color:'rgba(var(--ivoire-rvb),0.25)',marginTop:16,letterSpacing:'.04em'}}>
+            <p style={{fontSize:12,color:'rgba(var(--ivoire-rvb),0.25)',marginTop:16,letterSpacing:'.04em'}}>
               Disponible 24h/24 · Tarif fixe garanti · Sans engagement
             </p>
           </div>
@@ -1374,7 +1374,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
             pouce arrive. */}
         <Link href="/reserver" className="mm-link" onClick={()=>setMenuOpen(false)}>Réserver</Link>
         <Link href="/espace-client" className="mm-cta" onClick={()=>setMenuOpen(false)}>Espace client</Link>
-        <div className="mm-sub">Chauffeur privé VTC · Paris & Oise</div>
+        <div className="mm-sub">Chauffeur privé · Paris & Oise</div>
         <div style={{display:'flex',gap:12,marginTop:28}}>
           <a href="https://www.facebook.com/Owise.vtc" className="fs-link" style={{width:44,height:44,borderRadius:12}} target="_blank" rel="noopener" aria-label="Facebook">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
@@ -1446,7 +1446,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
           <div className="nav-divider" />
           <div className="nav-name-wrap">
             <span className="nav-name">OWISE</span>
-            <span className="nav-sub">Chauffeur privé VTC</span>
+            <span className="nav-sub">Chauffeur privé</span>
           </div>
         </Link>
         <div className="nav-links">
@@ -1553,7 +1553,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
         <div className="hero-center">
           <div className="hero-live-badge">
             <span className="live-dot"/>
-            Disponible maintenant · Paris, Île-de-France &amp; Oise
+            Disponible maintenant<span className="hlb-lieu"> · Paris, Île-de-France &amp; Oise</span>
           </div>
           <h1 className="hero-headline">
             {heroTitle ? heroTitle : (
@@ -1585,7 +1585,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                     <VtAddressInput className="binput" placeholder="Destination, aéroport, gare…" value={bcArrivee.label} onSelect={setBcArrivee}/>
                   </div>
                 </div>
-                <button onClick={()=>{setBcEtape(v=>!v);setBcEtapeAddr({label:''})}} style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:11,color:'var(--t2)',cursor:'pointer',background:'none',border:'none',fontFamily:'inherit',padding:'2px 0 6px',transition:'color .15s'}}>
+                <button onClick={()=>{setBcEtape(v=>!v);setBcEtapeAddr({label:''})}} style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:12,color:'var(--t2)',cursor:'pointer',background:'none',border:'none',fontFamily:'inherit',padding:'2px 0 6px',transition:'color .15s'}}>
                   <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4"/></svg>
                   {bcEtape ? "Retirer l'étape" : 'Ajouter une étape'}
                 </button>
@@ -1680,7 +1680,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                           }} />
                           <span style={{flex:1, minWidth:0}}>
                             <span style={{display:'block',fontSize:12.5,fontWeight:600,color:'var(--t1)'}}>{v.nom}</span>
-                            <span style={{display:'block',fontSize:10.5,color:'var(--t2)',marginTop:1}}>
+                            <span style={{display:'block',fontSize:12,color:'var(--t2)',marginTop:1}}>
                               {capaciteTexte(v)}{v.cle === 'berline_premium' ? ' · haut de gamme' : ''}
                             </span>
                           </span>
@@ -1694,7 +1694,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                 )}
                 {exigeUnDevis(bcPax) && (
                   <div style={{padding:'14px 16px',borderRadius:10,background:'rgba(var(--or-rvb),0.06)',border:'1px solid rgba(var(--or-rvb),0.18)'}}>
-                    <div style={{fontSize:9.5,letterSpacing:'.16em',textTransform:'uppercase',color:'var(--t2)',marginBottom:3}}>À partir de</div>
+                    <div style={{fontSize:12,letterSpacing:'.16em',textTransform:'uppercase',color:'var(--t2)',marginBottom:3}}>À partir de</div>
                     {bcPrice !== null && (
                       <div style={{fontSize:30,fontWeight:700,color:'var(--gold)',lineHeight:1.1,marginBottom:4}}>
                         {/* Usage français : le montant d'abord, le symbole après,
@@ -1706,7 +1706,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                     <div style={{fontSize:12,fontWeight:600,color:'var(--t1)',marginBottom:5}}>
                       {vehiculeParDefaut(bcPax)?.nom ?? 'Ce véhicule'} · sous réserve de disponibilité
                     </div>
-                    <div style={{fontSize:11.5,color:'var(--t2)',lineHeight:1.65}}>
+                    <div style={{fontSize:12,color:'var(--t2)',lineHeight:1.65}}>
                       Ce transfert dépend de la disponibilité de nos partenaires.
                       Laissez-nous vos coordonnées : nous confirmons rapidement avec
                       un tarif ferme.
@@ -1759,18 +1759,19 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                   }
                   router.push('/reserver?' + p.toString())
                 }}>
-                  <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/></svg>
-                  {exigeUnDevis(bcPax) ? 'Demander un devis' : 'Confirmer la réservation'}
+                  {/* La coche dit « c'est validé » : elle n'accompagne que « Réserver ce trajet », quand le prix est affiché. */}
+                  {bcPrice !== null && !exigeUnDevis(bcPax) && <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/></svg>}
+                  {exigeUnDevis(bcPax) ? 'Demander un devis' : bcPrice !== null ? 'Réserver ce trajet' : 'Voir mon prix'}
                 </button>
                 <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:14,marginTop:4,flexWrap:'wrap'}}>
-                  <span style={{display:'flex',alignItems:'center',gap:4,fontSize:10,color:'var(--t2)'}}>
+                  <span style={{display:'flex',alignItems:'center',gap:4,fontSize:12,color:'var(--t2)'}}>
                     <svg width="10" height="10" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                     Paiement sécurisé Stripe
                   </span>
                   <span style={{width:1,height:10,background:'var(--t3)',flexShrink:0}}/>
-                  <span style={{fontSize:10,color:'var(--t2)'}}>✓ VTC certifié</span>
+                  <span style={{fontSize:12,color:'var(--t2)'}}>✓ Chauffeurs certifiés</span>
                   <span style={{width:1,height:10,background:'var(--t3)',flexShrink:0}}/>
-                  <span style={{fontSize:10,color:'var(--t2)'}}>✓ {ANNULATION_COURTE}</span>
+                  <span style={{fontSize:12,color:'var(--t2)'}}>✓ {ANNULATION_COURTE}</span>
                 </div>
                 {bcPrice !== null && (
                   <button onClick={async()=>{
@@ -1778,11 +1779,11 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                     const r = await estimerAvecEtapes(bcDepart, bcEtape ? [bcEtapeAddr] : [], bcArrivee, bcPax, bcDate, bcTime);
                     setBcPrice(r?.prix ?? null);setBcIsKm(r?.isKm ?? false);
                     setBcLoading(false);
-                  }} style={{fontSize:10,color:'var(--t3)',background:'none',border:'none',cursor:'pointer',textAlign:'center',width:'100%',marginTop:2}}>
+                  }} style={{fontSize:12,color:'var(--t3)',background:'none',border:'none',cursor:'pointer',textAlign:'center',width:'100%',marginTop:2}}>
                     ↺ Recalculer
                   </button>
                 )}
-                <button onClick={()=>scrollTo('#devis')} style={{fontSize:11,color:'var(--gold)',background:'none',border:'none',cursor:'pointer',textAlign:'center',width:'100%',marginTop:8,padding:'8px 0',borderTop:'1px solid var(--gold-border)',fontFamily:'inherit'}}>
+                <button onClick={()=>scrollTo('#devis')} style={{fontSize:12,color:'var(--gold)',background:'none',border:'none',cursor:'pointer',textAlign:'center',width:'100%',marginTop:8,padding:'8px 0',borderTop:'1px solid var(--gold-border)',fontFamily:'inherit'}}>
                   Pas encore prêt à réserver ? Demandez un devis sans engagement →
                 </button>
               </div>
@@ -1831,9 +1832,9 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
       {/* STATS */}
       <div className="stats-section">
         <div className="stats-inner">
-          {[{t:'100',s:'%',l:'Tarif fixe garanti'},{t:'3',s:'',l:'Aéroports desservis'},{t:'100',s:'%',l:'Ponctualité garantie'},{t:'24',s:'/7',l:'Disponibilité'}].map((st,i)=>(
+          {[{t:'100',s:'%',l:'Tarif fixe garanti'},{t:'3',s:'',l:'Aéroports desservis'},{t:String(ATTENTE_OFFERTE_MIN),s:' min',l:'D’attente offerte'},{t:'24',s:'/7',l:'Disponibilité'}].map((st,i)=>(
             <div key={i} className={`stat-item reveal${i>0?' rd'+i:''}`}>
-              <span className="stat-num chrome-gold-static" data-target={st.t} data-suffix={st.s}>0</span>
+              <span className="stat-num chrome-gold-static" data-target={st.t} data-suffix={st.s}>{st.t}{st.s}</span>
               <span className="stat-lbl">{st.l}</span>
             </div>
           ))}
@@ -2232,10 +2233,10 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                   borderBottom:'1px solid rgba(var(--contraste-rvb),0.09)',
                   padding:'14px 24px',
                 }}>
-                  <div style={{ fontSize:10, letterSpacing:'.12em', textTransform:'uppercase', color:'var(--t2)' }}>Trajet</div>
+                  <div style={{ fontSize:12, letterSpacing:'.12em', textTransform:'uppercase', color:'var(--t2)' }}>Trajet</div>
                   {COLONNES_TARIFS.map(v => (
                     <div key={v.label} style={{ textAlign:'center' }}>
-                      <div style={{ fontSize:11, fontWeight:600, color:'var(--t1)' }}>{v.emoji} {v.label}</div>
+                      <div style={{ fontSize:12, fontWeight:600, color:'var(--t1)' }}>{v.emoji} {v.label}</div>
                     </div>
                   ))}
                 </div>
@@ -2253,7 +2254,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                         <span style={{ fontSize:18 }}>{r.icon}</span>
                         <span style={{ fontSize:14, fontWeight:600, color:'var(--t1)' }}>{r.label}</span>
                       </div>
-                      <div style={{ fontSize:11, color:'var(--t2)', marginTop:2, paddingLeft:26 }}>{r.sub}</div>
+                      <div style={{ fontSize:12, color:'var(--t2)', marginTop:2, paddingLeft:26 }}>{r.sub}</div>
                     </div>
                     {[r.berline, r.premium, r.van].map((prix, j) => (
                       <div key={j} style={{ textAlign:'center' }}>
@@ -2281,7 +2282,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                                 et le montant se lisait « 69€ » à la copie comme
                                 pour un lecteur d'écran. */}
                             <span style={{ fontSize:12, color:'var(--t2)' }}>{' €'}</span>
-                            {!r.isFixed && <div style={{ fontSize:9, color:'var(--t2)', letterSpacing:'.06em', textTransform:'uppercase' }}>dès</div>}
+                            {!r.isFixed && <div style={{ fontSize:12, color:'var(--t2)', letterSpacing:'.06em', textTransform:'uppercase' }}>dès</div>}
                           </div>
                         ) : <span style={{ color:'rgba(var(--contraste-rvb),0.2)' }}>—</span>}
                       </div>
@@ -2376,8 +2377,8 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
             <div className="ent-stats">
               {[
                 {n:'10+', label:'courses/mois pour les tarifs préférentiels'},
-                {n:'24h', label:'délai de réponse garanti'},
-                {n:'100%', label:'visibilité sur vos dépenses'},
+                {n:'1', label:'facture par mois, sur accord préalable'},
+                {n:`${ATTENTE_OFFERTE_MIN} min`, label:'d’attente offerte à chaque prise en charge'},
               ].map((s,i)=>(
                 <div key={i} className="ent-stat">
                   <div className="ent-stat-n">{s.n}</div>
@@ -2594,11 +2595,11 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                           <span style={{ fontSize:22 }}>{d.emoji}</span>
                           <div>
                             <div style={{ fontSize:15, fontWeight:700, color:'var(--encre)', lineHeight:1.2 }}>{d.name}</div>
-                            <div style={{ fontSize:10, color:'var(--gris-ardoise)', marginTop:1 }}>{d.dest}</div>
+                            <div style={{ fontSize:12, color:'var(--gris-ardoise)', marginTop:1 }}>{d.dest}</div>
                           </div>
                         </div>
                         <span style={{
-                          fontSize:9, padding:'3px 8px', borderRadius:20, fontWeight:600,
+                          fontSize:12, padding:'3px 8px', borderRadius:20, fontWeight:600,
                           background:`rgba(var(${d.tagRvb}),.082)`, color:`var(${d.tagColor})`,
                           border:`1px solid rgba(var(${d.tagRvb}),.188)`,
                           whiteSpace:'nowrap',
@@ -2632,7 +2633,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                           ) : (
                             <div style={{ fontSize:14, fontWeight:600, color:'var(--gold)' }}>Sur devis</div>
                           )}
-                          <div style={{ fontSize:10, color:'var(--gris-ardoise)', marginTop:2 }}>{d.prixLabel}</div>
+                          <div style={{ fontSize:12, color:'var(--gris-ardoise)', marginTop:2 }}>{d.prixLabel}</div>
                         </div>
                         {d.external ? (
                           <a href={d.href} target="_blank" rel="noopener" style={{
@@ -2667,7 +2668,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
           }}>
             <div style={{ display:'flex', alignItems:'center', gap:12 }}>
               <div style={{ width:8, height:8, borderRadius:'50%', background:'var(--vert-vif)', boxShadow:'0 0 0 3px rgba(var(--vert-vif-rvb),0.2)' }}/>
-              <span style={{ fontSize:14, color:'var(--ivoire)', fontWeight:500 }}>Disponible 24h/24, 7j/7 — Réponse en moins de 2 minutes</span>
+              <span style={{ fontSize:14, color:'var(--ivoire)', fontWeight:500 }}>Disponible 24h/24, 7j/7 — Réservez en ligne ou par WhatsApp</span>
             </div>
             {/* `--sur-marque`, et non `--sur-fonce` : le vert de WhatsApp n'est pas une
                 surface sombre, et `--sur-fonce` vaut de l'ivoire. Troisième bouton
@@ -2675,7 +2676,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                 cette encre à l'étape 117, celui-ci portait sa couleur en style inline
                 et y avait échappé. Mesuré étape 144 : 1,78 — corrigé à 9,98 (seuil 4,5),
                 sur les deux palettes. L'adresse et la cible du lien sont inchangées. */}
-            <a href="https://wa.me/33619106356?text=Bonjour%2C%20je%20souhaite%20réserver%20un%20VTC"
+            <a href="https://wa.me/33619106356?text=Bonjour%2C%20je%20souhaite%20réserver%20un%20chauffeur%20priv%C3%A9"
                target="_blank" rel="noopener"
                style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 20px', borderRadius:8, background:'var(--marque-whatsapp)', color:'var(--sur-marque)', fontSize:13, fontWeight:600, textDecoration:'none' }}>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
@@ -2841,7 +2842,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                 <div style={{marginBottom:16}}>
                   <button type="button" onClick={()=>setAllerRetour(v=>!v)} style={{display:'inline-flex',alignItems:'center',gap:7,padding:'8px 14px',borderRadius:8,border:'1px solid rgba(var(--contraste-rvb),0.12)',background:'transparent',fontFamily:'inherit',fontSize:12,color:'var(--t2)',cursor:'pointer',transition:'transform .15s'}}>
                     <span>↩</span> Aller-Retour
-                    <span style={{fontSize:9,padding:'2px 6px',borderRadius:4,background:allerRetour?'rgba(var(--or-rvb),0.15)':'rgba(var(--contraste-rvb),0.06)',color:allerRetour?'var(--gold)':'var(--t2)',fontWeight:700,letterSpacing:'.04em',border:allerRetour?'1px solid rgba(var(--or-rvb),0.3)':'none'}}>
+                    <span style={{fontSize:12,padding:'2px 6px',borderRadius:4,background:allerRetour?'rgba(var(--or-rvb),0.15)':'rgba(var(--contraste-rvb),0.06)',color:allerRetour?'var(--gold)':'var(--t2)',fontWeight:700,letterSpacing:'.04em',border:allerRetour?'1px solid rgba(var(--or-rvb),0.3)':'none'}}>
                       {allerRetour?'ON':'OFF'}
                     </span>
                   </button>
@@ -2851,13 +2852,13 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                         <div className="field"><label>Date de retour</label><input type="date" value={form.dateRetour} onChange={e=>setForm(f=>({...f,dateRetour:e.target.value}))}/></div>
                         <div className="field"><label>Heure de retour</label><input type="time" value={form.heureRetour} onChange={e=>setForm(f=>({...f,heureRetour:e.target.value}))}/></div>
                       </div>
-                      <div style={{fontSize:11,color:'var(--t2)',display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
-                        <span style={{color:'var(--red)',fontSize:9}}>●</span>
+                      <div style={{fontSize:12,color:'var(--t2)',display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+                        <span style={{color:'var(--red)',fontSize:12}}>●</span>
                         <span>Destination</span>
                         <span style={{color:'var(--t3)'}}>→</span>
-                        <span style={{color:'var(--green)',fontSize:9}}>●</span>
+                        <span style={{color:'var(--green)',fontSize:12}}>●</span>
                         <span>Départ de l&apos;aller</span>
-                        <span style={{color:'var(--t3)',fontSize:10}}>(adresses automatiquement inversées)</span>
+                        <span style={{color:'var(--t3)',fontSize:12}}>(adresses automatiquement inversées)</span>
                       </div>
                     </div>
                   )}
@@ -2976,7 +2977,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                   </div>
                 </div>
                 )}
-                <p style={{fontSize:11,color:'var(--t2)',textAlign:'center',marginBottom:20,lineHeight:1.6}}>
+                <p style={{fontSize:12,color:'var(--t2)',textAlign:'center',marginBottom:20,lineHeight:1.6}}>
                   {exigeUnDevis(pax)
                     ? 'Nous vous répondons avec un tarif ferme, sans engagement de votre part.'
                     : 'Prix fixe garanti, confirmation immédiate. Coordonnées utiles pour votre réservation, ou pour être rappelé(e) si vous préférez en parler avant.'}
@@ -3031,7 +3032,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                       contactera dans les <strong>30 minutes</strong>.</>
                     )}
                 </p>
-                <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:11,color:'var(--t2)',background:'rgba(var(--contraste-rvb),0.04)',borderRadius:6,padding:'8px 14px',display:'inline-block',marginBottom:20}}>{confirmRef}</div>
+                <div style={{fontFamily:"'JetBrains Mono',monospace",fontSize:12,color:'var(--t2)',background:'rgba(var(--contraste-rvb),0.04)',borderRadius:6,padding:'8px 14px',display:'inline-block',marginBottom:20}}>{confirmRef}</div>
 
                 {/* Option : payer directement sans attendre le rappel.
                       MASQUEE au-dela de 7 passagers : ce bouton mene au
@@ -3041,7 +3042,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                       n'a pas. */}
                   {pax < 8 && (<>
                 <div style={{background:'rgba(var(--or-rvb),0.06)',border:'1px solid rgba(var(--or-rvb),0.2)',borderRadius:10,padding:'14px 20px',marginBottom:20,maxWidth:360,margin:'0 auto 20px'}}>
-                  <div style={{fontSize:11,color:'var(--t2)',marginBottom:10}}>Vous souhaitez confirmer et payer maintenant sans attendre ?</div>
+                  <div style={{fontSize:12,color:'var(--t2)',marginBottom:10}}>Vous souhaitez confirmer et payer maintenant sans attendre ?</div>
                   <button onClick={()=>router.push(reserverUrl)} style={{
                     display:'inline-flex',alignItems:'center',gap:8,
                     background:'linear-gradient(135deg,var(--gold),var(--gold-bright))',
@@ -3086,7 +3087,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
               </svg>
               <div>
                 <div style={{fontFamily:"'Plus Jakarta Sans',sans-serif",fontSize:22,fontWeight:800,letterSpacing:'.2em',color:'var(--encre)'}}>OWISE</div>
-                <div style={{fontSize:8,letterSpacing:'.32em',textTransform:'uppercase',color:'rgba(var(--contraste-rvb),0.59)',marginTop:2}}>Chauffeur privé VTC</div>
+                <div style={{fontSize:12,letterSpacing:'.32em',textTransform:'uppercase',color:'rgba(var(--contraste-rvb),0.59)',marginTop:2}}>Chauffeur privé</div>
               </div>
             </div>
             <div className="brand-sub">Paris, Île-de-France & Oise.</div>
@@ -3124,7 +3125,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
           <div>
             <div className="footer-col-title">Informations</div>
             <div className="footer-links">
-              <Link href="/blog" className="footer-link">Blog & Guides VTC</Link>
+              <Link href="/blog" className="footer-link">Blog & guides</Link>
               {/* /faq etait ORPHELINE elle aussi, et depuis bien plus
                   longtemps : le menu porte une ancre #faq qui fait defiler
                   l'accueil, mais la page autonome n'etait citee par aucun

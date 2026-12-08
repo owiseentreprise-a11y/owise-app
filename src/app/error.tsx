@@ -53,7 +53,7 @@ export default function ErreurPublique({
     }}>
       <div style={{ maxWidth: 520, width: '100%', textAlign: 'center' }}>
         <div style={{
-          fontSize: 10, letterSpacing: '.22em', textTransform: 'uppercase',
+          fontSize: 12, letterSpacing: '.22em', textTransform: 'uppercase',
           color: '#C9A84C', fontWeight: 600, marginBottom: 18,
         }}>
           Owise · Chauffeur privé
@@ -100,7 +100,7 @@ export default function ErreurPublique({
         </div>
 
         {error.digest && (
-          <div style={{ marginTop: 26, fontSize: 10.5, color: '#38385A', fontFamily: 'ui-monospace, monospace' }}>
+          <div style={{ marginTop: 26, fontSize: 12, color: '#38385A', fontFamily: 'ui-monospace, monospace' }}>
             réf. {error.digest}
           </div>
         )}

@@ -42,7 +42,7 @@ export const JUMEAU_RESERVATION: Record<Langue, string> = {
 const TEXTES = {
   // ── Chrome de la page ────────────────────────────────────────────────
   sceau:                  { fr: 'Votre réservation se scelle…',        en: 'Securing your booking…' },
-  marque_sous_titre:      { fr: 'Chauffeur privé VTC',                 en: 'Private chauffeur service' },
+  marque_sous_titre:      { fr: 'Chauffeur privé',                     en: 'Private chauffeur service' },
   etape_trajet:           { fr: 'Trajet',                              en: 'Trip' },
   etape_paiement:         { fr: 'Paiement',                            en: 'Payment' },
   navigateur_titre:       { fr: 'Navigateur intégré détecté.',         en: 'In-app browser detected.' },
@@ -54,7 +54,7 @@ const TEXTES = {
   // ── Titre de l'étape 1 ───────────────────────────────────────────────
   surtitre:               { fr: 'Réservation en ligne',                en: 'Online booking' },
   titre:                  { fr: 'Réservez votre course',               en: 'Book your ride' },
-  sous_titre:             { fr: 'Service VTC premium · Paris & Île-de-France',
+  sous_titre:             { fr: 'Chauffeur privé · Paris & Île-de-France',
                             en: 'Premium chauffeur service · Paris & Île-de-France' },
   avis_suffixe:           { fr: 'avis Google vérifiés',                en: 'verified Google reviews' },
 

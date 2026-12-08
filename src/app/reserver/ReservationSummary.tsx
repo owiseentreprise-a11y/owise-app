@@ -79,10 +79,10 @@ export default function ReservationSummary({
       <div className="reservation-summary-detail">
         {hasTrajet ? (
           <div style={{ marginBottom: 18 }}>
-            <div style={{ fontSize: 9, letterSpacing: '.14em', textTransform: 'uppercase', color: MENTION, marginBottom: 8 }}>{L.trajet}</div>
+            <div style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: MENTION, marginBottom: 8 }}>{L.trajet}</div>
             <div style={{ fontSize: 13, color: 'var(--t1)', lineHeight: 1.6 }}>
               {departLabel.split(',')[0]}
-              <div style={{ color: 'var(--gold)', fontSize: 11, margin: '2px 0' }}>↓{allerRetour ? ` ${L.aller_retour_mention}` : ''}</div>
+              <div style={{ color: 'var(--gold)', fontSize: 12, margin: '2px 0' }}>↓{allerRetour ? ` ${L.aller_retour_mention}` : ''}</div>
               {arriveeLabel.split(',')[0]}
             </div>
           </div>
@@ -94,25 +94,25 @@ export default function ReservationSummary({
 
         {dateAffichee && (
           <div style={{ marginBottom: 18 }}>
-            <div style={{ fontSize: 9, letterSpacing: '.14em', textTransform: 'uppercase', color: MENTION, marginBottom: 6 }}>{L.date_et_heure}</div>
+            <div style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: MENTION, marginBottom: 6 }}>{L.date_et_heure}</div>
             <div style={{ fontSize: 13, color: 'var(--t1)' }}>{dateAffichee} · {timeOnly}</div>
           </div>
         )}
 
         <div style={{ marginBottom: 18 }}>
-          <div style={{ fontSize: 9, letterSpacing: '.14em', textTransform: 'uppercase', color: MENTION, marginBottom: 6 }}>{L.vehicule}</div>
+          <div style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: MENTION, marginBottom: 6 }}>{L.vehicule}</div>
           <div style={{ fontSize: 13, color: 'var(--t1)' }}>{vehiculeLabel} · {passagers} {passagers > 1 ? L.passagers : L.passager}</div>
         </div>
       </div>
 
       <div style={{ borderTop: '1px solid rgba(var(--or-rvb),.2)', paddingTop: 18, marginBottom: 18 }}>
-        <div style={{ fontSize: 9, letterSpacing: '.14em', textTransform: 'uppercase', color: MENTION, marginBottom: 6 }}>{L.prix}</div>
+        <div style={{ fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: MENTION, marginBottom: 6 }}>{L.prix}</div>
         <div style={{ fontFamily: 'var(--font-jetbrains, monospace)', fontSize: 32, fontWeight: 700, color: 'var(--gold)' }}>
           {prix !== null ? `${Math.round(prix)} €` : '—'}
         </div>
       </div>
 
-      <div style={{ fontSize: 10.5, color: MENTION, lineHeight: 1.6 }}>
+      <div style={{ fontSize: 12, color: MENTION, lineHeight: 1.6 }}>
         {L.paiement_securise}
       </div>
     </div>

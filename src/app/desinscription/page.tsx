@@ -51,7 +51,7 @@ export default async function DesinscriptionPage({
             </p>
             <p style={{ fontSize: 13, color: '#aaa', margin: '0 0 32px' }}>
               Vous pouvez toujours nous contacter directement par téléphone ou WhatsApp
-              si vous avez besoin d'un VTC.
+              si vous avez besoin d'un chauffeur privé.
             </p>
           </>
         ) : invalid ? (

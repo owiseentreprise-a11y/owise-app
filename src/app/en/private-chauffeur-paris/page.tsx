@@ -374,7 +374,7 @@ export default async function Page() {
 
         {/* ---- bandeau principal -------------------------------------- */}
         <section style={{ padding: '64px 20px 48px', maxWidth: 940, margin: '0 auto' }}>
-          <p style={{ fontSize: 10.5, letterSpacing: '.22em', textTransform: 'uppercase', color: 'rgba(201,168,76,.85)', marginBottom: 18 }}>
+          <p style={{ fontSize: 12, letterSpacing: '.22em', textTransform: 'uppercase', color: 'rgba(201,168,76,.85)', marginBottom: 18 }}>
             Private chauffeur · Paris &amp; Île-de-France
           </p>
           <h1 style={{
@@ -395,7 +395,7 @@ export default async function Page() {
           </p>
 
           {/* ---- les trois prix réels, Paris → CDG ------------------- */}
-          <p style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgba(237,232,223,.60)', marginBottom: 12 }}>
+          <p style={{ fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgba(237,232,223,.60)', marginBottom: 12 }}>
             Paris → Charles de Gaulle airport
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12, marginBottom: 32 }}>
@@ -408,7 +408,7 @@ export default async function Page() {
                 <div style={{ fontFamily: "var(--font-jetbrains), 'JetBrains Mono', monospace", fontSize: 26, fontWeight: 500, color: or }}>
                   {p.montant !== null ? `€${p.montant}` : '—'}
                 </div>
-                <div style={{ fontSize: 11.5, color: 'rgba(237,232,223,.5)', marginTop: 6 }}>{p.places}</div>
+                <div style={{ fontSize: 12, color: 'rgba(237,232,223,.5)', marginTop: 6 }}>{p.places}</div>
               </div>
             ))}
           </div>
@@ -536,7 +536,7 @@ export default async function Page() {
             {parHeure.map(v => (
               <div key={v.cle} style={{ border: '1px solid rgba(201,168,76,.16)', borderRadius: 12, padding: '16px 18px' }}>
                 <div style={{ fontSize: 14, fontWeight: 600, color: creme, marginBottom: 3 }}>{v.nom}</div>
-                <div style={{ fontSize: 11.5, color: 'rgba(237,232,223,.60)', marginBottom: 10 }}>{v.places}</div>
+                <div style={{ fontSize: 12, color: 'rgba(237,232,223,.60)', marginBottom: 10 }}>{v.places}</div>
                 <div style={{
                   fontFamily: 'var(--font-jetbrains), monospace',
                   fontSize: 19, fontWeight: 600, color: v.prixHeure == null ? doux : or, lineHeight: 1.1,
@@ -544,7 +544,7 @@ export default async function Page() {
                   {v.prixHeure == null ? 'on request' : `${formaterMontant(v.prixHeure)} / h`}
                 </div>
                 {v.prixKmSup != null && (
-                  <div style={{ fontSize: 11.5, color: 'rgba(237,232,223,.60)', marginTop: 8, lineHeight: 1.5 }}>
+                  <div style={{ fontSize: 12, color: 'rgba(237,232,223,.60)', marginTop: 8, lineHeight: 1.5 }}>
                     {KM_PAR_HEURE_MAD} km included per hour,<br />
                     then {formaterMontant(v.prixKmSup)} per extra km
                   </div>
@@ -584,7 +584,7 @@ export default async function Page() {
             <DemandeMiseADisposition vehicules={parHeure} langue="en" />
           </div>
 
-          <h3 style={{ fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase', color: 'rgba(237,232,223,.60)', margin: '0 0 12px', fontWeight: 500 }}>
+          <h3 style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', color: 'rgba(237,232,223,.60)', margin: '0 0 12px', fontWeight: 500 }}>
             When this makes sense
           </h3>
           <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 26px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
@@ -648,16 +648,16 @@ export default async function Page() {
 
         {/* ---- liens ---------------------------------------------------- */}
         <section style={{ padding: '0 20px 64px', maxWidth: 940, margin: '0 auto' }}>
-          <p style={{ fontSize: 11, letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgba(237,232,223,.60)', marginBottom: 12 }}>
+          <p style={{ fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase', color: 'rgba(237,232,223,.60)', marginBottom: 12 }}>
             Also on Owise
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             {[
-              { h: '/vtc-paris',             t: 'VTC Paris (français)' },
-              { h: '/vtc-aeroport-cdg',      t: 'VTC Aéroport CDG' },
-              { h: '/vtc-aeroport-orly',     t: 'VTC Aéroport Orly' },
-              { h: '/vtc-aeroport-beauvais', t: 'VTC Aéroport Beauvais-Tillé' },
-              { h: '/vtc-chantilly',         t: 'VTC Chantilly' },
+              { h: '/vtc-paris',             t: 'Private chauffeur Paris (français)' },
+              { h: '/vtc-aeroport-cdg',      t: 'Private chauffeur Aéroport CDG' },
+              { h: '/vtc-aeroport-orly',     t: 'Private chauffeur Aéroport Orly' },
+              { h: '/vtc-aeroport-beauvais', t: 'Private chauffeur Aéroport Beauvais-Tillé' },
+              { h: '/vtc-chantilly',         t: 'Private chauffeur Chantilly' },
               { h: '/en/chantilly-to-charles-de-gaulle-airport', t: 'Chantilly → CDG (English)' },
             ].map(l => (
               <Link key={l.h} href={l.h} style={{

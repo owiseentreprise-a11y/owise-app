@@ -38,7 +38,7 @@ export default function TarifsReference({ forfaits, langue = 'fr' }: { forfaits:
     >
       <div style={{ maxWidth: 1080, margin: '0 auto' }}>
         <div style={{
-          fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase',
+          fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase',
           color: OR, fontWeight: 600, marginBottom: 10,
         }}>
           {L.tarifs_surtitre}

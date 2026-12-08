@@ -6,6 +6,7 @@ import './vitrine.css'
 import { IDENTITE_OWISE, ficheAvis, lireAvis } from '@/lib/identite-owise'
 import { chargerParametres, paramsPourNavigateur } from '@/lib/tarification'
 import { COLONNES_GRILLE } from '@/lib/calcPrix'
+import { chauffeurPrive, libelleLien } from '@/lib/libelle-visible'
 
 const BASE = 'https://www.owise.fr'
 
@@ -274,12 +275,12 @@ export default async function VitrinePage() {
               return (
               <a key={d.slug} href={`/${d.slug}`} style={{ display: 'block', background: 'var(--ed-carte)', borderRadius: 12, padding: '20px 20px', textDecoration: 'none', border: '1px solid rgba(var(--ed-filet-rvb),.06)', transition: 'box-shadow .15s' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6, ...(surSaLigne ? { flexWrap: 'wrap' as const } : {}) }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ed-titre)' }}>{d.title}</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ed-titre)' }}>{libelleLien(d.title)}</span>
                   <span style={surSaLigne
                     ? { fontSize: 12, fontWeight: 700, color: 'var(--ed-accent)', flexBasis: '100%', marginTop: 4 }
                     : { fontSize: 12, fontWeight: 700, color: 'var(--ed-accent)', whiteSpace: 'nowrap' as const, marginLeft: 8 }}>{d.prix}</span>
                 </div>
-                <span style={{ fontSize: 12, color: 'var(--ed-texte-2)', lineHeight: 1.5 }}>{d.desc}</span>
+                <span style={{ fontSize: 12, color: 'var(--ed-texte-2)', lineHeight: 1.5 }}>{chauffeurPrive(d.desc)}</span>
               </a>
               )
             })}
@@ -303,17 +304,17 @@ export default async function VitrinePage() {
             ].map(d => (
               <a key={d.slug} href={`/${d.slug}`} style={{ display: 'block', background: 'var(--ed-carte)', borderRadius: 12, padding: '20px 20px', textDecoration: 'none', border: '1px solid rgba(var(--ed-filet-rvb),.06)', transition: 'box-shadow .15s' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ed-titre)' }}>{d.title}</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--ed-titre)' }}>{libelleLien(d.title)}</span>
                   <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--ed-accent)', whiteSpace: 'nowrap', marginLeft: 8 }}>{d.prix}</span>
                 </div>
-                <span style={{ fontSize: 12, color: 'var(--ed-texte-2)', lineHeight: 1.5 }}>{d.desc}</span>
+                <span style={{ fontSize: 12, color: 'var(--ed-texte-2)', lineHeight: 1.5 }}>{chauffeurPrive(d.desc)}</span>
               </a>
             ))}
           </div>
 
           <div style={{ textAlign: 'center', marginTop: 32 }}>
-            <Link href="/blog" style={{ fontSize: 13, color: 'var(--ed-accent)', textDecoration: 'none', fontWeight: 500 }}>
-              Voir nos guides et conseils VTC →
+            <Link href="/blog" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: 'var(--ed-accent)', textDecoration: 'none', fontWeight: 500 }}>
+              Voir nos guides et conseils →
             </Link>
           </div>
         </div>

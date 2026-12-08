@@ -5,6 +5,7 @@ import '../../vitrine.css'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { chauffeurPrive, libelleLien } from '@/lib/libelle-visible'
 
 const DESTINATIONS: Record<string, { label: string; href: string }[]> = {
   // ── Chantilly hub ──
@@ -1037,36 +1038,36 @@ export default async function BlogPostPage({ params }: Props) {
         {/* Meta */}
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16 }}>
           {post.categorie && (
-            <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', padding: '3px 10px', borderRadius: 20, background: 'rgba(var(--or-rvb),.12)', color: 'var(--sur-voile-or)' }}>
-              {post.categorie}
+            <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', padding: '3px 10px', borderRadius: 20, background: 'rgba(var(--or-rvb),.12)', color: 'var(--sur-voile-or)' }}>
+              {chauffeurPrive(post.categorie)}
             </span>
           )}
-          {date && <span style={{ fontSize: 11, color: 'var(--t2)' }}>{date}</span>}
+          {date && <span style={{ fontSize: 12, color: 'var(--t2)' }}>{date}</span>}
         </div>
 
         {/* Titre */}
         <h1 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(30px, 4.6vw, 44px)', fontWeight: 500, color: 'var(--t1)', lineHeight: 1.16, margin: '0 0 24px' }}>
-          {post.titre}
+          {chauffeurPrive(post.titre)}
         </h1>
 
         {/* Intro */}
         <p style={{ fontSize: 16, color: 'var(--t1)', lineHeight: 1.8, marginBottom: 36, padding: '20px 22px', background: 'var(--papier)', borderRadius: 10, borderLeft: '3px solid var(--gold)' }}>
-          {post.intro}
+          {chauffeurPrive(post.intro)}
         </p>
 
         {/* Paragraphes */}
         {paragraphes.map((para, i) => (
           <div key={i} style={{ marginBottom: 32 }}>
             <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 26, fontWeight: 500, color: 'var(--t1)', marginBottom: 12 }}>
-              {para.titre}
+              {chauffeurPrive(para.titre)}
             </h2>
-            <p style={{ fontSize: 15, color: 'var(--t2)', lineHeight: 1.8 }}>{para.texte}</p>
+            <p style={{ fontSize: 15, color: 'var(--t2)', lineHeight: 1.8 }}>{chauffeurPrive(para.texte)}</p>
           </div>
         ))}
 
         {/* Conclusion */}
         <div style={{ background: 'var(--nuit)', borderRadius: 12, padding: '24px 22px', margin: '40px 0' }}>
-          <p style={{ color: 'var(--t1)', lineHeight: 1.8, margin: 0, fontSize: 15 }}>{post.conclusion}</p>
+          <p style={{ color: 'var(--t1)', lineHeight: 1.8, margin: 0, fontSize: 15 }}>{chauffeurPrive(post.conclusion)}</p>
         </div>
 
         {/* CTA */}
@@ -1076,7 +1077,7 @@ export default async function BlogPostPage({ params }: Props) {
             textDecoration: 'none', padding: '14px 36px', borderRadius: 8,
             fontWeight: 700, fontSize: 14,
           }}>
-            Réserver mon VTC →
+            Réserver mon chauffeur →
           </Link>
         </div>
 
@@ -1089,8 +1090,8 @@ export default async function BlogPostPage({ params }: Props) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {faq.map((f, i) => (
                 <div key={i} style={{ background: 'var(--papier)', borderRadius: 10, padding: '18px 20px', border: '1px solid rgba(var(--contraste-rvb),.08)' }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--t1)', marginBottom: 6 }}>{f.question}</div>
-                  <div style={{ fontSize: 13, color: 'var(--t2)', lineHeight: 1.7 }}>{f.reponse}</div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--t1)', marginBottom: 6 }}>{chauffeurPrive(f.question)}</div>
+                  <div style={{ fontSize: 13, color: 'var(--t2)', lineHeight: 1.7 }}>{chauffeurPrive(f.reponse)}</div>
                 </div>
               ))}
             </div>
@@ -1101,7 +1102,7 @@ export default async function BlogPostPage({ params }: Props) {
         {mots.length > 0 && (
           <div style={{ marginTop: 32, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {mots.map(m => (
-              <span key={m} style={{ fontSize: 10, color: 'var(--t2)', background: 'var(--elevated)', borderRadius: 20, padding: '4px 12px' }}>{m}</span>
+              <span key={m} style={{ fontSize: 12, color: 'var(--t2)', background: 'var(--elevated)', borderRadius: 20, padding: '4px 12px' }}>{chauffeurPrive(m.replace(/\bvtc\b/gi, 'VTC'))}</span>
             ))}
           </div>
         )}
@@ -1109,7 +1110,7 @@ export default async function BlogPostPage({ params }: Props) {
         {/* Pages associées */}
         {liensAssocies.length > 0 && (
           <div style={{ marginTop: 40, padding: '20px 22px', background: 'var(--papier)', borderRadius: 10, border: '1px solid rgba(var(--contraste-rvb),.08)' }}>
-            <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--t2)', marginBottom: 12 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--t2)', marginBottom: 12 }}>
               Pages associées
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -1119,7 +1120,7 @@ export default async function BlogPostPage({ params }: Props) {
                   background: 'var(--elevated)', border: '1px solid rgba(var(--or-rvb),.26)',
                   borderRadius: 6, padding: '6px 14px', textDecoration: 'none',
                 }}>
-                  {d.label} →
+                  {libelleLien(d.label)} →
                 </Link>
               ))}
             </div>

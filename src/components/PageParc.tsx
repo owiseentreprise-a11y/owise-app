@@ -108,7 +108,7 @@ export async function PageParc({ c }: { c: ContenuParc }) {
     ...c.vedettes.flatMap(nom => {
       const b = prixDe(nom), van = prixDe(nom, 'van')
       return b == null ? [] : [{
-        q: `Combien coûte un VTC ${nom} → ${parc.nom} ?`,
+        q: `Combien coûte un chauffeur privé ${nom} → ${parc.nom} ?`,
         a: `Environ ${formaterMontant(b)} en berline (jusqu’à 3 passagers)${van != null ? ` et ${formaterMontant(van)} en van 7 places` : ''}, pour la voiture entière et non par personne. `
           + `Le prix exact se calcule à votre adresse sur la page de réservation et ne change plus une fois confirmé.`,
       }]
@@ -172,7 +172,7 @@ export async function PageParc({ c }: { c: ContenuParc }) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(filAriane) }} />
       <style>{`
         .pk-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-        .pk-table th { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--t2); font-weight: 500; text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(var(--contraste-rvb),.1); white-space: nowrap; }
+        .pk-table th { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--t2); font-weight: 500; text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(var(--contraste-rvb),.1); white-space: nowrap; }
         .pk-table td { padding: 11px 12px; border-bottom: 1px solid rgba(var(--contraste-rvb),.06); color: var(--t1); }
         .pk-table .n { text-align: right; font-family: var(--font-jetbrains), monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .pk-table .km { display: block; color: var(--t2); font-size: 12px; font-family: var(--font-dm-sans), sans-serif; font-weight: 400; }
@@ -209,7 +209,7 @@ export async function PageParc({ c }: { c: ContenuParc }) {
             <Link href={c.autre.chemin} className="pk-lien-secondaire" style={{ color: doux, textDecoration: 'none' }}>{c.autre.nom}</Link>
             <Link href="/reserver" className="pk-lien-secondaire" style={{ color: doux, textDecoration: 'none' }}>Réserver</Link>
             <a href={`tel:${IDENTITE_OWISE.telephone}`} data-contact={`Appeler · en-tête ${parc.nom}`} style={{
-              display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 36, padding: '0 13px', borderRadius: 8, textDecoration: 'none',
+              display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 44, padding: '0 13px', borderRadius: 8, textDecoration: 'none',
               color: creme, background: 'rgba(var(--contraste-rvb),.06)', border: '1px solid rgba(var(--contraste-rvb),.12)', fontWeight: 500,
             }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -222,7 +222,7 @@ export async function PageParc({ c }: { c: ContenuParc }) {
 
         <section style={{ background: 'var(--nuit)', padding: 'clamp(26px, 5vw, 48px) 20px clamp(34px, 5vw, 50px)' }}>
           <div style={{ maxWidth: 940, margin: '0 auto' }}>
-            <p style={{ fontSize: 10.5, letterSpacing: '.22em', textTransform: 'uppercase', color: or, marginBottom: 18 }}>{c.surtitre}</p>
+            <p style={{ fontSize: 12, letterSpacing: '.22em', textTransform: 'uppercase', color: or, marginBottom: 18 }}>{c.surtitre}</p>
             <h1 style={{ fontFamily: titreSerif, fontSize: 'clamp(29px, 6vw, 56px)', fontWeight: 500, lineHeight: 1.08, color: creme, margin: '0 0 20px', textWrap: 'balance' }}>
               {c.h1}
             </h1>
@@ -320,7 +320,7 @@ export async function PageParc({ c }: { c: ContenuParc }) {
         <footer style={{ borderTop: '1px solid rgba(var(--contraste-rvb),.08)', padding: '26px 20px 40px', maxWidth: 940, margin: '0 auto', fontSize: 13, color: doux, lineHeight: 1.8 }}>
           <div style={{ marginBottom: 8 }}>
             <Link href="/" style={{ color: or, textDecoration: 'none' }}>Owise</Link>{' · '}
-            <Link href={c.autre.chemin} style={{ color: doux, textDecoration: 'none' }}>VTC {c.autre.nom}</Link>{' · '}
+            <Link href={c.autre.chemin} style={{ color: doux, textDecoration: 'none' }}>Chauffeur privé {c.autre.nom}</Link>{' · '}
             <Link href="/mise-a-disposition" style={{ color: doux, textDecoration: 'none' }}>Chauffeur à l’heure</Link>{' · '}
             <Link href="/reserver" style={{ color: doux, textDecoration: 'none' }}>Réserver un transfert</Link>{' · '}
             <Link href="/mentions-legales" style={{ color: doux, textDecoration: 'none' }}>Mentions légales</Link>

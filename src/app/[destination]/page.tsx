@@ -8,6 +8,7 @@ import VitrineBody from '@/components/VitrineBody'
 import { IDENTITE_OWISE, communeDepuisTitre, ficheAvis, lireAvis } from '@/lib/identite-owise'
 import '../vitrine.css'
 import { chargerParametres, paramsPourNavigateur } from '@/lib/tarification'
+import { chauffeurPrive, libelleLien } from '@/lib/libelle-visible'
 
 // Communes qui ont leur propre page destination → liens cliquables dans la grille zones
 const NOM_VERS_SLUG: Record<string, string> = {
@@ -1553,19 +1554,19 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
         padding: '8px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         backdropFilter: 'blur(12px)',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 11, color: 'rgba(var(--ed-accent-bandeau-rvb),.8)', letterSpacing: '.12em', textTransform: 'uppercase' }}>
-            {dest.title}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <span className="fil-titre" style={{ fontSize: 12, color: 'rgba(var(--ed-accent-bandeau-rvb),.8)', letterSpacing: '.12em', textTransform: 'uppercase' }}>
+            {chauffeurPrive(dest.title)}
           </span>
           {/* .52 et non .35 — mesuré le 2026-11-13. Sur le fond du bandeau
               (#0E0B08 une fois composé), 35 % d'opacité donnent 2,95 pour
               4,5 exigés ; 52 % donnent 5,22. Le point reste discret : c'est
               sa TAILLE, 11 px, et non sa pâleur, qui en fait un séparateur.
               Le texte voisin est à 50 % et passe déjà, à 4,90. */}
-          <span style={{ fontSize: 11, color: 'rgba(var(--ed-sur-sombre-rvb),.52)' }}>·</span>
-          <span style={{ fontSize: 11, color: 'rgba(var(--ed-sur-sombre-rvb),.5)' }}>{dest.prix} · {dest.duree}</span>
+          <span className="fil-info" style={{ fontSize: 12, color: 'rgba(var(--ed-sur-sombre-rvb),.52)' }}>·</span>
+          <span className="fil-info" style={{ fontSize: 12, color: 'rgba(var(--ed-sur-sombre-rvb),.5)' }}>{dest.prix} · {dest.duree}</span>
         </div>
-        <Link href="/" style={{ fontSize: 11, color: 'rgba(var(--ed-accent-bandeau-rvb),.7)', textDecoration: 'none', letterSpacing: '.08em' }}>
+        <Link href="/" style={{ fontSize: 12, color: 'rgba(var(--ed-accent-bandeau-rvb),.7)', textDecoration: 'none', letterSpacing: '.08em', whiteSpace: 'nowrap', flexShrink: 0, marginLeft: 12, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
           ← Accueil
         </Link>
       </div>
@@ -1598,15 +1599,15 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
           plafonnait a 2,29 de contraste, tres en dessous des 4,5 exiges,
           sur les pages qui travaillent le referencement. Le terracotta sur
           fond sombre passe. */}
-      <VitrineBody tarifs={tarifs ?? []} zones={zones ?? []} grille={grille ?? []} params={paramsPourNavigateur(tarifParams)} heroTitle={dest.h1} lieuDestination={dest.lieuDestination} lienAnglais={JUMEAUX_EN[dest.slug] ?? '/en/book'} palette="a" />
+      <VitrineBody tarifs={tarifs ?? []} zones={zones ?? []} grille={grille ?? []} params={paramsPourNavigateur(tarifParams)} heroTitle={chauffeurPrive(dest.h1)} lieuDestination={dest.lieuDestination} lienAnglais={JUMEAUX_EN[dest.slug] ?? '/en/book'} palette="a" />
 
       {/* Section intro SEO */}
       <section className="ed-section ed-claire" style={{ background: 'var(--ed-fond-editorial)', padding: '60px 24px', maxWidth: 860, margin: '0 auto' }}>
         <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 38, fontWeight: 500, color: 'var(--ed-titre-2)', marginBottom: 16, lineHeight: 1.1 }}>
-          {dest.h1}
+          {chauffeurPrive(dest.h1)}
         </h2>
         <p style={{ fontSize: 16, color: 'var(--ed-texte)', lineHeight: 1.8, marginBottom: 32, maxWidth: 680 }}>
-          {dest.intro}
+          {chauffeurPrive(dest.intro)}
         </p>
         {/* `auto-fit` avec un minimum de 160px, et non `repeat(3, 1fr)`.
             `1fr` vaut `minmax(auto, 1fr)` : une colonne ne peut pas devenir
@@ -1637,7 +1638,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
             { label: 'Disponibilité', value: '24h/24 · 7j/7' },
           ].map((stat, i) => (
             <div key={i} style={{ background: 'var(--ed-carte-2)', borderRadius: 12, padding: '20px 18px' }}>
-              <div style={{ fontSize: 9, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--ed-texte-3)', marginBottom: 6 }}>{stat.label}</div>
+              <div style={{ fontSize: 12, letterSpacing: '.2em', textTransform: 'uppercase', color: 'var(--ed-texte-3)', marginBottom: 6 }}>{stat.label}</div>
               {/* `break-word` et non `anywhere` : il ne coupe un mot que si
                   celui-ci ne tient pas, là où `anywhere` coupe dès que c'est
                   possible. Le retour à la ligne ordinaire passe en premier. */}
@@ -1655,7 +1656,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
                 <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--ed-titre-2)', marginBottom: 10 }}>
                   {g.titre}
                 </h3>
-                <p style={{ fontSize: 16, color: 'var(--ed-texte)', lineHeight: 1.8, maxWidth: 680 }}>{g.texte}</p>
+                <p style={{ fontSize: 16, color: 'var(--ed-texte)', lineHeight: 1.8, maxWidth: 680 }}>{chauffeurPrive(g.texte)}</p>
               </div>
             ))}
           </div>
@@ -1675,9 +1676,9 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
                   <>
                     <div>
                       <div style={{ fontSize: 13, fontWeight: 600, color: hasLink ? 'var(--ed-accent)' : 'var(--ed-titre-2)' }}>{z.nom}</div>
-                      <div style={{ fontSize: 10, color: 'var(--ed-texte-3)', marginTop: 1 }}>{z.cp}</div>
+                      <div style={{ fontSize: 12, color: 'var(--ed-texte-3)', marginTop: 1 }}>{z.cp}</div>
                     </div>
-                    <div style={{ fontSize: 10, color: 'var(--ed-accent)', fontWeight: 600, fontFamily: 'monospace' }}>{z.km === 0 ? 'centre' : `${z.km} km`}</div>
+                    <div style={{ fontSize: 12, color: 'var(--ed-accent)', fontWeight: 600, fontFamily: 'monospace' }}>{z.km === 0 ? 'centre' : `${z.km} km`}</div>
                   </>
                 )
                 return hasLink
@@ -1714,7 +1715,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
                     gap: 12, padding: '12px 16px',
                     background: i % 2 === 0 ? 'var(--ed-carte-2)' : 'var(--ed-rang-alt)',
                   }}>
-                    <span style={{ fontSize: 13, color: 'var(--ed-titre-2)' }}>{l.libelle}</span>
+                    <span style={{ fontSize: 13, color: 'var(--ed-titre-2)' }}>{chauffeurPrive(l.libelle)}</span>
                     <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--ed-accent)', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
                       {l.prix} €
                     </span>
@@ -1748,7 +1749,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
                       : { fontSize: 13, fontStyle: 'italic', color: 'var(--ed-accent-sourd)', marginBottom: 8 }}>
                       {prix !== null ? `${prix} €` : 'prix calculé selon le trajet'}
                     </div>
-                    <div style={{ fontSize: 12.5, color: 'var(--ed-texte)', lineHeight: 1.65 }}>{a.note}</div>
+                    <div style={{ fontSize: 12.5, color: 'var(--ed-texte)', lineHeight: 1.65 }}>{chauffeurPrive(a.note)}</div>
                   </div>
                 )
               })}
@@ -1776,8 +1777,8 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12, marginBottom: 20 }}>
               {dest.surDevis.map((p, i) => (
                 <div key={i} style={{ background: 'var(--ed-carte-2)', borderRadius: 10, padding: '16px 18px' }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ed-titre-2)', marginBottom: 6 }}>{p.titre}</div>
-                  <div style={{ fontSize: 12.5, color: 'var(--ed-texte)', lineHeight: 1.65 }}>{p.texte}</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--ed-titre-2)', marginBottom: 6 }}>{chauffeurPrive(p.titre)}</div>
+                  <div style={{ fontSize: 12.5, color: 'var(--ed-texte)', lineHeight: 1.65 }}>{chauffeurPrive(p.texte)}</div>
                 </div>
               ))}
             </div>
@@ -1806,8 +1807,8 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {dest.faq.map((item, i) => (
             <div key={i} style={{ background: 'var(--ed-carte-2)', borderRadius: 10, padding: '18px 20px' }}>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ed-titre-2)', marginBottom: 6 }}>{item.q}</div>
-              <div style={{ fontSize: 13, color: 'var(--ed-texte)', lineHeight: 1.7 }}>{item.a}</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ed-titre-2)', marginBottom: 6 }}>{chauffeurPrive(item.q)}</div>
+              <div style={{ fontSize: 13, color: 'var(--ed-texte)', lineHeight: 1.7 }}>{chauffeurPrive(item.a)}</div>
             </div>
           ))}
         </div>
@@ -1819,7 +1820,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
           {Object.values(DESTINATIONS).filter(d => d.slug !== dest.slug).map(d => (
             <Link key={d.slug} href={`/${d.slug}`} style={{ fontSize: 13, color: 'var(--ed-titre-2)', background: 'var(--ed-carte-2)', borderRadius: 8, padding: '10px 16px', textDecoration: 'none', border: '1px solid rgba(var(--ed-filet-2-rvb),.06)' }}>
-              {d.title} →
+              {libelleLien(d.title)} →
             </Link>
           ))}
         </div>
@@ -1828,7 +1829,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
       {/* Avis clients */}
       <section className="ed-section ed-sombre" style={{ background: 'var(--ed-fond-sombre)', padding: '56px 24px' }}>
         <div style={{ maxWidth: 860, margin: '0 auto', textAlign: 'center' }}>
-          <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--ed-accent-sur-sombre)', marginBottom: 12 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--ed-accent-sur-sombre)', marginBottom: 12 }}>
             Avis clients
           </div>
           <h2 style={{ fontFamily: 'var(--font-cormorant, Georgia), serif', fontSize: 34, fontWeight: 500, color: 'var(--ed-sur-sombre)', margin: '0 0 8px' }}>
@@ -1858,7 +1859,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
               }}>
                 <div style={{ fontSize: 14, color: 'var(--ed-accent-sur-sombre)', marginBottom: 10, letterSpacing: 1 }}>★★★★★</div>
                 <p style={{ fontSize: 13, color: 'var(--ed-sur-sombre)', lineHeight: 1.7, margin: '0 0 14px' }}>&ldquo;{avis.text}&rdquo;</p>
-                <div style={{ fontSize: 11, color: 'var(--ed-texte-sur-sombre)' }}>{avis.auteur} · Google</div>
+                <div style={{ fontSize: 12, color: 'var(--ed-texte-sur-sombre)' }}>{avis.auteur} · Google</div>
               </div>
             ))}
           </div>

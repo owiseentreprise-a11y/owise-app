@@ -129,7 +129,7 @@ export default function MentionsLegalesClient() {
 
       {/* Hero */}
       <div style={{ textAlign: 'center', padding: '40px 24px 32px', borderBottom: '1px solid rgba(0,0,0,.06)' }}>
-        <div style={{ fontSize: 10, letterSpacing: '.18em', textTransform: 'uppercase', color: '#C9A84C', fontWeight: 500, marginBottom: 10 }}>
+        <div style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', color: '#C9A84C', fontWeight: 500, marginBottom: 10 }}>
           Informations légales
         </div>
         <h1 style={{
@@ -189,7 +189,7 @@ export default function MentionsLegalesClient() {
                   ['Contact', 'owise.entreprise@gmail.com'],
                 ].map(([label, value]) => (
                   <div key={label}>
-                    <div style={{ fontSize: 9, letterSpacing: '.12em', textTransform: 'uppercase', color: '#9B9B9B', marginBottom: 3 }}>{label}</div>
+                    <div style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#9B9B9B', marginBottom: 3 }}>{label}</div>
                     <div style={{ fontSize: 13, color: '#09091A' }}>{value}</div>
                   </div>
                 ))}
@@ -311,8 +311,6 @@ export default function MentionsLegalesClient() {
             <Section title="3 — Paiement">
               <UL items={[
                 'Carte bancaire (Visa, Mastercard, American Express)',
-                'Apple Pay',
-                'Google Pay',
                 'Facturation mensuelle pour les comptes entreprise (sur accord préalable)',
               ]} />
               <P>Les paiements sont sécurisés par <Strong>Stripe</Strong>, certifié PCI DSS niveau 1. Owise ne stocke jamais les données de carte bancaire des utilisateurs.</P>
@@ -441,14 +439,14 @@ export default function MentionsLegalesClient() {
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           flexWrap: 'wrap', gap: 12,
         }}>
-          <span style={{ fontSize: 11, color: '#9B9B9B', fontFamily: 'var(--font-jetbrains, monospace)' }}>
+          <span style={{ fontSize: 12, color: '#9B9B9B', fontFamily: 'var(--font-jetbrains, monospace)' }}>
             Dernière mise à jour : 26 mai 2026
           </span>
           <div style={{ display: 'flex', gap: 16 }}>
             {[['Accueil', '/'], ['Contact DPO', 'mailto:owise.entreprise@gmail.com'], ['Support', 'mailto:owise.entreprise@gmail.com']].map(([label, href]) => (
               // Clé sur le libellé et non sur le lien : « Contact DPO » et
               // « Support » pointent vers la même adresse mail.
-              <a key={label} href={href} style={{ fontSize: 11, color: '#9B9B9B', textDecoration: 'none' }}>{label}</a>
+              <a key={label} href={href} style={{ fontSize: 12, color: '#9B9B9B', textDecoration: 'none' }}>{label}</a>
             ))}
           </div>
         </div>

@@ -29,11 +29,11 @@ const faqs = [
     a: "Un taxi peut prendre des passagers à la volée dans la rue et utilise un compteur. Un VTC (Véhicule de Transport avec Chauffeur) se réserve obligatoirement à l'avance, propose un tarif fixe connu avant le départ, et offre en général un niveau de confort supérieur. Owise propose les deux : des chauffeurs VTC et des taxis conventionnés, selon disponibilité.",
   },
   {
-    q: "Comment réserver un VTC avec Owise ?",
+    q: "Comment réserver un chauffeur avec Owise ?",
     a: "La réservation se fait directement en ligne sur owise.fr/reserver. Vous renseignez votre adresse de départ, votre destination, la date et l'heure souhaitées. Le prix est estimé instantanément. Le paiement est sécurisé par carte bancaire via Stripe. Vous pouvez aussi payer en espèces, par chèque ou par virement pour les comptes professionnels.",
   },
   {
-    q: "Combien coûte un VTC de Chantilly à Paris ?",
+    q: "Combien coûte un chauffeur privé de Chantilly à Paris ?",
     a: "Le prix d'un trajet Chantilly–Paris varie selon l'adresse exacte de départ et d'arrivée, l'horaire et le type de véhicule choisi. Owise propose un estimateur de prix en temps réel sur owise.fr. À titre indicatif, un trajet depuis Chantilly vers Paris intramuros est proposé à tarif fixe, généralement entre 80 € et 130 € selon la destination précise dans Paris.",
   },
   {
@@ -98,14 +98,14 @@ export default function FaqPage() {
 
       {/* Header */}
       <div style={{ background: 'var(--nuit)', padding: '48px 24px 40px', textAlign: 'center' }}>
-        <Link href="/" style={{ textDecoration: 'none' }}>
+        <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
           <div style={{ color: 'var(--gold)', fontSize: 22, fontWeight: 700, letterSpacing: 2, marginBottom: 16 }}>OWISE</div>
         </Link>
         <h1 style={{ color: 'var(--t1)', fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(32px, 5.6vw, 52px)', fontWeight: 500, letterSpacing: '-.01em', lineHeight: 1.12, margin: '0 0 12px' }}>
           Questions fréquentes
         </h1>
         <p style={{ color: 'var(--t2)', fontSize: 16, margin: 0 }}>
-          Tout ce qu'il faut savoir sur votre chauffeur privé VTC dans l'Oise
+          Tout ce qu'il faut savoir sur votre chauffeur privé, à Paris, en Île-de-France et dans l'Oise
         </p>
       </div>
 
@@ -156,7 +156,7 @@ export default function FaqPage() {
               textDecoration: 'none',
             }}
           >
-            Réserver un VTC
+            Réserver un chauffeur
           </Link>
         </div>
       </div>

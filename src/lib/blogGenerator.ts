@@ -517,7 +517,7 @@ function genConseils(s: Sujet): BlogPost {
         texte: `Votre chauffeur Owise couvre Paris, toute l'Île-de-France et l'Oise : Creil, Chantilly, Senlis, Gouvieux, Lamorlaye, Compiègne, Saint-Maximin et toutes les communes environnantes. Les transferts aéroports CDG, Orly et Beauvais sont assurés avec tarif fixe garanti.`,
       },
     ],
-    conclusion: `Pour ${theme}, faites confiance à votre chauffeur Owise : ponctualité garantie, tarif confirmé, service premium disponible 24h/24. Réservez sur owise.fr en moins de 2 minutes.`,
+    conclusion: `Pour ${theme}, faites confiance à votre chauffeur Owise : tarif confirmé avant la réservation, service premium disponible 24h/24. Réservez sur owise.fr en moins de 2 minutes.`,
     faq: genFaqGenerique(theme),
   }
 }

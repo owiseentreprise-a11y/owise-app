@@ -56,7 +56,7 @@ export default function SousTraitantLoginPage() {
           }}>O</div>
           <div>
             <div style={{ fontFamily: 'var(--font-cormorant, Georgia), serif', fontSize: 17, letterSpacing: '.1em', color: '#0A0A0A' }}>OWISE</div>
-            <div style={{ fontSize: 9, letterSpacing: '.18em', textTransform: 'uppercase', color: '#999', marginTop: 1 }}>Espace partenaire</div>
+            <div style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', color: '#999', marginTop: 1 }}>Espace partenaire</div>
           </div>
         </div>
 
@@ -75,11 +75,11 @@ export default function SousTraitantLoginPage() {
 
         <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={{ fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Email</label>
+            <label style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Email</label>
             <input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="contact@vtc.fr" style={inp} />
           </div>
           <div>
-            <label style={{ fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Mot de passe</label>
+            <label style={{ fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#888', display: 'block', marginBottom: 6 }}>Mot de passe</label>
             <input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••••" style={inp} />
           </div>
           <button

@@ -95,7 +95,7 @@ export default async function Page() {
     ...(['Lille', 'Bruxelles', 'Lyon'] as const).flatMap(v => {
       const p = prixVille(l, v)
       return p == null ? [] : [{
-        q: `Combien coûte un VTC Paris → ${v} ?`,
+        q: `Combien coûte un chauffeur privé Paris → ${v} ?`,
         a: `Environ ${formaterMontant(p)} en berline depuis le centre de Paris (${kmDe(v, 'paris')} km), pour la voiture entière, péages compris. `
           + `Le prix exact se calcule à votre adresse sur la page de réservation et ne change plus une fois confirmé.`,
       }]
@@ -172,7 +172,7 @@ export default async function Page() {
       <style>{`
         @media (max-width: 560px) { .ld-lien-secondaire { display: none; } .ld-entete { gap: 10px; padding-left: 16px; padding-right: 16px; } }
         .ld-table { border-collapse: collapse; width: 100%; font-size: 14px; }
-        .ld-table th { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--t2); font-weight: 500; text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(var(--contraste-rvb),.1); white-space: nowrap; }
+        .ld-table th { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--t2); font-weight: 500; text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(var(--contraste-rvb),.1); white-space: nowrap; }
         .ld-table td { padding: 11px 12px; border-bottom: 1px solid rgba(var(--contraste-rvb),.06); color: var(--t1); }
         .ld-table .n { text-align: right; font-family: var(--font-jetbrains), monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .ld-table .km { color: var(--t2); font-size: 12.5px; }
@@ -206,7 +206,7 @@ export default async function Page() {
             <Link href="/mise-a-disposition" className="ld-lien-secondaire" style={{ color: doux, textDecoration: 'none' }}>Chauffeur à l’heure</Link>
             <Link href="/reserver" className="ld-lien-secondaire" style={{ color: doux, textDecoration: 'none' }}>Réserver</Link>
             <a href={`tel:${IDENTITE_OWISE.telephone}`} data-contact="Appeler · en-tête longue distance" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 36, padding: '0 13px', borderRadius: 8, textDecoration: 'none',
+              display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 44, padding: '0 13px', borderRadius: 8, textDecoration: 'none',
               color: creme, background: 'rgba(var(--contraste-rvb),.06)', border: '1px solid rgba(var(--contraste-rvb),.12)', fontWeight: 500,
             }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -220,7 +220,7 @@ export default async function Page() {
         {/* Bandeau */}
         <section style={{ background: 'var(--nuit)', padding: 'clamp(26px, 5vw, 48px) 20px clamp(34px, 5vw, 50px)' }}>
           <div style={{ maxWidth: 940, margin: '0 auto' }}>
-            <p style={{ fontSize: 10.5, letterSpacing: '.22em', textTransform: 'uppercase', color: or, marginBottom: 18 }}>
+            <p style={{ fontSize: 12, letterSpacing: '.22em', textTransform: 'uppercase', color: or, marginBottom: 18 }}>
               Longue distance · depuis Paris et l’Oise
             </p>
             <h1 style={{ fontFamily: titreSerif, fontSize: 'clamp(29px, 6vw, 56px)', fontWeight: 500, lineHeight: 1.08, color: creme, margin: '0 0 20px', textWrap: 'balance' }}>

@@ -126,7 +126,7 @@ export default function ParcoursEtQuestions({ langue = 'fr' }: { langue?: Langue
 
         {/* ── Le déroulé ─────────────────────────────────────────────── */}
         <div style={{
-          fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase',
+          fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase',
           color: OR, fontWeight: 600, marginBottom: 10,
         }}>
           {L.parcours_surtitre}
@@ -184,7 +184,7 @@ export default function ParcoursEtQuestions({ langue = 'fr' }: { langue?: Langue
 
         {/* ── Les questions ──────────────────────────────────────────── */}
         <div style={{
-          fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase',
+          fontSize: 12, letterSpacing: '.16em', textTransform: 'uppercase',
           color: OR, fontWeight: 600, marginBottom: 10,
         }}>
           {L.questions_surtitre}

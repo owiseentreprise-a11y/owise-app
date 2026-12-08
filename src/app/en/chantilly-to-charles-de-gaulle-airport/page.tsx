@@ -278,7 +278,7 @@ export default async function ChantillyCdgEnPage() {
         {/* ---- bandeau principal -------------------------------------- */}
         <section style={{ padding: '64px 20px 56px', maxWidth: 940, margin: '0 auto' }}>
           <p style={{
-            fontSize: 10.5, letterSpacing: '.22em', textTransform: 'uppercase',
+            fontSize: 12, letterSpacing: '.22em', textTransform: 'uppercase',
             color: 'rgba(201,168,76,.85)', marginBottom: 18,
           }}>
             Private transfer · Oise &amp; Paris region
@@ -307,7 +307,7 @@ export default async function ChantillyCdgEnPage() {
                 background: '#181832', border: '1px solid rgba(201,168,76,.16)',
                 borderRadius: 12, padding: '20px 18px',
               }}>
-                <div style={{ fontSize: 9.5, letterSpacing: '.2em', textTransform: 'uppercase', color: '#848499', marginBottom: 10 }}>
+                <div style={{ fontSize: 12, letterSpacing: '.2em', textTransform: 'uppercase', color: '#848499', marginBottom: 10 }}>
                   {p.nom}
                 </div>
                 <div style={{
@@ -365,7 +365,7 @@ export default async function ChantillyCdgEnPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 28 }}>
               <div>
-                <h3 style={{ fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase', color: '#3DB87A', margin: '0 0 14px' }}>
+                <h3 style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', color: '#3DB87A', margin: '0 0 14px' }}>
                   Included
                 </h3>
                 <ul style={{ margin: 0, padding: 0, listStyle: 'none', fontSize: 14.5, lineHeight: 1.9, color: '#4A4A4A' }}>
@@ -378,7 +378,7 @@ export default async function ChantillyCdgEnPage() {
               </div>
 
               <div>
-                <h3 style={{ fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase', color: '#E8A030', margin: '0 0 14px' }}>
+                <h3 style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', color: '#E8A030', margin: '0 0 14px' }}>
                   Charged separately
                 </h3>
                 {extras.length > 0 ? (

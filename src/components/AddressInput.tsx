@@ -139,7 +139,7 @@ export default function AddressInput({ name, placeholder, value = '', onChange, 
                 <div className={nu ? `ac-adresse-nom${s.isLieu ? ' est-lieu' : ''}` : undefined}
                   style={nu ? undefined : { fontSize: 13, fontWeight: s.isLieu ? 500 : 400, color: '#09091A' }}>{s.label}</div>
                 {s.sublabel && <div className={nu ? 'ac-adresse-note' : undefined}
-                  style={nu ? undefined : { fontSize: 10, color: '#848499', marginTop: 1 }}>{s.sublabel}</div>}
+                  style={nu ? undefined : { fontSize: 12, color: '#848499', marginTop: 1 }}>{s.sublabel}</div>}
               </div>
             </button>
           ))}

@@ -260,7 +260,7 @@ export default async function Page() {
             {/* Le numéro en toutes lettres, cliquable : sur un téléphone,
                 c'est le chemin le plus court vers une réservation. */}
             <a href={`tel:${IDENTITE_OWISE.telephone}`} style={{
-              display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 36,
+              display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 44,
               padding: '0 13px', borderRadius: 8, textDecoration: 'none',
               color: creme, background: 'rgba(var(--contraste-rvb),.06)',
               border: '1px solid rgba(var(--contraste-rvb),.12)', fontWeight: 500,
@@ -279,7 +279,7 @@ export default async function Page() {
         {/* ── Bandeau ─────────────────────────────────────────────────── */}
         <section style={{ background: 'var(--nuit)', padding: 'clamp(26px, 5vw, 48px) 20px clamp(38px, 6vw, 56px)' }}>
          <div style={{ maxWidth: 940, margin: '0 auto' }}>
-          <p style={{ fontSize: 10.5, letterSpacing: '.22em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: 18 }}>
+          <p style={{ fontSize: 12, letterSpacing: '.22em', textTransform: 'uppercase', color: 'var(--gold)', marginBottom: 18 }}>
             Chauffeur à l’heure · Paris &amp; Île-de-France
           </p>
           <h1 style={{
@@ -367,7 +367,7 @@ export default async function Page() {
             colonnes, avec les MÊMES phrases — aucune réécriture, sinon
             deux versions d'une règle finiraient par diverger. */}
         <section style={{ padding: '0 20px 48px', maxWidth: 940, margin: '0 auto' }}>
-          <h2 style={{ fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase', color: pale, marginBottom: 16, fontWeight: 500 }}>
+          <h2 style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', color: pale, marginBottom: 16, fontWeight: 500 }}>
             Ce que couvre le prix annoncé
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 12 }}>
@@ -433,7 +433,7 @@ export default async function Page() {
 
         {/* ── Les occasions ───────────────────────────────────────────── */}
         <section style={{ padding: '0 20px 56px', maxWidth: 940, margin: '0 auto' }}>
-          <h2 style={{ fontSize: 11, letterSpacing: '.18em', textTransform: 'uppercase', color: pale, marginBottom: 16, fontWeight: 500 }}>
+          <h2 style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', color: pale, marginBottom: 16, fontWeight: 500 }}>
             Quand cette formule a du sens
           </h2>
           <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>

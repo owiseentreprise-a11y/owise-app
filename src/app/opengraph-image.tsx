@@ -16,7 +16,7 @@ import { ImageResponse } from 'next/og'
    faire ce travail-la d'abord. */
 
 export const runtime = 'edge'
-export const alt = 'Owise — Chauffeur Privé VTC · Paris & IDF'
+export const alt = 'Owise — Chauffeur Privé · Paris & IDF'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -101,7 +101,7 @@ export default function OGImage() {
             marginBottom: 44,
             display: 'flex',
           }}>
-            CHAUFFEUR PRIVÉ VTC
+            CHAUFFEUR PRIVÉ
           </div>
 
           {/* Séparateur doré */}
