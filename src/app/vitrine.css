@@ -1787,6 +1787,29 @@ nav.scrolled{
   background:rgba(var(--sur-fonce-rvb),.15);flex-shrink:0;
 }
 
+/* ── MOUVEMENT RÉDUIT : LE PREMIER ÉCRAN NE GLISSE PLUS ─────────────────
+   DÉFAUT MESURÉ EN PRODUCTION le 2026-12-08. Les décors en boucle de ce
+   bandeau (la dérive de la photo, les trois halos, les anneaux, la flèche
+   de défilement) s'arrêtaient bien quand le visiteur a demandé « réduire
+   les animations ». Mais les QUATRE éléments de contenu continuaient de
+   monter de 20 px à l'ouverture : relevé 20 → 0 sur `.hero-live-badge`,
+   `.hero-headline`, `.hero-booking-wrap` et `.hero-trust-bar`.
+
+   Pour une personne sujette au vertige ou à la migraine vestibulaire, c'est
+   justement le DÉPLACEMENT qui gêne, pas le fondu. On garde donc le fondu
+   et sa cascade — l'écran continue de s'ouvrir avec élégance — et on retire
+   le seul glissement. « Moins d'animations » ne veut pas dire « aucune » :
+   un contenu qui apparaît d'un coup est plus brutal qu'un fondu.
+
+   On surcharge `animation-name` uniquement : durées, retards et courbe
+   restent ceux d'au-dessus, donc la cascade garde exactement son rythme. */
+@media (prefers-reduced-motion:reduce){
+  .hero-live-badge,
+  .hero-headline,
+  .hero-booking-wrap,
+  .hero-trust-bar{animation-name:fadeIn}
+}
+
 /* ── Nav — mode hero sombre (avant scroll) ── */
 nav:not(.scrolled) .nav-name{color:var(--ivoire)}
 /* .52 et non .38 — MESURÉ, pas choisi à l'œil. Sur le fond du hero
