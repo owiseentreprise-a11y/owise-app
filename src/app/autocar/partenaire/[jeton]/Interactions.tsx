@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import ChampsOffre, { lireConditionsOffre, lireDetailOffre } from '../../ChampsOffre'
 import {
   accepterConditionsAction, lancerEnregistrementCarteAction, deposerDocumentAction, deposerOffreAction,
@@ -14,7 +15,9 @@ function Erreurs({ e }: { e: string[] }) {
 export function BoutonConditions({ jeton }: { jeton: string }) {
   const [e, setE] = useState<string[]>([]); const [en, setEn] = useState(false); const router = useRouter()
   return (<>
-    <p className="ac-petit"><a href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #E8713C)' }}>Lire les conditions</a></p>
+    {/* `Link` et non `<a>` : un `<a>` rechargeait toute l'application pour
+        lire les conditions, puis une seconde fois pour revenir. */}
+    <p className="ac-petit"><Link href="/autocar/conditions-autocaristes" style={{ color: 'var(--gold, #E8713C)' }}>Lire les conditions</Link></p>
     <button className="ac-btn ac-btn-or" disabled={en} onClick={async () => { setEn(true); const r = await accepterConditionsAction(jeton); setEn(false); if (r.ok) router.refresh(); else setE(r.erreurs) }}>J&apos;accepte</button>
     <Erreurs e={e} />
   </>)
