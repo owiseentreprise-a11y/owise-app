@@ -7,6 +7,23 @@ import { assignerChauffeur, changerStatut, setPrixFinal, modifierNotes, assigner
 import { STATUT_COURSE_LABEL, STATUT_TRANSITIONS, TYPE_VEHICULE_LABEL, type StatutCourse, type TypeVehicule } from '@/lib/types'
 import { pourChampSaisie } from '@/lib/heure'
 import { formaterMontant } from '@/lib/montant'
+/* La gamme et la traduction vers l'enum de la base. Aucun des deux modules ne
+   touche au serveur : ils peuvent vivre dans un composant client. */
+import { GAMME } from '@/lib/gamme'
+import { vehiculePourBase } from '@/lib/vehicule'
+
+/**
+ * La valeur à montrer dans le menu « Véhicule ».
+ *
+ * `vehiculePourBase` LÈVE sur une valeur inconnue — c'est voulu de sa part :
+ * mieux vaut une erreur qu'une réservation de van enregistrée en berline.
+ * Mais dans un composant d'affichage, lever ferait écran blanc sur toute la
+ * fiche pour une colonne mal remplie. On retombe donc sur la valeur brute :
+ * le menu n'aura pas de correspondance, ce qui se voit, au lieu de tout casser.
+ */
+function vehiculeAffichable(valeur: string | null | undefined): string {
+  try { return vehiculePourBase(valeur) } catch { return String(valeur ?? '') }
+}
 
 /** Style commun aux champs du panneau « Modifier la course ». */
 const champStyle: React.CSSProperties = {
@@ -870,8 +887,25 @@ export default function CourseActions({
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <div>
                   <div style={{ fontSize: 9, color: 'var(--t3)', marginBottom: 4, letterSpacing: '.1em', textTransform: 'uppercase' }}>Véhicule</div>
+                  {/* LES OPTIONS VIENNENT DE LA GAMME, et portent les valeurs
+                      que la BASE emploie.
+
+                      DÉFAUT MESURÉ EN PRODUCTION LE 2026-12-08. Les trois
+                      options étaient écrites à la main : « berline »,
+                      « berline_premium », « van ». Or la base stocke `van_7`
+                      et `grand_van_8` (voir src/lib/vehicule.ts), et le Grand
+                      Van n'était pas proposé du tout.
+
+                      Conséquence : une course en van ou en grand van ouvrait
+                      ce menu sur « Berline » — aucune option ne correspondait.
+                      L'exploitant venu changer une heure enregistrait, et
+                      RÉTROGRADAIT le véhicule sans le voir. Le client payait
+                      un van et voyait arriver une berline.
+
+                      Dériver de `GAMME` règle les deux : les quatre véhicules
+                      sont là, et leurs valeurs sont celles de la base. */}
                   <select
-                    value={editVehicule}
+                    value={vehiculeAffichable(editVehicule)}
                     onChange={e => setEditVehicule(e.target.value)}
                     style={{
                       width: '100%', padding: '9px 12px',
@@ -880,9 +914,9 @@ export default function CourseActions({
                       fontFamily: 'var(--font-dm-sans), sans-serif',
                     }}
                   >
-                    <option value="berline">Berline</option>
-                    <option value="berline_premium">Berline Premium</option>
-                    <option value="van">Van 7 places</option>
+                    {GAMME.map(v => (
+                      <option key={v.valeurBase} value={v.valeurBase}>{v.nom}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
