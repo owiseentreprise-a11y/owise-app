@@ -8,6 +8,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
+/* LUE À CHAQUE VISITE, et c’est une correction mesurée le 2026-12-08.
+   Sans cette ligne, Next fabriquait la page UNE fois, à la mise en ligne :
+   les réglages changés depuis l’écran de pilotage (délai, commission…)
+   n’arrivaient jamais ici avant le déploiement suivant — on a lu « sous
+   24 h » en ligne alors que la base disait 48 h. La date « demain » du
+   calendrier restait aussi celle du jour de la mise en ligne. */
+export const dynamic = 'force-dynamic'
+
 export default async function PagePartenaires() {
   const r = await reglagesPlateforme()
   const taux = String(r.commission_taux_defaut).replace('.', ',')
