@@ -203,3 +203,65 @@ export async function photosDe(transporteurId: string): Promise<{ id: string; ur
   const { data: s } = await db.storage.from('autocar-documents').createSignedUrls(data.map(p => p.fichier), 3600)
   return data.map((p, i) => ({ id: p.id, url: s?.[i]?.signedUrl ?? '' })).filter(p => p.url)
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   CE QUE LE MOTEUR SAIT DÉJÀ — des chiffres RÉELS, lus à chaque affichage.
+
+   Pourquoi ces chiffres-là, et pas « demandes traitées cette semaine ».
+   Mesuré le 2026-12-08 : `autocar_demandes` = 0, `autocar_offres` = 0,
+   `autocar_transporteurs` = 0. La plateforme n'a reçu aucune demande réelle.
+   Un compteur d'activité afficherait donc « 0 » sur la page qui doit
+   convaincre — et le remplir à la main serait un chiffre inventé, ce qui est
+   exclu. Ces compteurs-ci ne prétendent à AUCUNE fréquentation : ils disent ce
+   que le moteur de prix contient, ce qui est la seule chose que le client
+   veuille savoir — d'où sort le prix qu'on lui annonce.
+
+   DEUX PIÈGES D'ÉTIQUETAGE, évités en lisant le contenu des tables :
+   · `autocar_pays` (4 lignes : France, Espagne, Autriche, Suisse) n'est PAS
+     « 4 pays desservis ». Ce sont les pays dotés de règles de péage et de
+     vignette propres ; la saisie d'adresse accepte toute l'Europe. L'afficher
+     ainsi aurait été faux ET aurait rapetissé la couverture réelle.
+   · `autocar_liaisons_peage` ne liste pas des ferries mais des TRAJETS
+     AUTOROUTIERS (Paris ↔ Lyon par l'A6, Paris ↔ Bordeaux par l'A10…) dont le
+     péage est tarifé en classe autocar.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+export type CouvertureMoteur = {
+  /** Sites (monuments, parcs, aéroports) dont le tarif de stationnement autocar est relevé. */
+  sites: number
+  /** Trajets autoroutiers dont le péage est tarifé en classe autocar. */
+  trajetsPeage: number
+  /** Suppléments chiffrables (vignettes étrangères, remorque, élévateur PMR…). */
+  supplements: number
+  /** Date de la dernière vérification d'un tarif de stationnement, ou null. */
+  verifieLe: string | null
+  /** Les noms des sites, pour que le visiteur LISE la liste au lieu d'un compteur. */
+  sitesNoms: string[]
+}
+
+export async function couvertureMoteur(): Promise<CouvertureMoteur> {
+  const db = admin()
+  const compter = async (table: string, actifs: boolean) => {
+    let q = db.from(table).select('*', { count: 'exact', head: true })
+    if (actifs) q = q.eq('actif', true)
+    const { count } = await q
+    return count ?? 0
+  }
+  const [sites, trajetsPeage, supplements, derniere, noms] = await Promise.all([
+    compter('autocar_stationnements', true),
+    compter('autocar_liaisons_peage', true),
+    compter('autocar_options', false),
+    db.from('autocar_stationnements').select('verifie_le')
+      .not('verifie_le', 'is', null).order('verifie_le', { ascending: false }).limit(1).maybeSingle(),
+    db.from('autocar_stationnements').select('nom').eq('actif', true).order('nom'),
+  ])
+  return {
+    sites, trajetsPeage, supplements,
+    verifieLe: (derniere.data?.verifie_le as string | undefined) ?? null,
+    /* « Mont-Saint-Michel (parking autocars) » → « Mont-Saint-Michel » : la
+       précision entre parenthèses sert à l'exploitant, pas au visiteur. */
+    sitesNoms: ((noms.data ?? []) as { nom: string | null }[])
+      .map(l => (l.nom ?? '').replace(/\s*\([^)]*\)\s*$/, '').trim())
+      .filter(Boolean),
+  }
+}

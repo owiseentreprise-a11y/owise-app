@@ -173,3 +173,29 @@
    on le dit par la couleur, pour que le client le reconnaisse au premier coup d'œil. */
 .ac-adresse-nom.est-lieu { font-weight: 600; color: var(--gold-bright, #F0A273); }
 .ac-adresse-note { font-size: 10px; color: var(--text-3, #AFA496); margin-top: 1px; }
+
+/* ── « D'OÙ SORT VOTRE PRIX » (PreuveMoteur.tsx) ───────────────────────────
+   Les chiffres en Cormorant comme les titres : ce sont des chiffres qu'on
+   LIT, pas des chiffres qu'on compare. Le monospace est réservé aux montants.
+   Aucune couleur nouvelle : tout vient des jetons de la palette A. */
+.ac-pm-chiffres { display: grid; gap: 18px; grid-template-columns: 1fr; margin: 20px 0 0; }
+@media (min-width: 620px) { .ac-pm-chiffres { grid-template-columns: repeat(3, 1fr); gap: 24px; } }
+
+.ac-pm-chiffre { display: grid; gap: 4px; align-content: start;
+  padding-left: 14px; border-left: 2px solid var(--gold-border, rgba(232,113,60,0.16)); }
+.ac-pm-chiffre b { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 500;
+  font-size: 44px; line-height: .95; color: var(--gold, #E8713C); font-variant-numeric: lining-nums tabular-nums; }
+.ac-pm-chiffre span { font-size: 12.5px; line-height: 1.45; color: var(--text-2, #C5BBAF); text-wrap: pretty; }
+
+/* La liste des sites : des jetons sobres, pas des boutons. Elle doit se lire
+   d'un coup d'œil et ne jamais ressembler à quelque chose de cliquable. */
+.ac-pm-liste { list-style: none; margin: 20px 0 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: 6px; }
+.ac-pm-liste li { font-size: 11.5px; line-height: 1.3; color: var(--text-2, #C5BBAF);
+  background: var(--elevated, #2E241B); border: 1px solid rgba(247,242,234,0.07);
+  border-radius: 999px; padding: 5px 11px; }
+
+/* Un filet de séparation au-dessus de la phrase de source, pour que le
+   « dernière vérification » se lise comme une signature, pas comme du corps. */
+.ac-pm > .ac-petit:last-child { border-top: 1px solid rgba(247,242,234,0.07);
+  padding-top: 12px; max-width: 72ch; }

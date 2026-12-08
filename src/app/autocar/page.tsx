@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { aujourdhuiParis, decalerJour } from '@/lib/heure'
-import { reglagesPlateforme } from './serveur'
+import { reglagesPlateforme, couvertureMoteur } from './serveur'
 import ParcoursDemande from './ParcoursDemande'
+import PreuveMoteur from './PreuveMoteur'
 
 export const metadata: Metadata = {
   title: 'Location d’autocar avec chauffeur — estimation immédiate | Owise',
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 }
 
 export default async function PageAutocar() {
-  const rp = await reglagesPlateforme()
+  const [rp, couverture] = await Promise.all([reglagesPlateforme(), couvertureMoteur()])
   return (
     <main className="ac-pile">
       <div>
@@ -35,6 +36,10 @@ export default async function PageAutocar() {
         delaiHeures={rp.delai_reponse_heures}
         delaiCircuitHeures={rp.delai_reponse_circuit_heures}
       />
+      {/* APRÈS le parcours, jamais avant : le 2026-12-08 on a mesuré qu'un
+          chapô trop long poussait la première question sous la ligne de
+          flottaison d'un téléphone de 390 px. L'outil reste le premier servi. */}
+      <PreuveMoteur c={couverture} />
       <p className="ac-petit" style={{ maxWidth: '70ch' }}>
         Owise vous met en relation avec des autocaristes inscrits. Le transport est assuré et facturé par l&apos;autocariste que vous choisissez, seul responsable de son exécution.
         L&apos;estimation est indicative : chaque autocariste propose librement son prix.
