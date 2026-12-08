@@ -479,8 +479,12 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
   const [bcEtapeAddr, setBcEtapeAddr] = useState<BcAddr>({ label: '' })
   const [bcPrice,    setBcPrice]    = useState<number|null>(null)
   /* null = on ne sait pas encore ; true/false = commune desservie ou non.
-     Renseigne des que le depart est choisi, sans requete payante. */
-  const [bcDepartDesservi, setBcDepartDesservi] = useState<boolean|null>(null)
+     Renseigne des que le depart est choisi, sans requete payante.
+     Ce n'est PAS un etat : c'est une valeur entierement deduite de l'adresse
+     de depart. Elle vivait dans un `useState` rempli par un `useEffect`, ce
+     qui obligeait React a rendre la page DEUX fois a chaque frappe — une fois
+     avec l'ancienne reponse, une fois avec la nouvelle. Voir `bcDepartDesservi`
+     plus bas, calcule au rendu. */
   /* Le vehicule retenu par le client, et le prix de chacun de ceux qu'il
      peut choisir. Avant, le vehicule etait deduit du nombre de passagers :
      la Premium n'apparaissait qu'a exactement 4 personnes, et pesait
@@ -512,7 +516,9 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
   const [devisOrig,    setDevisOrig]   = useState<BcAddr>({ label: '' })
   const [desisDest,    setDesisDest]   = useState<BcAddr>({ label: '' })
   const [devisEtape,   setDevisEtape]  = useState<BcAddr>({ label: '' })
-  const [devisPrix,    setDevisPrix]   = useState<number | null>(null)
+  /* Le prix du devis ET l'empreinte du trajet qui l'a produit, indissociables
+     (voir le commentaire de l'effet d'estimation plus bas). */
+  const [devisPrixCalcule, setDevisPrixCalcule] = useState<{ empreinte: string; prix: number } | null>(null)
   const [form, setForm] = useState({
     origin:'', dest:'', date:'', time:'09:00', destType:'addr',
     dateRetour:'', heureRetour:'09:00',
@@ -856,7 +862,6 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
       }
     }, 900)
     return () => { if (autoEstTimer.current) clearTimeout(autoEstTimer.current) }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   // `bcEtapeAddr.label` fait partie des déclencheurs : sans lui, une adresse
   // d'étape tapée au clavier sans choisir de suggestion laissait le prix figé
   // sur le trajet sans étape.
@@ -864,13 +869,42 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
   // suggestion est gardé (libelleChoisi), il ne change plus à l'arrivée des
   // détails Google, et sans ces deux champs le prix restait calculé sur
   // l'adresse encore incomplète — estimation jamais enregistrée (2026-11-29).
+  //
+  // La ligne ci-dessous doit rester COLLÉE au tableau : placée plus haut, elle
+  // visait une ligne de commentaire et ne protégeait rien — l'avertissement
+  // passait quand même, et la directive elle-même était signalée inutile.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bcDepart.label, bcDepart.cp, bcDepart.lat, bcArrivee.label, bcArrivee.cp, bcArrivee.lat, bcPax, bcTime, bcEtape, bcEtapeAddr.label, bcEtapeAddr.cp, bcEtapeAddr.lat])
 
-  /* ── Estimation devis — même logique que le widget ──────── */
+  /* ── Estimation devis — même logique que le widget ──────────────────────
+     LE PRIX EST RANGÉ AVEC LE TRAJET QU'IL CHIFFRE, pas tout seul.
+
+     Avant, l'effet remettait le prix à `null` DANS SON CORPS dès que les
+     adresses redevenaient trop courtes. Deux ennuis :
+       · un `setState` synchrone dans un effet fait rendre la page deux fois
+         de suite — React le signale comme une erreur ;
+       · surtout, le prix et le trajet pouvaient se désaccorder. Le calcul est
+         asynchrone : pendant les ~600 ms d'attente puis l'aller-retour réseau,
+         le client peut changer sa destination. Le montant affiché était alors
+         celui du trajet PRÉCÉDENT, sans que rien ne le signale.
+
+     Désormais le prix est conservé AVEC l'empreinte du trajet qui l'a produit.
+     Au rendu, il ne s'affiche que si cette empreinte correspond encore à ce
+     qui est saisi. Un prix périmé ne peut donc plus apparaître : la page
+     repasse à « pas de prix » toute seule, sans qu'aucun effet n'ait besoin
+     de l'effacer. */
+  const empreinteDevis = JSON.stringify([
+    devisOrig.label, devisOrig.cp, devisOrig.lat, desisDest.label, desisDest.cp, desisDest.lat,
+    pax, form.date, form.time, suppls, etapeOpen, devisEtape.label, devisEtape.cp, devisEtape.lat,
+  ])
+  const devisPrix = devisPrixCalcule?.empreinte === empreinteDevis ? devisPrixCalcule.prix : null
+
   useEffect(() => {
     const dep = devisOrig.label.trim()
     const arr = desisDest.label.trim()
-    if (dep.length < 3 || arr.length < 3) { setDevisPrix(null); return }
+    /* Plus de `setDevisPrix(null)` ici : le rendu s'en charge, puisque
+       l'empreinte ne correspond plus. */
+    if (dep.length < 3 || arr.length < 3) return
     if (devisEstTimer.current) clearTimeout(devisEstTimer.current)
     devisEstTimer.current = setTimeout(async () => {
       const result = await estimerAvecEtapes(
@@ -879,13 +913,13 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
       /* Sans prix de base, pas de prix de devis non plus : les options ne
          s'ajoutent pas a un montant inconnu. L'ecran 3 du formulaire sait
          deja se presenter sans prix. */
-      if (!result) { setDevisPrix(null); return }
+      if (!result) return
       const suppTotal = Object.values(suppls).reduce((a, b) => a + b, 0)
-      setDevisPrix(Math.round(result.prix + suppTotal))
+      setDevisPrixCalcule({ empreinte: empreinteDevis, prix: Math.round(result.prix + suppTotal) })
     }, 600)
     return () => { if (devisEstTimer.current) clearTimeout(devisEstTimer.current) }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [devisOrig.label, devisOrig.cp, devisOrig.lat, desisDest.label, desisDest.cp, desisDest.lat, pax, form.date, form.time, suppls, etapeOpen, devisEtape.label, devisEtape.cp, devisEtape.lat])
+  }, [empreinteDevis])
 
   /* ── Parallax souris hero ───────────────────────────────── */
   useEffect(() => {
@@ -952,11 +986,11 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
      silence qu'on voulait supprimer. Trouve en cherchant a refuter le
      message, pas en le relisant.
      Consequence voulue : cet affichage ne declenche AUCUN appel reseau. */
-  useEffect(() => {
+  const bcDepartDesservi = useMemo<boolean | null>(() => {
     const a = bcDepart
     const resolue = a.cp != null || a.lat != null
-    if (!a.label || a.label.trim().length < 3 || !resolue) { setBcDepartDesservi(null); return }
-    setBcDepartDesservi(!!detectZone(a.cp ?? '', zonesProp, a.label))
+    if (!a.label || a.label.trim().length < 3 || !resolue) return null
+    return !!detectZone(a.cp ?? '', zonesProp, a.label)
   }, [bcDepart, zonesProp])
 
   async function estimerPrixBase(dep: BcAddr, arr: BcAddr, paxN: number, date: string, time: string, cleChoisie?: string): Promise<{ prix: number; isKm: boolean } | null> {
@@ -1131,7 +1165,10 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
   function resetDevis() {
     setStep(1); setSubmitted(false); setConfirmRef('')
     setForm({ origin:'', dest:'', date:'', time:'09:00', destType:'addr', dateRetour:'', heureRetour:'09:00', nom:'', tel:'', email:'', societe:'' })
-    setDevisOrig({ label: '' }); setDesisDest({ label: '' }); setDevisPrix(null)
+    /* Vider les adresses suffirait : l'empreinte ne correspondrait plus et le
+       prix disparaîtrait de lui-même. On jette quand même la valeur gardée,
+       pour ne rien laisser traîner d'un devis terminé. */
+    setDevisOrig({ label: '' }); setDesisDest({ label: '' }); setDevisPrixCalcule(null)
     setPaxN(1); setSuppls({}); setEtapeOpen(false); setAllerRetour(false)
   }
 
