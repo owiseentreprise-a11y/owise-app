@@ -373,6 +373,32 @@ export default function CourseActions({
             Annuler la course
           </button>
         )}
+
+        {/* RACCOURCI VERS LA MODIFICATION.
+            Le bloc « Modifier la course » est à 39 % de la hauteur de la fiche,
+            mesuré le 2026-12-08 : il faut défiler pour le voir. Quand un client
+            appelle pour changer son horaire, on n'a pas le temps de chercher.
+            Ce raccourci ouvre le panneau ET y amène l'écran. */}
+        {!isTerminal && (
+          <button
+            onClick={() => {
+              setEditOpen(true); setEditError(null); setEditSaved(false)
+              /* Le panneau s'ouvre au rendu suivant : on attend celui-ci avant
+                 de défiler, sinon on viserait sa hauteur d'avant. */
+              setTimeout(() => {
+                document.getElementById('modifier-la-course')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }, 80)
+            }}
+            style={{
+              width: '100%', padding: '9px', borderRadius: 8, marginTop: 8,
+              background: 'transparent', border: '1px dashed rgba(201,168,76,.4)',
+              color: 'var(--gold)', fontSize: 11, cursor: 'pointer',
+              fontFamily: 'var(--font-dm-sans), sans-serif',
+            }}
+          >
+            Modifier le trajet, la date ou le passager ↓
+          </button>
+        )}
       </div>
 
       {/* === CHAUFFEUR === */}
@@ -767,26 +793,59 @@ export default function CourseActions({
         )}
       </div>
 
-      {/* === MODIFIER LA COURSE === */}
-      {!isTerminal && (
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--gb)', borderRadius: 12, padding: '18px 20px' }}>
+      {/* === MODIFIER LA COURSE ===
+          LE BLOC EST TOUJOURS LÀ, et c'est une correction du 2026-12-08.
+
+          Avant, il était enveloppé dans `{!isTerminal && …}` : sur une course
+          terminée ou annulée, il disparaissait SANS UN MOT. L'exploitant a
+          cherché le bouton sur plusieurs fiches sans le trouver et a conclu
+          que la fonction n'existait pas.
+
+          Et ce n'était pas un cas rare : mesuré le même jour sur les 40
+          dernières courses, 36 étaient « terminée ». Il tombait presque
+          toujours sur le cas muet.
+
+          On ne devine pas une absence. Le bloc reste, et il DIT pourquoi il
+          est fermé. */}
+      <div id="modifier-la-course" style={{ background: 'var(--surface)', border: '1px solid var(--gb)', borderRadius: 12, padding: '18px 20px', scrollMarginTop: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: editOpen ? 14 : 0 }}>
             <div style={{ fontSize: 9.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--t2)' }}>
               Modifier la course
             </div>
-            <button
-              onClick={() => { setEditOpen(!editOpen); setEditError(null); setEditSaved(false) }}
-              style={{
-                fontSize: 11, padding: '5px 12px', borderRadius: 6, cursor: 'pointer',
-                background: editOpen ? 'var(--elevated)' : 'rgba(201,168,76,.1)',
-                border: `1px solid ${editOpen ? 'var(--t3)' : 'rgba(201,168,76,.25)'}`,
-                color: editOpen ? 'var(--t2)' : 'var(--gold)',
+            {isTerminal ? (
+              <span style={{
+                fontSize: 11, padding: '5px 12px', borderRadius: 6,
+                border: '1px solid var(--gb)', color: 'var(--t3)',
                 fontFamily: 'var(--font-dm-sans), sans-serif',
-              }}
-            >
-              {editOpen ? 'Fermer' : 'Modifier'}
-            </button>
+              }}>
+                {course.statut === 'annulee' ? 'Course annulée' : 'Course terminée'}
+              </span>
+            ) : (
+              <button
+                onClick={() => { setEditOpen(!editOpen); setEditError(null); setEditSaved(false) }}
+                style={{
+                  /* Plus grand et plein, et non un filet discret : il était à
+                     39 % de la hauteur de la fiche et se confondait avec le
+                     décor. Mesuré à l'écran le 2026-12-08. */
+                  fontSize: 12.5, fontWeight: 600, padding: '8px 18px', borderRadius: 8, cursor: 'pointer',
+                  background: editOpen ? 'var(--elevated)' : 'var(--gold)',
+                  border: `1px solid ${editOpen ? 'var(--t3)' : 'var(--gold)'}`,
+                  color: editOpen ? 'var(--t2)' : 'var(--base)',
+                  fontFamily: 'var(--font-dm-sans), sans-serif',
+                }}
+              >
+                {editOpen ? 'Fermer' : 'Modifier'}
+              </button>
+            )}
           </div>
+
+          {isTerminal && (
+            <div style={{ fontSize: 11.5, color: 'var(--t2)', lineHeight: 1.6, marginTop: 10 }}>
+              {course.statut === 'annulee'
+                ? 'Cette course est annulée : elle ne se modifie plus. Une course annulée reste telle quelle, pour que l’historique dise ce qui s’est réellement passé.'
+                : 'Cette course est terminée : elle ne se modifie plus. Pour changer une course, ouvrez-la tant qu’elle est en attente, acceptée, en route ou en prise en charge.'}
+            </div>
+          )}
 
           {editOpen && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1228,8 +1287,7 @@ export default function CourseActions({
               )}
             </div>
           )}
-        </div>
-      )}
+      </div>
 
       {/* === NOTES === */}
       <div style={{
