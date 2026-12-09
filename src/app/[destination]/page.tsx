@@ -176,7 +176,7 @@ export const DESTINATIONS: Record<string, {
     prix: 'dès 59 €',
     duree: '25–55 min selon votre départ',
     faq: [
-      { q: 'Combien coûte un VTC de Paris vers CDG ?', a: 'Le tarif est fixe et calculé à l\'avance. Depuis Paris intramuros, le forfait est de 69 € en berline, 103,50 € en berline premium et 117,30 € en van. Utilisez notre estimateur pour un prix exact depuis votre adresse.' },
+      { q: 'Combien coûte un VTC de Paris vers CDG ?', a: 'Le tarif est fixe et calculé à l\'avance. Depuis Paris intramuros, le forfait est de 69 € en berline, 104 € en berline premium et 117 € en van. Utilisez notre estimateur pour un prix exact depuis votre adresse.' },
       { q: 'Mon chauffeur attend-il si mon vol est retardé ?', a: 'Oui. Nous suivons votre vol en temps réel. En cas de retard, votre chauffeur ajuste son heure d\'arrivée sans frais supplémentaires.' },
       { q: 'Où est-ce que mon chauffeur m\'attend à CDG ?', a: 'Votre chauffeur vous attend dans le hall des arrivées avec une pancarte à votre nom. Nous précisons le terminal exact dans votre confirmation de réservation.' },
       { q: 'Peut-on réserver un VTC CDG à la dernière minute ?', a: 'Oui, pour les courses immédiates disponibles 24h/24. Nous recommandons de réserver à l\'avance pour garantir la disponibilité, surtout aux heures de pointe.' },
@@ -194,7 +194,7 @@ export const DESTINATIONS: Record<string, {
     prix: 'dès 59 €',
     duree: '20–45 min selon votre départ',
     faq: [
-      { q: 'Combien coûte un VTC de Paris vers Orly ?', a: 'Depuis Paris intramuros, le forfait est de 59 € en berline, 88,50 € en berline premium et 100,30 € en van. Le prix est fixe et garanti dès la réservation. Obtenez votre estimation exacte en quelques secondes.' },
+      { q: 'Combien coûte un VTC de Paris vers Orly ?', a: 'Depuis Paris intramuros, le forfait est de 59 € en berline, 89 € en berline premium et 100 € en van. Le prix est fixe et garanti dès la réservation. Obtenez votre estimation exacte en quelques secondes.' },
       { q: 'Mon chauffeur m\'attend-il à l\'arrivée à Orly ?', a: 'Oui, votre chauffeur vous attend dans le hall des arrivées avec une pancarte nominative. Le terminal (Orly 1, 2, 3 ou 4) est précisé dans votre confirmation.' },
       { q: 'Quelle est la durée du trajet Paris–Orly ?', a: 'Entre 20 et 45 minutes depuis Paris intramuros, selon la zone de départ et la circulation. Le matin tôt ou tard le soir, comptez 20–25 minutes.' },
       { q: 'Desservez-vous Orly depuis l\'Oise ou la banlieue ?', a: 'Oui. Nous desservons Orly depuis toute l\'Île-de-France et l\'Oise. Le tarif varie selon la distance — utilisez notre calculateur pour votre adresse.' },
