@@ -1,4 +1,4 @@
-import { PALIERS_ANNULATION, ATTENTE_PHRASE } from '@/lib/conditions'
+import { PALIERS_ANNULATION, ATTENTE_PHRASE, ATTENTE_OFFERTE_MIN } from '@/lib/conditions'
 import { IDENTITE_OWISE } from '@/lib/identite-owise'
 import BoutonCookies from './BoutonCookies'
 
@@ -330,7 +330,7 @@ export default function DocumentsLegaux() {
                 ['Prise en charge', 'Montant fixe selon la catégorie de véhicule'],
                 ['Prix au km', 'Tarif kilométrique variable selon le véhicule'],
                 ['Majorations', 'Aucune majoration de nuit, de week-end ni de jour férié. Aéroports et gares : forfait fixe.'],
-                ['Attente', 'Gratuit les 5 premières minutes, puis tarif/min selon le véhicule'],
+                ['Attente', `Gratuit les ${ATTENTE_OFFERTE_MIN} premières minutes, puis tarif/min selon le véhicule`],
                 ['Péages', 'Répercutés au coût réel si activé dans les paramètres'],
               ]} />
             </Section>
