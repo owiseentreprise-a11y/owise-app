@@ -2755,3 +2755,6 @@ nav .nav-link.nav-link-actif{color:var(--gold)}
   nav .nav-r .nav-ghost{display:none !important}
   nav .nav-r{gap:10px;margin-right:10px}
 }
+
+/* Bloc local des pages de villes : pas de marge sous son dernier element (2026-12-09). */
+.bloc-local > :last-child{margin-bottom:0 !important}

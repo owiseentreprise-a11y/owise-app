@@ -1636,9 +1636,13 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
         apresHero={
       <>
       {/* Section intro SEO */}
-      <section className="ed-section ed-claire" style={{ background: 'var(--ed-fond-editorial)', padding: '60px 24px', maxWidth: 860, margin: '0 auto' }}>
+      {/* Le titre de ce bloc répétait mot pour mot le h1 du haut de page
+          (« Chauffeur privé Chantilly » deux fois de suite, 2026-12-09).
+          `bloc-local` : le dernier enfant perd sa marge basse, sinon 48 px
+          s'ajoutaient aux 60 px de remplissage (108 px vides mesurés). */}
+      <section className="ed-section ed-claire bloc-local" style={{ background: 'var(--ed-fond-editorial)', padding: '60px 24px', maxWidth: 860, margin: '0 auto' }}>
         <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 38, fontWeight: 500, color: 'var(--ed-titre-2)', marginBottom: 16, lineHeight: 1.1 }}>
-          {chauffeurPrive(dest.h1)}
+          Prix, durée et infos pratiques
         </h2>
         <p style={{ fontSize: 16, color: 'var(--ed-texte)', lineHeight: 1.8, marginBottom: 32, maxWidth: 680 }}>
           {chauffeurPrive(dest.intro)}
@@ -1792,7 +1796,7 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
                 changé une fois sans que les textes suivent. */}
             {tarifParams?.supplement_panneau_actif && tarifParams?.supplement_panneau_prix != null && (
               <p style={{ fontSize: 13, color: 'var(--ed-texte)', marginTop: -32, marginBottom: 48, lineHeight: 1.7 }}>
-                Accueil avec pancarte au nom du passager : option à {tarifParams.supplement_panneau_prix} €.
+                Accueil avec pancarte au nom du passager : option à {tarifParams.supplement_panneau_prix}{' '}€.
               </p>
             )}
           </>

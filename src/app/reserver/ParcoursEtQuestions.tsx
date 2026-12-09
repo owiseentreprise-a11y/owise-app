@@ -239,7 +239,7 @@ export default function ParcoursEtQuestions({ langue = 'fr' }: { langue?: Langue
         <p style={{ fontSize: 12.5, lineHeight: 1.7, color: ENCRE_2, margin: '26px 0 0' }}>
           {L.conditions_phrase}{' '}
           <Link
-            href="/mentions-legales"
+            href="/mentions-legales#cgv"
             className="lien-conditions"
             style={{ color: OR, textDecoration: 'none', fontWeight: 600 }}
           >

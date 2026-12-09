@@ -133,7 +133,7 @@ export default async function ClientLoginPage({
             <Btn>Créer mon compte</Btn>
             <p style={{ margin: '8px 0 0', fontSize: 11, color: L.t3, textAlign: 'center' }}>
               En créant un compte vous acceptez nos{' '}
-              <Link href="/mentions-legales" style={{ color: L.gold, textDecoration: 'none' }}>CGU</Link>.
+              <Link href="/mentions-legales#cgu" style={{ color: L.gold, textDecoration: 'none' }}>CGU</Link>.
             </p>
           </form>
         )}

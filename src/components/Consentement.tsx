@@ -208,7 +208,7 @@ export default function Consentement() {
                   démarrent qu'après « Accepter ». Une seule écriture de
                   cette phrase, dans `langue.ts`. */}
               {L.cookies_texte}{' '}
-              <a href="/mentions-legales">{L.cookies_en_savoir}</a>
+              <a href="/mentions-legales#confidentialite">{L.cookies_en_savoir}</a>
             </div>
           </div>
           <div className="cookie-actions">
