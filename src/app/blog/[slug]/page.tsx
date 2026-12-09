@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation'
    `.vt.vt-palette-a`. On l'importe plutôt que d'en recopier les valeurs. */
 import '../../vitrine.css'
 import type { Metadata } from 'next'
+import EnTeteSite from '@/components/EnTeteSite'
+import PiedSite from '@/components/PiedSite'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { chauffeurPrive, libelleLien } from '@/lib/libelle-visible'
@@ -1026,11 +1028,11 @@ export default async function BlogPostPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />}
 
-      {/* Header */}
-      <div style={{ background: 'var(--nuit)', padding: '24px 24px 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: 860, margin: '0 auto' }}>
-        <Link href="/blog" style={{ fontSize: 12, color: 'rgba(var(--or-rvb),.85)', textDecoration: 'none', letterSpacing: '.08em' }}>← Blog</Link>
-        <Link href="/" style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 18, fontWeight: 600, letterSpacing: '.1em', color: 'var(--t1)', textDecoration: 'none' }}>OWISE</Link>
-        <Link href="/reserver" style={{ fontSize: 12, color: 'rgba(var(--or-rvb),.85)', textDecoration: 'none' }}>Réserver →</Link>
+      {/* En-tête commun à tout le site (lot B, 2026-12-09) : voir `EnTeteSite.tsx`. */}
+      <EnTeteSite toujoursOpaque />
+      <div aria-hidden="true" style={{ height: 72 }} />
+      <div style={{ maxWidth: 860, margin: '0 auto', padding: '20px 24px 0' }}>
+        <Link href="/blog" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 13, color: 'var(--gold)', textDecoration: 'none' }}>← Tous les articles</Link>
       </div>
 
       <article style={{ maxWidth: 860, margin: '0 auto', padding: '40px 24px 80px' }}>
@@ -1133,6 +1135,7 @@ export default async function BlogPostPage({ params }: Props) {
           <Link href="/reserver" style={{ fontSize: 13, color: 'var(--t1)', textDecoration: 'none', fontWeight: 600 }}>Réserver maintenant →</Link>
         </div>
       </article>
+      <PiedSite />
     </div>
   )
 }

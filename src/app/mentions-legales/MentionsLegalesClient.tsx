@@ -3,7 +3,6 @@ import { PALIERS_ANNULATION, ATTENTE_PHRASE } from '@/lib/conditions'
 import { IDENTITE_OWISE } from '@/lib/identite-owise'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { demanderPanneauConsentement } from '@/lib/consentement'
 
 /* Le siege se lit dans UN SEUL fichier : identite-owise.ts. Valeur confirmee par
@@ -105,28 +104,7 @@ export default function MentionsLegalesClient() {
       fontFamily: 'var(--font-dm-sans, DM Sans, sans-serif)',
     }}>
 
-      {/* Header */}
-      <div style={{
-        background: '#FFFFFF', borderBottom: '1px solid rgba(0,0,0,.08)',
-        padding: '0 32px', height: 60,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      }}>
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
-          <img src="/brand_assets/icon.svg" alt="Owise" style={{ height: 28 }} />
-          <span style={{
-            fontFamily: 'var(--font-cormorant, Georgia), serif',
-            fontSize: 19, fontWeight: 600, letterSpacing: '.1em', color: '#09091A',
-          }}>OWISE</span>
-        </Link>
-        <Link href="/" style={{
-          display: 'flex', alignItems: 'center', gap: 6,
-          fontSize: 12, color: '#6B6B6B', textDecoration: 'none',
-          padding: '6px 12px', border: '1px solid rgba(0,0,0,.1)', borderRadius: 6,
-        }}>
-          ← Retour
-        </Link>
-      </div>
-
+      {/* L'en-tête est désormais celui de tout le site, rendu par `page.tsx` (lot B, 2026-12-09). */}
       {/* Hero */}
       <div style={{ textAlign: 'center', padding: '40px 24px 32px', borderBottom: '1px solid rgba(0,0,0,.06)' }}>
         <div style={{ fontSize: 12, letterSpacing: '.18em', textTransform: 'uppercase', color: '#C9A84C', fontWeight: 500, marginBottom: 10 }}>

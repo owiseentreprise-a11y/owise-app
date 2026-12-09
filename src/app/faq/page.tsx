@@ -1,5 +1,7 @@
 import { ANNULATION_PHRASE } from '@/lib/conditions'
 import type { Metadata } from 'next'
+import EnTeteSite from '@/components/EnTeteSite'
+import PiedSite from '@/components/PiedSite'
 import Link from 'next/link'
 /* La palette « Paris en mouvement » vit dans `vitrine.css`, sous
    `.vt.vt-palette-a`. On l'importe plutôt que d'en recopier les valeurs :
@@ -96,11 +98,11 @@ export default function FaqPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Header */}
+      {/* En-tête commun à tout le site (lot B, 2026-12-09) : voir `EnTeteSite.tsx`. */}
+      <EnTeteSite toujoursOpaque />
+      <div aria-hidden="true" style={{ height: 72 }} />
+      {/* Titre */}
       <div style={{ background: 'var(--nuit)', padding: '48px 24px 40px', textAlign: 'center' }}>
-        <Link href="/" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
-          <div style={{ color: 'var(--gold)', fontSize: 22, fontWeight: 700, letterSpacing: 2, marginBottom: 16 }}>OWISE</div>
-        </Link>
         <h1 style={{ color: 'var(--t1)', fontFamily: "'Cormorant Garamond', serif", fontSize: 'clamp(32px, 5.6vw, 52px)', fontWeight: 500, letterSpacing: '-.01em', lineHeight: 1.12, margin: '0 0 12px' }}>
           Questions fréquentes
         </h1>
@@ -160,6 +162,7 @@ export default function FaqPage() {
           </Link>
         </div>
       </div>
+      <PiedSite />
     </div>
   )
 }

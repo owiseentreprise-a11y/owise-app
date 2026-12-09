@@ -2739,3 +2739,19 @@ nav.scrolled .nav-link.nav-link-phare:hover{color:var(--gold-bright,var(--gold))
   letter-spacing:.03em;
   transition:opacity .25s ease;
 }
+
+/* ── En-tête commun (lot B, 2026-12-09) — voir `EnTeteSite.tsx` ─────────
+   « Réserver » est désormais un lien et non un bouton : on lui donne la
+   forme d'un bouton. La page en cours est marquée dans le menu. */
+nav .nav-cta{display:inline-flex;align-items:center;min-height:40px;text-decoration:none}
+nav .nav-ghost{display:inline-flex;align-items:center;min-height:40px;text-decoration:none}
+.nav-link{display:inline-flex;align-items:center;gap:7px;min-height:44px;text-decoration:none}
+nav .nav-link.nav-link-actif{color:var(--gold)}
+.mm-anglais{margin-top:18px;font-size:14px;color:rgba(var(--contraste-rvb),.6);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+/* Sur téléphone, le bouton visible est « Réserver » (le tunnel qui encaisse),
+   pas « Espace client » : celui-ci reste dans le menu déplié. */
+@media(max-width:1050px){
+  nav .nav-r .nav-cta{display:inline-flex !important;min-height:44px;padding:0 16px}
+  nav .nav-r .nav-ghost{display:none !important}
+  nav .nav-r{gap:10px;margin-right:10px}
+}

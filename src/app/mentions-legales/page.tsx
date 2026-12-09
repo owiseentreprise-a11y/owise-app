@@ -1,5 +1,8 @@
 import type { Metadata } from 'next'
 import MentionsLegalesClient from './MentionsLegalesClient'
+import EnTeteSite from '@/components/EnTeteSite'
+import PiedSite from '@/components/PiedSite'
+import '../vitrine.css'
 
 export const metadata: Metadata = {
   title: 'Mentions légales — Owise',
@@ -11,5 +14,14 @@ export const metadata: Metadata = {
 }
 
 export default function MentionsLegalesPage() {
-  return <MentionsLegalesClient />
+  /* Même en-tête et même pied de page que le reste du site (lot B, 2026-12-09).
+   * `vt vt-palette-a` porte les couleurs dont ils ont besoin. */
+  return (
+    <div className="vt vt-palette-a">
+      <EnTeteSite toujoursOpaque />
+      <div aria-hidden="true" style={{ height: 72 }} />
+      <MentionsLegalesClient />
+      <PiedSite />
+    </div>
+  )
 }

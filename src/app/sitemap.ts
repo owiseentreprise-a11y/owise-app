@@ -46,6 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
        for a full day, how much » montrait le site en position 9,4 sans
        qu'aucune page ne réponde. */
     { url: `${BASE}/mise-a-disposition`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${BASE}/aeroports`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
     /* Longue distance, ajoutée le 2026-11-23 avec la règle du même nom
        (calcPrix.ts). Seconde porte commerciale, même priorité. */
     { url: `${BASE}/vtc-longue-distance`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },

@@ -22,6 +22,8 @@
  * chaque véhicule retombe alors sur « sur devis », ce qui reste vrai.
  */
 import type { Metadata } from 'next'
+import EnTeteSite from '@/components/EnTeteSite'
+import PiedSite from '@/components/PiedSite'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { GAMME } from '@/lib/gamme'
@@ -233,48 +235,9 @@ export default async function Page() {
             de revenir vers le reste du site : la page était un cul-de-sac.
             On y met donc les trois choses qu'on cherche sur une page de
             service — téléphoner, voir l'autre offre, changer de langue. */}
-        <header className="mad-entete" style={{
-          background: 'var(--nuit)',
-          borderBottom: '1px solid rgba(var(--contraste-rvb),.08)', padding: '13px 20px',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          gap: 14, flexWrap: 'wrap',
-        }}>
-          <Link href="/" style={{ color: or, textDecoration: 'none', fontSize: 17, fontWeight: 600, letterSpacing: '.14em' }}>
-            OWISE
-          </Link>
-          {/* UN <div role="navigation">, ET SURTOUT PAS UN <nav>.
-              `vitrine.css` style l'ELEMENT `nav` lui-meme :
-              `nav{position:fixed;top:0;left:0;right:0;…}`, c'est la barre
-              du site. Un `<nav>` ecrit ici devient donc une barre fixe
-              pleine largeur posee par-dessus l'en-tete : mesure du
-              2026-11-13, « OWISE » et « Reserver un transfert » se
-              chevauchaient. Le role porte la meme semantique sans
-              declencher le selecteur. Regle generale dans ce fichier :
-              importer `vitrine.css`, c'est heriter de ses selecteurs
-              d'element — se mefier aussi de `header`, `section`, `h2`. */}
-          <div role="navigation" aria-label="Liens utiles"
-            style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', fontSize: 12.5 }}>
-            <Link href="/reserver" className="mad-lien-transfert" style={{ color: doux, textDecoration: 'none' }}>
-              Réserver un transfert
-            </Link>
-            {/* Le numéro en toutes lettres, cliquable : sur un téléphone,
-                c'est le chemin le plus court vers une réservation. */}
-            <a href={`tel:${IDENTITE_OWISE.telephone}`} style={{
-              display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 44,
-              padding: '0 13px', borderRadius: 8, textDecoration: 'none',
-              color: creme, background: 'rgba(var(--contraste-rvb),.06)',
-              border: '1px solid rgba(var(--contraste-rvb),.12)', fontWeight: 500,
-            }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
-              </svg>
-              {telephoneLisible(IDENTITE_OWISE.telephone)}
-            </a>
-            <Link href="/en/private-chauffeur-paris" hrefLang="en" style={{ color: pale, textDecoration: 'none' }}>
-              English →
-            </Link>
-          </div>
-        </header>
+        {/* En-tête commun à tout le site (lot B, 2026-12-09) : voir `EnTeteSite.tsx`. */}
+        <EnTeteSite toujoursOpaque lienAnglais="/en/private-chauffeur-paris" />
+        <div aria-hidden="true" style={{ height: 72 }} />
 
         {/* ── Bandeau ─────────────────────────────────────────────────── */}
         <section style={{ background: 'var(--nuit)', padding: 'clamp(26px, 5vw, 48px) 20px clamp(38px, 6vw, 56px)' }}>
@@ -466,25 +429,7 @@ export default async function Page() {
         </section>
 
         {/* ── Pied ────────────────────────────────────────────────────── */}
-        <footer style={{
-          borderTop: '1px solid rgba(var(--contraste-rvb),.08)', padding: '26px 20px 40px',
-          maxWidth: 940, margin: '0 auto', fontSize: 13, color: pale, lineHeight: 1.8,
-        }}>
-          <div style={{ marginBottom: 8 }}>
-            <Link href="/" style={{ color: or, textDecoration: 'none' }}>Owise</Link>
-            {' · '}
-            <Link href="/reserver" style={{ color: doux, textDecoration: 'none' }}>Réserver un transfert</Link>
-            {' · '}
-            <Link href="/mentions-legales" style={{ color: doux, textDecoration: 'none' }}>Mentions légales</Link>
-          </div>
-          <div>
-            <a href={`tel:${IDENTITE_OWISE.telephone}`} style={{ color: doux, textDecoration: 'none' }}>
-              {telephoneLisible(IDENTITE_OWISE.telephone)}
-            </a>
-            {' · '}
-            <a href={`mailto:${EMAIL_DEVIS}`} style={{ color: doux, textDecoration: 'none' }}>{EMAIL_DEVIS}</a>
-          </div>
-        </footer>
+        <PiedSite lienAnglais="/en/private-chauffeur-paris" />
       </main>
     </>
   )

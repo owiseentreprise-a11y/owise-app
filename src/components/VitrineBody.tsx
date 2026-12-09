@@ -54,7 +54,8 @@ import { gtagEvent } from '@/lib/ga'
    desormais dans `Consentement.tsx`, monte une fois dans le layout. Ici il
    ne reste que le lien du pied de page, qui DEMANDE l'ouverture du panneau
    sans savoir qui l'affichera. */
-import { demanderPanneauConsentement } from '@/lib/consentement'
+import EnTeteSite from '@/components/EnTeteSite'
+import PiedSite from '@/components/PiedSite'
 import { lieuPourStatistique } from '@/lib/estimation-anonyme'
 import { lireOrigine } from '@/lib/origine-visite'
 import { memoriserEstimation } from '@/lib/contact-clic'
@@ -456,8 +457,6 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
   }, [grilleProp, tarifsProp, zonesProp, paramsProp])
 
   /* ── state ─────────────────────────────────────────────── */
-  const [navScrolled,     setNavScrolled]     = useState(false)
-  const [menuOpen,        setMenuOpen]         = useState(false)
   const [showFloating,    setShowFloating]     = useState(false)
   const [devisVisible,    setDevisVisible]     = useState(false)
   /* Les trois boutons flottants s'effacent devant le formulaire, mais
@@ -570,7 +569,6 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY
-      setNavScrolled(y > 60)
       setShowFloating(y > window.innerHeight - 100)
       /* Le formulaire de devis est-il à l'écran ?
          Mesuré à l'étape 86 sur un vrai gabarit de téléphone : à 390 px, le
@@ -1330,64 +1328,6 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
           Pour la remettre : rendre ce div et poser sa largeur dans le
           `onScroll` deja present plus haut dans ce fichier. */}
 
-      {/* mobile menu
-          `inert` tant qu'il est fermé : sans lui, ses six liens, son bouton
-          « Espace client » et ses trois liens sociaux restent dans l'ordre
-          de tabulation alors que le menu est à `opacity:0`. Mesuré à
-          l'étape 120 : 40 arrêts du clavier dans le vide, sur les quatre
-          gabarits, y compris sur ordinateur où le menu n'existe pas.
-          `inert` et non `aria-hidden` : `aria-hidden` sur un conteneur qui
-          garde des éléments focalisables est une faute — le lecteur
-          d'écran les tait, mais le clavier continue de s'y arrêter. */}
-      <div className={`mobile-menu${menuOpen ? ' open' : ''}`} inert={!menuOpen}>
-        <div className="mm-links">
-          {['#vehicules','#tarifs','#comment','#zones','#faq','#contact'].map((h,i) => (
-            <a key={i} href={h} className="mm-link" onClick={()=>setMenuOpen(false)}>
-              {h==='#vehicules'?'Véhicules':h==='#tarifs'?'Tarifs':h==='#comment'?'Comment ça marche':h==='#zones'?'Zones':h==='#faq'?'FAQ':'Contact'}
-            </a>
-          ))}
-        </div>
-        {/* Le menu mobile porte le MÊME lien : Search Console mesure plus
-            d'impressions sur téléphone que sur ordinateur sur les requêtes
-            villes, et un lien posé seulement dans la barre de bureau serait
-            invisible pour la majorité des visiteurs. */}
-        {/* MÊME LIBELLÉ QUE LA BARRE DE BUREAU. Ce lien disait « Chauffeur
-            à l'heure » quand la barre, elle, n'en portait aucun ; en lui
-            en donnant un le 2026-11-13, deux noms se sont retrouvés sur une
-            seule page. On garde « Mise à disposition » : c'est le titre de
-            la page, le terme du métier, et surtout celui que les gens
-            tapent — cette page est née d'une mesure Search Console sur
-            « mise à disposition chauffeur ». */}
-        <Link href="/mise-a-disposition" className="mm-link" onClick={()=>setMenuOpen(false)}>Mise à disposition</Link>
-        {/* Même raison que la barre de bureau, et même libellé : deux noms pour
-            une même page s'étaient déjà produits ici le 2026-11-13. */}
-        <Link href="/autocar" className="mm-link mm-link-phare" onClick={()=>setMenuOpen(false)}>Autocar (groupes)</Link>
-        <Link href={lienAnglais} className="mm-link" lang="en" hrefLang="en" prefetch={false} onClick={()=>setMenuOpen(false)}>English</Link>
-        {/* RÉSERVER — IL N'Y AVAIT AUCUN CHEMIN.
-            Mesuré le 2026-11-15 : ce menu portait douze entrées, et pas une
-            seule ne menait à `/reserver`. Le bouton « Obtenir un devis » de
-            la barre de bureau est masqué sous 1050 px (`.nav-cta`), et le
-            premier lien vers la réservation dans le corps de la page est à
-            3 549 px. Sur téléphone — la majorité des visiteurs — le tunnel
-            qui encaisse n'était atteignable par aucun geste depuis le menu.
-            Posé juste avant « Espace client », en bas de liste, là où le
-            pouce arrive. */}
-        <Link href="/reserver" className="mm-link" onClick={()=>setMenuOpen(false)}>Réserver</Link>
-        <Link href="/espace-client" className="mm-cta" onClick={()=>setMenuOpen(false)}>Espace client</Link>
-        <div className="mm-sub">Chauffeur privé · Paris & Oise</div>
-        <div style={{display:'flex',gap:12,marginTop:28}}>
-          <a href="https://www.facebook.com/Owise.vtc" className="fs-link" style={{width:44,height:44,borderRadius:12}} target="_blank" rel="noopener" aria-label="Facebook">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>
-          </a>
-          <a href="https://www.tiktok.com/@owise857" className="fs-link" style={{width:44,height:44,borderRadius:12}} target="_blank" rel="noopener" aria-label="TikTok">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.18 8.18 0 004.79 1.53V6.77a4.85 4.85 0 01-1.02-.08z"/></svg>
-          </a>
-          <a href="https://wa.me/33619106356" className="fs-link fs-wa" style={{width:44,height:44,borderRadius:12}} target="_blank" rel="noopener" aria-label="WhatsApp">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.556 4.118 1.524 5.847L.053 23.693a.5.5 0 00.612.67l5.988-1.568A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.6a9.6 9.6 0 01-4.975-1.381l-.354-.21-3.684.964.984-3.59-.23-.37A9.6 9.6 0 1112 21.6z"/></svg>
-          </a>
-        </div>
-      </div>
-
       {/* Call float */}
       <div className={`call-float${showFloating?' show':''}${devisVisible?' sur-formulaire':''}`} inert={flottantsInertes}>
         <a href="tel:+33619106356" className="call-btn" aria-label="Appeler Owise">
@@ -1425,92 +1365,8 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
         </Link>
       </div>
 
-      {/* NAV */}
-      <nav className={`${navScrolled ? 'scrolled' : ''}${heroTitle ? ' nav-with-bar' : ''}`}>
-        <Link
-          href="/"
-          className="nav-logo"
-          style={{textDecoration:'none'}}
-          onClick={e=>{
-            // Sur la home, un Link vers "/" ne fait rien (route déjà active) — le clic
-            // paraît cassé pour qui a scrollé loin. On remonte en haut à la place.
-            if (pathname === '/') { e.preventDefault(); window.scrollTo({top:0, behavior:'smooth'}) }
-          }}
-        >
-          <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-            <rect width="36" height="36" rx="8" style={{fill:'var(--nuit)'}}/>
-            <circle cx="18" cy="18" r="10" style={{stroke:'rgba(var(--sur-fonce-rvb),0.88)'}} strokeWidth="1.8" fill="none"/>
-            <path d="M18 8 A10 10 0 0 1 28 18" style={{stroke:'var(--gold)'}} strokeWidth="2.2" strokeLinecap="round" fill="none"/>
-            <circle cx="18" cy="18" r="2.2" style={{fill:'var(--gold)'}}/>
-          </svg>
-          <div className="nav-divider" />
-          <div className="nav-name-wrap">
-            <span className="nav-name">OWISE</span>
-            <span className="nav-sub">Chauffeur privé</span>
-          </div>
-        </Link>
-        <div className="nav-links">
-          {/* « Comment ça marche » a quitté cette liste le 2026-11-13 pour
-              laisser la place à « Mise à disposition » — voir la note plus
-              bas. La section existe toujours, à son ancre `#comment`, et
-              reste atteignable en défilant et depuis le menu du téléphone,
-              qui n'a aucune contrainte de largeur. */}
-          {[['#vehicules','Véhicules'],['#tarifs','Tarifs'],['#zones','Zones'],['#faq','FAQ'],['#contact','Contact']].map(([h,l])=>(
-            <a key={h} href={h} className="nav-link" onClick={e=>{e.preventDefault();scrollTo(h)}}>{l}</a>
-          ))}
-          {/* LE SERVICE A L'HEURE EST DANS LA BARRE, et il a fallu faire de
-              la place pour l'y mettre.
-
-              Le 2026-11-13 au matin, une premiere mesure avait conclu :
-              « un huitieme lien casse la barre des 1366 px ». C'etait vrai,
-              et la conclusion — ne pas l'y mettre — etait fausse. Le soir,
-              l'exploitant : « sur les onglets tout en haut, on n'est meme
-              pas fait reference, donc on risque pas d'y arriver ». Un
-              service que le visiteur ne peut pas trouver ne rapporte rien,
-              quelle que soit la largeur de la barre.
-
-              Ce qui a ete fait, plutot que d'ajouter un huitieme lien :
-              « Comment ca marche » (17 caracteres, qui menait a une section
-              de la MEME page, atteignable en defilant) cede sa place a
-              « Mise a disposition », une page a part entiere que rien
-              n'annoncait. La barre n'y gagne pas de largeur, elle y gagne
-              un service vendable.
-
-              Libelle : surtout pas « A l'heure ». Sur un site de VTC, cela
-              se lit « ponctuel », pas « a la duree » — le mot vante la
-              ponctualite au lieu de nommer le service.
-
-              Remesurer avec `node mesurer-nav.mjs <base>` apres toute
-              modification de cette liste. */}
-          <Link href="/mise-a-disposition" className="nav-link">Mise à disposition</Link>
-          {/* AUTOCAR — le service existait depuis le 2026-12-01 et AUCUN chemin n'y
-              menait : mesuré le 2026-12-06, zéro lien dans tout le site, le mot
-              « autocar » absent de l'accueil. L'exploitant lui-même ne le trouvait pas.
-              Libellé « Autocar » et non « Groupes » : c'est le mot que les gens
-              tapent, et celui du métier. Remesurer avec `node mesurer-nav.mjs <base>`. */}
-          {/* Mise en valeur du 2026-12-06. Mesuré avant : ce mot avait
-              exactement la taille, le poids et la couleur de « FAQ ».
-              Pastille dorée + couleur de la charte plutôt qu'un cadre ou un
-              fond : ceux-ci ajoutent de la LARGEUR, or la barre ne tient
-              qu'à 15 px près à 1051 px (voir `mesurer-nav.mjs`). */}
-          <Link href="/autocar" className="nav-link nav-link-phare">
-            <span className="nav-pastille" aria-hidden="true" />
-            Autocar
-          </Link>
-          <Link href="/blog" className="nav-link">Blog</Link>
-        </div>
-        <div className="nav-r">
-          {/* `lang` et `hrefLang` sur « English » : sans eux, un lecteur d'écran
-              prononce le mot à la française, et Google ne sait pas que la cible
-              change de langue. `prefetch={false}` — lien rarement cliqué. */}
-          <Link href={lienAnglais} className="nav-ghost" lang="en" hrefLang="en" prefetch={false}>English</Link>
-          <Link href="/espace-client" className="nav-ghost">Espace client</Link>
-          <button className="nav-cta" onClick={()=>scrollTo('#devis')}>Obtenir un devis</button>
-        </div>
-        <button className={`nav-hamburger${menuOpen?' open':''}`} onClick={()=>setMenuOpen(v=>!v)} aria-label="Menu">
-          <span/><span/><span/>
-        </button>
-      </nav>
+      {/* NAV — commun à tout le site depuis le lot B (2026-12-09) : voir `EnTeteSite.tsx`. */}
+      <EnTeteSite avecBandeau={!!heroTitle} lienAnglais={lienAnglais} />
 
       {/* HERO */}
       <section className={`hero${heroTitle ? ' hero-with-bar' : ''}`} id="hero">
@@ -3077,104 +2933,8 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
           passent rien et ne changent pas d'un pixel. */}
       {avantPied}
 
-      <footer id="contact">
-        <div className="footer-inner">
-          <div className="footer-brand">
-            <div className="brand-name" style={{alignItems:'center',gap:12,marginBottom:12}}>
-              <svg width="36" height="36" viewBox="0 0 36 36" fill="none" style={{flexShrink:0}}>
-                <rect width="36" height="36" rx="8" style={{fill:'var(--encre)'}}/>
-                <text x="18" y="26" textAnchor="middle" fontFamily="Plus Jakarta Sans, sans-serif" fontSize="18" fontWeight="800" fill="var(--sur-encre)">O</text>
-              </svg>
-              <div>
-                <div style={{fontFamily:"'Plus Jakarta Sans',sans-serif",fontSize:22,fontWeight:800,letterSpacing:'.2em',color:'var(--encre)'}}>OWISE</div>
-                <div style={{fontSize:12,letterSpacing:'.32em',textTransform:'uppercase',color:'rgba(var(--contraste-rvb),0.59)',marginTop:2}}>Chauffeur privé</div>
-              </div>
-            </div>
-            <div className="brand-sub">Paris, Île-de-France & Oise.</div>
-            <span className="footer-social-label">Suivez-nous</span>
-            <div className="footer-social">
-              <a href="https://www.facebook.com/Owise.vtc" className="fs-link" title="Facebook" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg></a>
-              <a href="#" className="fs-link soon" title="Instagram" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" strokeWidth="0"/></svg></a>
-              <a href="https://www.tiktok.com/@owise857" className="fs-link" title="TikTok" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.18 8.18 0 004.79 1.53V6.77a4.85 4.85 0 01-1.02-.08z"/></svg></a>
-              <a href="https://wa.me/33619106356" className="fs-link fs-wa" title="WhatsApp" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.126.556 4.118 1.524 5.847L.053 23.693a.5.5 0 00.612.67l5.988-1.568A11.94 11.94 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.6a9.6 9.6 0 01-4.975-1.381l-.354-.21-3.684.964.984-3.59-.23-.37A9.6 9.6 0 1112 21.6z"/></svg></a>
-            </div>
-          </div>
-          <div>
-            <div className="footer-col-title">Services</div>
-            <div className="footer-links">
-              <button className="footer-link" style={{background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}} onClick={()=>scrollTo('#devis')}>Réservation immédiate</button>
-              <button className="footer-link" style={{background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}} onClick={()=>scrollTo('#vehicules')}>Transferts aéroport</button>
-              {/* Un VRAI lien, pas un bouton qui fait defiler : la mise a
-                  disposition est une page a elle, et le pied de page est rendu
-                  sur ~170 pages publiques. C'est le chemin le plus sur pour
-                  qu'elle cesse d'etre orpheline. */}
-              <Link href="/mise-a-disposition" className="footer-link footer-link-phare">Mise à disposition à l’heure</Link>
-              {/* Même raison : une page à elle, rendue orpheline sans ce lien (2026-11-23). */}
-              <Link href="/vtc-longue-distance" className="footer-link footer-link-phare">Longue distance</Link>
-              {/* Le pied de page est rendu sur ~170 pages publiques : c'est lui qui
-                  empêche une page de rester orpheline. Libellé long ici, parce que
-                  c'est la requête réelle (« location autocar avec chauffeur »). */}
-              <Link href="/autocar" className="footer-link footer-link-phare">Location d’autocar avec chauffeur</Link>
-              {/* Familles, à mettre en avant l'été (2026-11-29). */}
-              <Link href="/vtc-parc-asterix" className="footer-link">Parc Astérix</Link>
-              <Link href="/vtc-disneyland-paris" className="footer-link">Disneyland Paris</Link>
-              <button className="footer-link" style={{background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}} onClick={()=>scrollTo('#devis')}>Comptes entreprises</button>
-              <button className="footer-link" style={{background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}} onClick={()=>scrollTo('#devis')}>Événements & soirées</button>
-            </div>
-          </div>
-          <div>
-            <div className="footer-col-title">Informations</div>
-            <div className="footer-links">
-              <Link href="/blog" className="footer-link">Blog & guides</Link>
-              {/* /faq etait ORPHELINE elle aussi, et depuis bien plus
-                  longtemps : le menu porte une ancre #faq qui fait defiler
-                  l'accueil, mais la page autonome n'etait citee par aucun
-                  lien du site. Trouvee le 2026-11-13 par
-                  `audit-pages-orphelines.mjs`, en cherchant la mienne. */}
-              <Link href="/faq" className="footer-link">Questions fréquentes</Link>
-              <Link href="/mentions-legales" className="footer-link">Conditions générales</Link>
-              <Link href="/mentions-legales" className="footer-link">Politique de confidentialité</Link>
-              <Link href="/mentions-legales" className="footer-link">Mentions légales</Link>
-              {/* Plus de lien vers /admin ici (2026-09-21). Ce pied de page est
-                  rendu sur ~170 pages publiques ; robots.txt interdisant /admin,
-                  Google decouvrait l'adresse sans pouvoir la lire et la listait a
-                  vide — c'est l'avertissement « Indexee malgre le blocage par le
-                  fichier robots.txt » recu le 2026-09-20. L'acces se fait
-                  desormais en tapant owise.fr/admin. */}
-            </div>
-          </div>
-          <div>
-            <div className="footer-col-title">Contact</div>
-            <div className="footer-contact">
-              <div className="fc-item">
-                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-                +33 6 19 10 63 56
-              </div>
-              <div className="fc-item">
-                <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-                owise.entreprise@gmail.com
-              </div>
-              <div className="fc-item" style={{alignItems:'flex-start'}}>
-                <svg style={{marginTop:2,flexShrink:0}} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
-                Paris · IDF · Oise · Aéroports<br/>Disponible 24h/24, 7j/7
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <span>© 2026 Owise — Tous droits réservés</span>
-          {/* Revenir sur son choix. Avant l'étape 88, la réponse donnée à la
-              bannière était définitive : rien ne rouvrait le panneau. */}
-          <button
-            type="button"
-            className="lien-cookies"
-            onClick={demanderPanneauConsentement}
-          >
-            Gérer mes cookies
-          </button>
-          <span>SIRET : 477 534 135 00041</span>
-        </div>
-      </footer>
+      {/* Pied de page commun à tout le site : voir `PiedSite.tsx`. */}
+      <PiedSite lienAnglais={lienAnglais} />
 
       {/* Le bandeau de consentement et son panneau de preferences etaient
           ici. Ils vivent dans `Consentement.tsx`, monte dans le layout, donc

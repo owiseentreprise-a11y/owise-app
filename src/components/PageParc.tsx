@@ -16,6 +16,8 @@
  * pages à la reconstruction suivante (au plus une heure).
  * Contrôle : scripts/test-pages-parcs.mts.
  */
+import EnTeteSite from '@/components/EnTeteSite'
+import PiedSite from '@/components/PiedSite'
 import Link from 'next/link'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { GAMME } from '@/lib/gamme'
@@ -200,25 +202,9 @@ export async function PageParc({ c }: { c: ContenuParc }) {
       <main className="vt vt-palette-a" style={{ minHeight: '100vh', fontFamily: "var(--font-dm-sans), 'DM Sans', sans-serif" }}>
 
         {/* Un <div role="navigation"> et non un <nav> : vitrine.css style l'ÉLÉMENT nav. */}
-        <header className="pk-entete" style={{
-          background: 'var(--nuit)', borderBottom: '1px solid rgba(var(--contraste-rvb),.08)', padding: '13px 20px',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap',
-        }}>
-          <Link href="/" style={{ color: or, textDecoration: 'none', fontSize: 17, fontWeight: 600, letterSpacing: '.14em' }}>OWISE</Link>
-          <div role="navigation" aria-label="Liens utiles" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', fontSize: 12.5 }}>
-            <Link href={c.autre.chemin} className="pk-lien-secondaire" style={{ color: doux, textDecoration: 'none' }}>{c.autre.nom}</Link>
-            <Link href="/reserver" className="pk-lien-secondaire" style={{ color: doux, textDecoration: 'none' }}>Réserver</Link>
-            <a href={`tel:${IDENTITE_OWISE.telephone}`} data-contact={`Appeler · en-tête ${parc.nom}`} style={{
-              display: 'inline-flex', alignItems: 'center', gap: 7, minHeight: 44, padding: '0 13px', borderRadius: 8, textDecoration: 'none',
-              color: creme, background: 'rgba(var(--contraste-rvb),.06)', border: '1px solid rgba(var(--contraste-rvb),.12)', fontWeight: 500,
-            }}>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
-              </svg>
-              {telephoneLisible(IDENTITE_OWISE.telephone)}
-            </a>
-          </div>
-        </header>
+        {/* En-tête commun à tout le site (lot B, 2026-12-09) : voir `EnTeteSite.tsx`. */}
+        <EnTeteSite toujoursOpaque />
+        <div aria-hidden="true" style={{ height: 72 }} />
 
         <section style={{ background: 'var(--nuit)', padding: 'clamp(26px, 5vw, 48px) 20px clamp(34px, 5vw, 50px)' }}>
           <div style={{ maxWidth: 940, margin: '0 auto' }}>
@@ -317,19 +303,7 @@ export async function PageParc({ c }: { c: ContenuParc }) {
           </div>
         </section>
 
-        <footer style={{ borderTop: '1px solid rgba(var(--contraste-rvb),.08)', padding: '26px 20px 40px', maxWidth: 940, margin: '0 auto', fontSize: 13, color: doux, lineHeight: 1.8 }}>
-          <div style={{ marginBottom: 8 }}>
-            <Link href="/" style={{ color: or, textDecoration: 'none' }}>Owise</Link>{' · '}
-            <Link href={c.autre.chemin} style={{ color: doux, textDecoration: 'none' }}>Chauffeur privé {c.autre.nom}</Link>{' · '}
-            <Link href="/mise-a-disposition" style={{ color: doux, textDecoration: 'none' }}>Chauffeur à l’heure</Link>{' · '}
-            <Link href="/reserver" style={{ color: doux, textDecoration: 'none' }}>Réserver un transfert</Link>{' · '}
-            <Link href="/mentions-legales" style={{ color: doux, textDecoration: 'none' }}>Mentions légales</Link>
-          </div>
-          <div>
-            <a href={`tel:${IDENTITE_OWISE.telephone}`} style={{ color: doux, textDecoration: 'none' }}>{telephoneLisible(IDENTITE_OWISE.telephone)}</a>{' · '}
-            <a href={`mailto:${EMAIL_DEVIS}`} style={{ color: doux, textDecoration: 'none' }}>{EMAIL_DEVIS}</a>
-          </div>
-        </footer>
+        <PiedSite />
       </main>
     </>
   )
