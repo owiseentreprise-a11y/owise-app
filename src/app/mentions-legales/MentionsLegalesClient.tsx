@@ -134,7 +134,9 @@ export default function MentionsLegalesClient() {
               key={tab.id}
               onClick={() => setActive(tab.id)}
               style={{
-                flex: 1, padding: '10px 8px',
+                // Largeur selon le mot : à parts égales, « Confidentialité » débordait
+                // de 8 px sur téléphone (mesuré en ligne le 2026-12-09).
+                flex: '1 1 auto', padding: '10px 6px', minHeight: 44,
                 fontSize: 12, fontWeight: 500, cursor: 'pointer',
                 fontFamily: 'inherit', textAlign: 'center',
                 border: 'none',

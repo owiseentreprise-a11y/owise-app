@@ -1,6 +1,6 @@
 'use client'
 
-import { ANNULATION_COURTE, ANNULATION_PHRASE, ATTENTE_OFFERTE_MIN } from '@/lib/conditions'
+import { ANNULATION_COURTE, ANNULATION_PHRASE } from '@/lib/conditions'
 import { GAMME, capaciteTexte, exigeUnDevis, vehiculeParCle, vehiculeParDefaut, vehiculesPour } from '@/lib/gamme'
 import { PRESENTATION_VEHICULES, MENTION_ILLUSTRATION } from '@/lib/presentation-vehicules'
 
@@ -11,7 +11,6 @@ import Image from 'next/image'
 import { useRouter, usePathname } from 'next/navigation'
 import { searchAddresses, getSuggestionIcon, fetchPlaceDetails, libelleChoisi } from '@/lib/addressSearch'
 import { LIEUX_CONNUS } from '@/lib/lieux'
-import CarteParisEnMouvement from '@/components/CarteParisEnMouvement'
 import IllustrationAutocar from '@/components/IllustrationAutocar'
 
 type BcAddr  = { label: string; lat?: number; lng?: number; cp?: string }
@@ -111,13 +110,20 @@ const FAQS = [
 /* ── services ──────────────────────────────────────────── */
 // Palette resserrée à nuit + or (au lieu de 6 teintes hétérogènes) : 5 cartes
 // nuit identiques + la carte événements en or, seule mise en avant.
+/* ── LES SERVICES MÈNENT À LEURS PAGES (lot B, 2026-12-09) ──────────────
+ * L'accueil portait 14 parties, dont trois rien que pour la mise à
+ * disposition, l'autocar et les entreprises. Elles sont retirées de
+ * l'accueil ; ces six cartes en tiennent lieu et mènent chacune à la page
+ * qui détaille le service. Chaque phrase reprend ce que la page dit déjà
+ * (aucune promesse nouvelle). Les liens sont de vrais liens : Google les
+ * suit, un bouton `router.push` il ne le suivait pas. */
 const SERVICES = [
-  { cls:'sc-dark',   title:'Course immédiate',     desc:'Réservez un chauffeur en quelques secondes. Prise en charge rapide, partout à Paris et en IDF.', cta:'Réserver',         href:'/reserver', icon:'bolt',      alt:'Course immédiate' },
-  { cls:'sc-dark',   title:'Réserver à l\'avance', desc:'Planifiez votre trajet des jours à l\'avance. Votre chauffeur sera là, à l\'heure exacte.',        cta:'Planifier',         href:'/reserver', icon:'calendar',  alt:'Réserver à l\'avance' },
-  { cls:'sc-dark',   title:'Transfert aéroport',   desc:'CDG, Orly, Beauvais — suivi de vol en temps réel, tarif fixe garanti, aucune attente.',             cta:'Réserver',         href:'/reserver', icon:'plane',     alt:'Transfert aéroport' },
-  { cls:'sc-dark',   title:'Groupes & familles',   desc:'Van 7 ou 8 places, grand coffre. Idéal pour les transferts en famille ou entre collègues.',          cta:'Réserver',         href:'/reserver', icon:'group',     alt:'Groupes et familles' },
-  { cls:'sc-dark',   title:'Comptes entreprise',   desc:'Facturation mensuelle centralisée, portail dédié, gestionnaire de compte. Zéro friction.',           cta:'En savoir plus',   href:'#contact',  icon:'briefcase', alt:'Comptes entreprise' },
-  { cls:'sc-gold',   title:'Événements & soirées', desc:'Mariages, galas, soirées privées. Un chauffeur élégant, disponible le temps de votre événement.',   cta:'Demander un devis',href:'#devis',    icon:'sparkle',   alt:'Événements et soirées' },
+  { cls:'sc-dark', title:'Transfert aéroport',  desc:'CDG, Orly, Beauvais-Tillé, Charleroi, Bruxelles : prix fixe connu avant de réserver.', cta:'Voir les aéroports', href:'/aeroports', icon:'plane', alt:'Transfert aéroport' },
+  { cls:'sc-dark', title:'Mise à disposition',  desc:'Un chauffeur et un véhicule réservés pour une durée, pas pour un trajet. À partir de 3 h.', cta:'Calculer mon prix', href:'/mise-a-disposition', icon:'calendar', alt:'Mise à disposition' },
+  { cls:'sc-dark', title:'Longue distance',     desc:'Lille, Bruxelles, la Normandie, Lyon ou plus loin, de porte à porte. Prix fixé à la réservation.', cta:'Voir les trajets', href:'/vtc-longue-distance', icon:'bolt', alt:'Longue distance' },
+  { cls:'sc-dark', title:'Autocar pour les groupes', desc:'Mariage, séminaire, club, voyage scolaire : décrivez le trajet et recevez les offres d’autocaristes avec licence.', cta:'Demander un autocar', href:'/autocar', icon:'group', alt:'Autocar pour les groupes' },
+  { cls:'sc-dark', title:'Comptes entreprise',  desc:'Tarifs préférentiels dès 10 courses par mois, une facture par mois sur accord préalable.', cta:'Demander un devis', href:'#devis', icon:'briefcase', alt:'Comptes entreprise' },
+  { cls:'sc-gold', title:'Événements & soirées', desc:'Mariages, galas, soirées privées. Un chauffeur disponible le temps de votre événement.', cta:'Demander un devis', href:'#devis', icon:'sparkle', alt:'Événements et soirées' },
 ]
 
 function ServiceIcon({ name }: { name: string }) {
@@ -1664,66 +1670,12 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
         </div>
       </section>
 
-      {/* CARTE ANIMÉE — « Paris en mouvement »
-          Posée juste après le premier écran, et non dedans : le formulaire
-          reste le premier objet de la page, sur mobile comme sur ordinateur.
-          Allumée le 2026-10-27. Elle a vécu derrière un drapeau de
-          prévisualisation et rendait `null` sur le site ; le drapeau est
-          retiré, le bloc est rendu comme les autres. Il reste décoratif :
-          `aria-hidden`, aucun élément focalisable, et les mêmes villes
-          sont listées en texte dans « Nos zones desservies ». */}
-      <CarteParisEnMouvement />
-
-      {/* MARQUEE */}
-      <div className="marquee-section">
-        <div className="marquee-track">
-          {[0,1].map(i=>(
-            <div key={i} className="marquee-item" aria-hidden={i===1||undefined}>
-              Paris <span className="m-dot"/> Aéroport CDG <span className="m-dot"/> Orly <span className="m-dot"/> Beauvais <span className="m-dot"/> Gare du Nord <span className="m-dot"/> Gare de Lyon <span className="m-dot"/> Gare Montparnasse <span className="m-dot"/> Versailles <span className="m-dot"/> Compiègne <span className="m-dot"/> Chantilly <span className="m-dot"/> Senlis <span className="m-dot"/> Roissy <span className="m-dot"/> Saint-Germain-en-Laye <span className="m-dot"/> Opéra <span className="m-dot"/>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* STATS */}
-      <div className="stats-section">
-        <div className="stats-inner">
-          {[{t:'100',s:'%',l:'Tarif fixe garanti'},{t:'3',s:'',l:'Aéroports desservis'},{t:String(ATTENTE_OFFERTE_MIN),s:' min',l:'D’attente offerte'},{t:'24',s:'/7',l:'Disponibilité'}].map((st,i)=>(
-            <div key={i} className={`stat-item reveal${i>0?' rd'+i:''}`}>
-              <span className="stat-num chrome-gold-static" data-target={st.t} data-suffix={st.s}>{st.t}{st.s}</span>
-              <span className="stat-lbl">{st.l}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* TRUST / SÉCURITÉ */}
-      <section className="trust-section">
-        <div className="trust-inner">
-          <div className="section-header reveal" style={{marginBottom:40}}>
-            <div className="section-tag">Sécurité &amp; confiance</div>
-            <h2 className="section-title" style={{marginTop:10}}>Voyagez <em>l&apos;esprit tranquille</em></h2>
-          </div>
-          <div className="trust-grid">
-            {TRUST_POINTS.map((t,i)=>(
-              <div key={i} className={`trust-card reveal${i>0?' rd'+i:''}`}>
-                <div className="trust-card-icon"><TrustIcon name={t.icon} /></div>
-                <div>
-                  <div className="trust-card-title">{t.title}</div>
-                  <div className="trust-card-desc">{t.desc}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* SERVICES */}
       <section className="services-section">
         <div className="services-inner">
           <div className="section-header reveal" style={{marginBottom:44}}>
             <div className="section-tag">Nos services</div>
-            <h2 className="section-title" style={{marginTop:10}}>Choisissez votre <em>expérience de voyage</em></h2>
+            <h2 className="section-title" style={{marginTop:10}}>Un chauffeur pour <em>chaque trajet</em></h2>
           </div>
           <div className="services-grid">
             {SERVICES.map((s,i)=>(
@@ -1731,7 +1683,9 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
                 <div className="sc-left">
                   <div className="sc-title">{s.title}</div>
                   <div className="sc-desc">{s.desc}</div>
-                  <button className="sc-btn" onClick={()=>s.href.startsWith('/')?router.push(s.href):scrollTo(s.href)}>{s.cta} <span className="sc-btn-arrow">→</span></button>
+                  {s.href.startsWith('/')
+                    ? <Link className="sc-btn" href={s.href}>{s.cta} <span className="sc-btn-arrow">→</span></Link>
+                    : <button className="sc-btn" onClick={()=>scrollTo(s.href)}>{s.cta} <span className="sc-btn-arrow">→</span></button>}
                 </div>
                 <div className="sc-img" aria-hidden="true">
                   <ServiceIcon name={s.icon} />
@@ -1809,209 +1763,6 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
           dépend de la disponibilité de nos chauffeurs partenaires — nous
           établissons un devis avant toute réservation.
         </p>
-      </section>
-
-      {/* PROCESS */}
-      {/* MISE A DISPOSITION — deplacee ici le 2026-11-13.
-
-          ELLE ETAIT ENTRE TARIFS ET ZONES, c'est-a-dire au milieu de la page.
-          L'exploitant : « la ou tu as positionne le service, c'est vraiment
-          en plein milieu du site, ce n'est pas coherent avec le reste », et
-          « tu ne donnes pas envie de faire une simulation ».
-
-          ELLE EST DESORMAIS JUSTE APRES LES VEHICULES. C'est le moment ou le
-          visiteur vient de voir les voitures et leur prix au trajet : la
-          question « et si j'en ai besoin toute la journee ? » se pose la, pas
-          trois sections plus bas.
-
-          ET ELLE ANNONCE UN PRIX. Un bandeau qui decrit un service sans
-          chiffre ne declenche rien ; celui-ci porte le prix d'appel, la duree
-          minimale et les kilometres compris, tous lus en base. */}
-      {/* CETTE SECTION FIXE SON FOND EN SOMBRE : SES TEXTES NE PEUVENT PAS
-          UTILISER `--t1` NI `--t2`.
-
-          Régression réelle, livrée le 2026-11-13 et corrigée le même jour.
-          Ce corps de page est rendu sous DEUX palettes :
-            · l'accueil et /mise-a-disposition portent `vt vt-palette-a`,
-              la palette chaude SOMBRE, où `--t1` vaut #F7F2EA — clair ;
-            · les 38 pages villes portent `vt` SEUL, la palette CLAIRE, où
-              `--t1` vaut #09091A… c'est-à-dire exactement `--nuit`, le fond
-              de cette section.
-
-          Résultat sur les 38 pages villes : le titre « Un chauffeur rien que
-          pour vous » était écrit en bleu nuit SUR du bleu nuit — contraste
-          1,00, purement invisible — et l'accroche au-dessus avec lui.
-          Mesuré, puis vu à l'écran : un grand vide sombre.
-
-          `--sur-fonce` et `--sur-fonce-rvb` sont faits pour ça : ils désignent
-          « ce qui se pose sur une surface DÉJÀ sombre » et restent clairs dans
-          les DEUX palettes (#FFFFFF ici, #F7F2EA là). Contrastes obtenus :
-          19,7 et 17,6 pour le titre, 12,5 et 11,3 pour le paragraphe.
-
-          Les cartes à l'intérieur gardent `--t2` : leur fond à elles est
-          `--papier`, blanc sur la palette claire. Redéfinir `--t2` pour toute
-          la section rendrait leurs libellés illisibles — c'est pourquoi la
-          correction vise les textes un par un, et non le jeton. */}
-      <section style={{ background:'var(--nuit)', padding:'72px 24px' }}>
-        <div className="reveal" style={{ maxWidth:1080, margin:'0 auto' }}>
-          <div style={{ textAlign:'center', marginBottom:34 }}>
-            {/* `.section-tag` colore son texte ET ses deux filets avec
-                `--t2` ; on redéfinit donc le jeton sur ce seul élément,
-                une couleur en ligne n'atteindrait pas les pseudo-éléments. */}
-            <div className="section-tag"
-              style={{ ['--t2' as string]: 'rgba(var(--sur-fonce-rvb),.78)' } as CSSProperties}>
-              À l’heure ou à la journée
-            </div>
-            <h2 style={{
-              fontFamily:"var(--font-cormorant), 'Cormorant Garamond', serif",
-              fontSize:'clamp(28px, 4.2vw, 44px)', fontWeight:500, lineHeight:1.12,
-              margin:'14px 0 12px', color:'var(--sur-fonce)',
-            }}>
-              Un chauffeur rien que pour vous,<br />le temps qu’il vous faut
-            </h2>
-            <p style={{ fontSize:16, lineHeight:1.7, color:'rgba(var(--sur-fonce-rvb),.80)', margin:'0 auto', maxWidth:580 }}>
-              Une journée de rendez-vous, un tournage, un mariage : le chauffeur
-              reste avec vous et vous décidez du programme au fur et à mesure.
-            </p>
-          </div>
-
-          <div style={{
-            display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(190px, 1fr))',
-            gap:14, marginBottom:30,
-          }}>
-            {[
-              madDepuis != null
-                ? { h:`${formaterMontant(madDepuis)} / h`, d:'Tarif d\u2019appel, Berline' }
-                : { h:'Sur devis', d:'Selon le v\u00e9hicule' },
-              { h:`${DUREE_MIN_MAD} heures`, d:'Dur\u00e9e minimale' },
-              { h:`${KM_PAR_HEURE_MAD} km / h`, d:'Kilom\u00e8tres compris' },
-              { h:'Vous d\u00e9cidez', d:'Le programme, au fil de la journ\u00e9e' },
-            ].map((c, i) => (
-              <div key={i} style={{
-                background:'var(--papier)', borderRadius:13, padding:'18px 20px',
-                border:'1px solid rgba(var(--contraste-rvb),.08)',
-                borderLeft:'3px solid var(--gold)',
-              }}>
-                <div style={{
-                  fontFamily:'var(--font-jetbrains), monospace',
-                  fontSize:19, fontWeight:600, color:'var(--gold)', lineHeight:1.15, marginBottom:5,
-                }}>{c.h}</div>
-                <div style={{ fontSize:12.5, color:'var(--t2)', lineHeight:1.5 }}>{c.d}</div>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ textAlign:'center' }}>
-            <Link href="/mise-a-disposition" style={{
-              display:'inline-flex', alignItems:'center', justifyContent:'center',
-              minHeight:52, padding:'0 34px', borderRadius:9,
-              background:'var(--gold)', color:'var(--sur-or)',
-              fontSize:15.5, fontWeight:700, textDecoration:'none',
-            }}>
-              Calculer ma mise à disposition
-            </Link>
-            {/* Posé sur le fond sombre, comme le titre : voir le commentaire
-                en tête de section. */}
-            <div style={{ fontSize:13, color:'rgba(var(--sur-fonce-rvb),.72)', marginTop:12 }}>
-              Prix affiché immédiatement, sans engagement.
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* AUTOCAR — groupes.
-          Ajouté le 2026-12-06. Le service existait depuis des jours et
-          n'était cité QUE par un mot gris dans le menu, identique à « FAQ ».
-          Mesuré : dans le pied de page, le même service était écrit en
-          12,5 px à 11 724 pixels du haut — treize écrans de descente.
-          Un lien ne vend rien ; il fallait un endroit qui dise ce que c'est.
-
-          Placé ICI, et pas ailleurs : la section des véhicules s'arrête à
-          8 places, celle du dessus parle d'une journée avec un chauffeur.
-          C'est exactement le moment où un visiteur qui vient pour 40
-          personnes comprend qu'aucune voiture ne fera l'affaire.
-
-          Les quatre chiffres sont vérifiés dans le code, pas estimés :
-          63 places est la capacité du plus grand car (`flotte.ts`),
-          500 le maximum chiffré automatiquement (`PASSAGERS_MAX_AUTO`),
-          l'Europe a été mesurée le 2026-12-05 (Creil → Barcelone chiffré),
-          et l'estimation s'affiche immédiatement dans le formulaire.
-          Aucun délai de réponse n'est promis ici : il est indicatif et se
-          dit sur la page autocar, à l'endroit où il engage. */}
-      <section className="ac-accueil" id="autocar">
-        <div className="ac-accueil-inner reveal">
-          <div className="ac-accueil-texte">
-            <div className="section-tag"
-              style={{ ['--t2' as string]: 'rgba(var(--sur-fonce-rvb),.78)' } as CSSProperties}>
-              Groupes & autocars
-            </div>
-            <h2 className="ac-accueil-titre">
-              Vous êtes trop nombreux<br />
-              <em>pour une voiture.</em>
-            </h2>
-            <p className="ac-accueil-desc">
-              Mariage, séminaire, club, voyage scolaire, sortie en Europe :
-              décrivez le trajet, voyez le prix tout de suite, puis recevez
-              les offres chiffrées d’autocaristes avec licence.
-            </p>
-
-            <div className="ac-accueil-chiffres">
-              {[
-                { n: '63', u: 'places', d: 'par autocar' },
-                { n: '500', u: 'personnes', d: 'chiffrées automatiquement' },
-                { n: 'Europe', u: '', d: 'France et au-delà' },
-                { n: '2 min', u: '', d: 'pour une estimation' },
-              ].map((c, i) => (
-                <div key={i} className="ac-accueil-chiffre">
-                  <div className="ac-accueil-n">
-                    {c.n}{c.u && <span className="ac-accueil-u"> {c.u}</span>}
-                  </div>
-                  <div className="ac-accueil-l">{c.d}</div>
-                </div>
-              ))}
-            </div>
-
-            <div className="ac-accueil-actions">
-              <Link href="/autocar" className="ac-accueil-cta">
-                Obtenir mon devis autocar
-                <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </Link>
-              <Link href="/autocar/comment-ca-marche" className="ac-accueil-lien">
-                Comment ça marche →
-              </Link>
-            </div>
-            <p className="ac-accueil-note">
-              Gratuit et sans engagement : vous ne vous engagez qu’en acceptant une offre.
-            </p>
-          </div>
-
-          <div className="ac-accueil-image">
-            <IllustrationAutocar />
-          </div>
-        </div>
-      </section>
-
-      <section className="process-section" id="comment">
-        <div className="section-header reveal" style={{maxWidth:900,margin:'0 auto 60px'}}>
-          <div className="section-tag">Simple & rapide</div>
-          <h2 className="section-title">Comment ça marche</h2>
-        </div>
-        <div className="process-steps">
-          {[
-            { num:'01', title:'Renseignez votre trajet', desc:"Indiquez votre départ, votre destination et l'heure de prise en charge. Notre estimateur calcule le tarif en quelques secondes.", icon:<svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg> },
-            { num:'02', title:'Confirmez la réservation', desc:"Renseignez vos coordonnées et validez. Confirmation immédiate par e-mail avec tous les détails de votre course.", icon:<svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> },
-            { num:'03', title:'Votre chauffeur arrive', desc:"Le jour J, votre chauffeur est ponctuel et vous attend. Tarif fixe, aucune mauvaise surprise en fin de course.", icon:<svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}><path strokeLinecap="round" strokeLinejoin="round" d="M5 3l14 9-14 9V3z"/></svg> },
-          ].map((s,i)=>(
-            <div key={i} className={`process-step reveal${i===0?' reveal-left':i===2?' reveal-right':''}${i>0?' rd'+i:''}`}>
-              <div className="process-num chrome-gold-static">{s.num}</div>
-              <div className="process-icon">{s.icon}</div>
-              <div className="process-step-title">{s.title}</div>
-              <div className="process-step-desc">{s.desc}</div>
-            </div>
-          ))}
-        </div>
       </section>
 
       {/* ── TARIFS ───────────────────────────────────────────── */}
@@ -2201,345 +1952,6 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
             <div style={{fontSize:15,fontWeight:600,color:'var(--t1)'}}>Voir tous nos avis</div>
             <div style={{fontSize:12.5,color:'var(--t2)'}}>sur Google →</div>
           </a>
-        </div>
-      </section>
-
-      {/* ENTERPRISE CTA */}
-      <section className="enterprise-section">
-        {/* Grain texture */}
-        <svg style={{position:'absolute',inset:0,width:'100%',height:'100%',opacity:.025,pointerEvents:'none'}} aria-hidden="true">
-          <filter id="ent-grain"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="4" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
-          <rect width="100%" height="100%" filter="url(#ent-grain)"/>
-        </svg>
-        {/* Gold top line */}
-        <div style={{position:'absolute',top:0,left:0,right:0,height:1,background:'linear-gradient(90deg,transparent,var(--gold) 30%,var(--gold) 70%,transparent)'}}/>
-        {/* Decorative circle */}
-        <div style={{position:'absolute',right:-120,top:'50%',transform:'translateY(-50%)',width:500,height:500,borderRadius:'50%',border:'1px solid rgba(var(--or-rvb),0.06)',pointerEvents:'none'}}/>
-        <div style={{position:'absolute',right:-80,top:'50%',transform:'translateY(-50%)',width:340,height:340,borderRadius:'50%',border:'1px solid rgba(var(--or-rvb),0.04)',pointerEvents:'none'}}/>
-
-        <div className="enterprise-inner reveal">
-          {/* Left */}
-          <div className="ent-left">
-            <div className="ent-label">Comptes entreprises</div>
-            <h2 className="ent-title">
-              Vos équipes,<br/>
-              <em>toujours à l&apos;heure.</em>
-            </h2>
-            <p className="ent-desc">
-              Tarifs négociés, facturation mensuelle centralisée, portail multi-collaborateurs — tout ce qu&apos;il faut pour gérer les déplacements de votre société sans friction.
-            </p>
-
-            {/* Stats */}
-            <div className="ent-stats">
-              {[
-                {n:'10+', label:'courses/mois pour les tarifs préférentiels'},
-                {n:'1', label:'facture par mois, sur accord préalable'},
-                {n:`${ATTENTE_OFFERTE_MIN} min`, label:'d’attente offerte à chaque prise en charge'},
-              ].map((s,i)=>(
-                <div key={i} className="ent-stat">
-                  <div className="ent-stat-n">{s.n}</div>
-                  <div className="ent-stat-l">{s.label}</div>
-                </div>
-              ))}
-            </div>
-
-            <div className="ent-actions">
-              <button className="btn-ent" onClick={()=>scrollTo('#contact')}>
-                Demander un devis entreprise
-                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/></svg>
-              </button>
-              <button className="btn-ent-ghost" onClick={()=>scrollTo('#devis')}>Ou réserver directement →</button>
-            </div>
-          </div>
-
-          {/* Right — feature cards */}
-          <div className="ent-features">
-            {[
-              {
-                icon:<svg width="20" height="20" fill="none" viewBox="0 0 24 24" style={{stroke:'var(--gold)'}} strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185z"/></svg>,
-                title:'Tarifs négociés',
-                desc:'Accès aux grilles entreprise dès 10 courses/mois',
-              },
-              {
-                icon:<svg width="20" height="20" fill="none" viewBox="0 0 24 24" style={{stroke:'var(--gold)'}} strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>,
-                title:'Facturation mensuelle',
-                desc:'Une facture consolidée + export comptable CSV/PDF',
-              },
-              {
-                icon:<svg width="20" height="20" fill="none" viewBox="0 0 24 24" style={{stroke:'var(--gold)'}} strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>,
-                title:'Portail collaborateurs',
-                desc:'Chaque collaborateur réserve sans avancer de frais',
-              },
-              {
-                icon:<svg width="20" height="20" fill="none" viewBox="0 0 24 24" style={{stroke:'var(--gold)'}} strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z"/></svg>,
-                title:'Gestionnaire dédié',
-                desc:'Un interlocuteur unique, joignable 7j/7',
-              },
-            ].map((f,i)=>(
-              <div key={i} className="ent-feature-card">
-                <div className="ent-feature-icon">{f.icon}</div>
-                <div>
-                  <div className="ent-feature-title">{f.title}</div>
-                  <div className="ent-feature-desc">{f.desc}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ZONES — Destinations avec prix réels */}
-      <section id="zones" style={{ background:'var(--base)', padding:'80px 24px' }}>
-        <div style={{ maxWidth:1080, margin:'0 auto' }}>
-
-          {/* Header */}
-          <div className="reveal" style={{ textAlign:'center', marginBottom:52 }}>
-            <div className="section-tag">Nos destinations</div>
-            <h2 className="section-title">
-              Partout où vous en<br/><em className="chrome-gold-slow">avez besoin</em>
-            </h2>
-            <p style={{ fontSize:15, color:'var(--t2)', maxWidth:500, margin:'12px auto 0' }}>
-              Disponible 24h/24 — Réservez en ligne ou par WhatsApp
-            </p>
-          </div>
-
-          {/* Grid de cartes — mêmes prix, même source que le tableau plus haut.
-              `prixAffiche` appelle `calculerPrix()` ; les colonnes
-              tarifs.*_fixe ne sont plus lues. Le `.toFixed(0)` qui était ici
-              disparaît avec elles : c'était une seconde écriture du format d'un
-              montant, à côté de `formaterMontant()`. */}
-          {(() => {
-            const pxBerline = (code: string) =>
-              prixAffiche(code, 'Z1', 'berline', grilleProp, tarifsProp as TarifRow2[], zonesProp, paramsProp)
-            const prixCdg = pxBerline('CDG')
-            const prixOrly = pxBerline('ORY')
-            const prixBva = pxBerline('BVA')
-            /* La carte « Gares parisiennes » annonce un MINIMUM : le forfait le
-               plus bas vers une gare, qui part de Paris intramuros. */
-            const prixGare = prixAffiche('Z1', 'GARE', 'berline', grilleProp, tarifsProp as TarifRow2[], zonesProp, paramsProp)
-            /* `b` reste nécessaire pour les cartes « Paris & IDF » et « Gares
-               parisiennes », qui annoncent un tarif au kilomètre : elles lisent
-               `prix_km` et `prise_en_charge`, qui sont des entrées réelles du
-               moteur — pas les colonnes aéroport abandonnées. */
-            const b = bcTarifs.find(t => t.vehicule === 'Berline')
-            const destinations = [
-              {
-                emoji: '✈',
-                color: 'var(--bleu-info)',
-                name: 'CDG / Roissy',
-                villes: ['Terminal 1', 'Terminal 2', 'Terminal 3'],
-                prix: prixCdg !== null ? `${prixCdg} €` : null,
-                prixLabel: 'Prix fixe berline',
-                tag: 'Tarif fixe garanti',
-                tagColor: '--bleu-info', tagRvb: '--bleu-info-rvb',
-                dest: 'Aéroport Charles de Gaulle',
-                cta: 'Réserver',
-                href: '#devis',
-              },
-              {
-                emoji: '✈',
-                color: 'var(--vert-vif)',
-                name: 'Orly',
-                villes: ['Terminal 1', 'Terminal 2', 'Terminal 3 & 4'],
-                prix: prixOrly !== null ? `${prixOrly} €` : null,
-                prixLabel: 'Prix fixe berline',
-                tag: 'Tarif fixe garanti',
-                tagColor: '--vert-vif', tagRvb: '--vert-vif-rvb',
-                dest: 'Aéroport d\'Orly',
-                cta: 'Réserver',
-                href: '#devis',
-              },
-              {
-                emoji: '✈',
-                color: 'var(--gris-ardoise)',
-                name: 'Beauvais (BVA)',
-                villes: ['Ryanair', 'Wizz Air', 'easyJet'],
-                prix: prixBva !== null ? `${prixBva} €` : null,
-                prixLabel: 'Prix fixe berline',
-                tag: 'Tarif fixe garanti',
-                tagColor: '--gris-ardoise', tagRvb: '--gris-ardoise-rvb',
-                dest: 'Aéroport Paris-Beauvais',
-                cta: 'Réserver',
-                href: '#devis',
-              },
-              {
-                emoji: '🏙',
-                color: 'var(--gold)',
-                name: 'Paris & IDF',
-                villes: ['Tous arrondissements', 'Versailles', 'Boulogne, Saint-Denis…'],
-                prix: b ? `${formaterMontant(Number(b.prix_km))}/km` : null,
-                prixLabel: `+ ${b ? Number(b.prise_en_charge).toFixed(0) : '20'} € prise en charge`,
-                tag: 'Tarif au kilomètre',
-                tagColor: '--sur-voile-or', tagRvb: '--or-rvb',
-                dest: 'Paris et Île-de-France',
-                cta: 'Estimer mon prix',
-                href: '#devis',
-              },
-              {
-                emoji: '🚉',
-                color: 'var(--ambre-vif)',
-                name: 'Gares parisiennes',
-                villes: ['Gare du Nord', 'Gare de Lyon', 'Montparnasse, Saint-Lazare…'],
-                /* Le prix vient de la grille, par prixAffiche(), comme les
-                   cartes aéroport juste au-dessus.
-                   Avant : `Math.round(prise_en_charge + 8 × prix_km)`, soit une
-                   TROISIÈME écriture du calcul au kilomètre dans ce composant.
-                   Elle rendait 49 €, alors que la grille porte Paris ↔ Gares
-                   parisiennes à 40 € — 9 € annoncés en trop, qui font renoncer
-                   un client sans le tromper. Et comme un forfait existe, parler
-                   de « selon la distance » était faux deux fois. */
-                prix: prixGare !== null ? `dès ${prixGare} €` : null,
-                prixLabel: 'depuis Paris, prix fixe',
-                tag: 'Tarif fixe garanti',
-                tagColor: '--ambre-vif', tagRvb: '--ambre-vif-rvb',
-                dest: 'Toutes gares de Paris',
-                cta: 'Estimer mon prix',
-                href: '#devis',
-              },
-              {
-                emoji: '🌿',
-                color: 'var(--gold)',
-                name: 'Oise',
-                villes: ['Chantilly', 'Creil', 'Compiègne, Senlis…'],
-                prix: null,
-                prixLabel: 'Devis personnalisé',
-                tag: 'Sur devis',
-                tagColor: '--sur-voile-or', tagRvb: '--or-rvb',
-                dest: 'Oise (60)',
-                cta: 'Demander un devis',
-                href: 'https://wa.me/33619106356?text=Bonjour%2C%20je%20souhaite%20un%20devis%20pour%20l\'Oise',
-                external: true,
-              },
-            ]
-
-            return (
-              <div style={{
-                display:'grid',
-                /* `repeat(3,1fr)` imposait trois colonnes quelle que soit la
-                   place : à 320 px cela donnait trois colonnes de 80 px, et les
-                   six boutons des cartes — larges de 76 à 110 px — étaient
-                   rognés par `overflow:hidden`, invisibles mais toujours
-                   atteignables au clavier. Ce style est écrit EN LIGNE : aucune
-                   règle de `vitrine.css` ne peut l'atteindre, contrairement aux
-                   onze grilles voisines qui ont toutes leur règle mobile.
-                   `min(300px, 100%)` est le point important : le plancher cède
-                   quand le conteneur est plus étroit que 300 px. Un
-                   `minmax(300px, 1fr)` nu garderait une colonne de 300 px dans
-                   un conteneur de 272 px et ferait déborder la page — c'est le
-                   défaut des grilles de `page.tsx`. 300 px est le seuil qui
-                   restitue exactement trois colonnes sur ordinateur. */
-                gridTemplateColumns:'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
-                gap:16,
-              }}>
-                {destinations.map((d, i) => (
-                  <div key={i} className="reveal" style={{
-                    background:'var(--papier)',
-                    borderRadius:16,
-                    border:'1px solid rgba(var(--contraste-rvb),0.07)',
-                    overflow:'hidden',
-                    boxShadow:'0 2px 20px rgba(var(--ombre-rvb),0.06)',
-                    display:'flex',
-                    flexDirection:'column',
-                  }}>
-                    {/* Bandeau couleur */}
-                    <div style={{ height:4, background:d.color, flexShrink:0 }}/>
-
-                    <div style={{ padding:'20px 22px', flex:1, display:'flex', flexDirection:'column', gap:12 }}>
-                      {/* Header */}
-                      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-                          <span style={{ fontSize:22 }}>{d.emoji}</span>
-                          <div>
-                            <div style={{ fontSize:15, fontWeight:700, color:'var(--encre)', lineHeight:1.2 }}>{d.name}</div>
-                            <div style={{ fontSize:12, color:'var(--gris-ardoise)', marginTop:1 }}>{d.dest}</div>
-                          </div>
-                        </div>
-                        <span style={{
-                          fontSize:12, padding:'3px 8px', borderRadius:20, fontWeight:600,
-                          background:`rgba(var(${d.tagRvb}),.082)`, color:`var(${d.tagColor})`,
-                          border:`1px solid rgba(var(${d.tagRvb}),.188)`,
-                          whiteSpace:'nowrap',
-                        }}>{d.tag}</span>
-                      </div>
-
-                      {/* Villes clés */}
-                      <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
-                        {d.villes.map((v, j) => (
-                          <div key={j} style={{ display:'flex', alignItems:'center', gap:6 }}>
-                            <div style={{ width:4, height:4, borderRadius:'50%', background:d.color, flexShrink:0 }}/>
-                            <span style={{ fontSize:12, color:'var(--gris-sombre)', lineHeight:1.3 }}>{v}</span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Prix */}
-                      <div style={{
-                        marginTop:'auto',
-                        paddingTop:12,
-                        borderTop:'1px solid rgba(var(--contraste-rvb),0.06)',
-                        display:'flex',
-                        alignItems:'flex-end',
-                        justifyContent:'space-between',
-                      }}>
-                        <div>
-                          {d.prix ? (
-                            <div style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:22, fontWeight:700, color:'var(--gold)', lineHeight:1 }}>
-                              {d.prix}
-                            </div>
-                          ) : (
-                            <div style={{ fontSize:14, fontWeight:600, color:'var(--gold)' }}>Sur devis</div>
-                          )}
-                          <div style={{ fontSize:12, color:'var(--gris-ardoise)', marginTop:2 }}>{d.prixLabel}</div>
-                        </div>
-                        {d.external ? (
-                          <a href={d.href} target="_blank" rel="noopener" style={{
-                            padding:'9px 16px', borderRadius:8, fontSize:12, fontWeight:600,
-                            background:'var(--marque-whatsapp)', color:'var(--sur-marque)', textDecoration:'none',
-                            display:'flex', alignItems:'center', gap:6,
-                          }}>
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-                            {d.cta}
-                          </a>
-                        ) : (
-                          <button onClick={() => scrollTo(d.href)} style={{
-                            padding:'9px 16px', borderRadius:8, fontSize:12, fontWeight:600,
-                            background:'var(--nuit)', color:'var(--gold)', border:'none', cursor:'pointer',
-                            fontFamily:'DM Sans, sans-serif',
-                          }}>
-                            {d.cta} →
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )
-          })()}
-
-          {/* Disponibilité 24h/24 */}
-          <div className="reveal" style={{
-            marginTop:32, padding:'18px 28px', borderRadius:12,
-            background:'var(--nuit)', display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12,
-          }}>
-            <div style={{ display:'flex', alignItems:'center', gap:12 }}>
-              <div style={{ width:8, height:8, borderRadius:'50%', background:'var(--vert-vif)', boxShadow:'0 0 0 3px rgba(var(--vert-vif-rvb),0.2)' }}/>
-              <span style={{ fontSize:14, color:'var(--ivoire)', fontWeight:500 }}>Disponible 24h/24, 7j/7 — Réservez en ligne ou par WhatsApp</span>
-            </div>
-            {/* `--sur-marque`, et non `--sur-fonce` : le vert de WhatsApp n'est pas une
-                surface sombre, et `--sur-fonce` vaut de l'ivoire. Troisième bouton
-                WhatsApp de la page : les deux autres (.wa-btn, .faq-btn-wa) ont reçu
-                cette encre à l'étape 117, celui-ci portait sa couleur en style inline
-                et y avait échappé. Mesuré étape 144 : 1,78 — corrigé à 9,98 (seuil 4,5),
-                sur les deux palettes. L'adresse et la cible du lien sont inchangées. */}
-            <a href="https://wa.me/33619106356?text=Bonjour%2C%20je%20souhaite%20réserver%20un%20chauffeur%20priv%C3%A9"
-               target="_blank" rel="noopener"
-               style={{ display:'flex', alignItems:'center', gap:8, padding:'10px 20px', borderRadius:8, background:'var(--marque-whatsapp)', color:'var(--sur-marque)', fontSize:13, fontWeight:600, textDecoration:'none' }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-              Réserver par WhatsApp
-            </a>
-          </div>
-
         </div>
       </section>
 
