@@ -1542,6 +1542,17 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
     })),
   }
 
+  /* La page affiche-t-elle au moins UN prix chiffré au départ de la ville ?
+     Mêmes conditions et même calcul que les deux tableaux plus bas (« Tarifs
+     fixes au départ de… », « Transferts aéroports au départ de… ») : une
+     ligne sans forfait n'y montre pas de montant, elle ne compte donc pas.
+     Si la réponse est non, le tableau générique de l'accueil reste : mieux
+     vaut des prix depuis Paris que pas de prix du tout. */
+  const aSesPropresPrix = !!dest.zoneCode && (
+    (dest.tarifsDepuis ?? []).some(t => prixEntreZones(grille ?? [], zones ?? [], dest.zoneCode!, t.zone) !== null) ||
+    (dest.aeroports ?? []).some(a => !!a.zone && prixEntreZones(grille ?? [], zones ?? [], dest.zoneCode!, a.zone) !== null)
+  )
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -1599,8 +1610,31 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
           plafonnait a 2,29 de contraste, tres en dessous des 4,5 exiges,
           sur les pages qui travaillent le referencement. Le terracotta sur
           fond sombre passe. */}
-      <VitrineBody tarifs={tarifs ?? []} zones={zones ?? []} grille={grille ?? []} params={paramsPourNavigateur(tarifParams)} heroTitle={chauffeurPrive(dest.h1)} lieuDestination={dest.lieuDestination} lienAnglais={JUMEAUX_EN[dest.slug] ?? '/en/book'} palette="a" />
+      {/* ── LE LOCAL D'ABORD (lot B, 2026-12-09) ─────────────────────────
+          Mesuré à l'étape 1788813 sur /vtc-chantilly, téléphone 390 px :
+          23,2 écrans, et tout ce que la page dit de Chantilly (6 757 px)
+          commençait à 11 810 px — APRÈS le pied de page, qui finissait à
+          11 738. Le visiteur venu chercher Chantilly lisait d'abord six
+          parties identiques sur les 40 pages.
 
+          Rien n'est réécrit : les mêmes blocs, déplacés.
+            · `apresHero` — l'intro, prix, durée, guide, communes, tarifs
+              au départ de la ville, aéroports, prestations sur devis :
+              juste sous le hero, avant les services.
+            · `faq` — la FAQ de la ville, à la place de la FAQ générique.
+              C'est elle que décrit le balisage `FAQPage` plus haut ; la
+              générique n'y figurait pas.
+            · `sansAvis` + `avantPied` — un seul bloc d'avis, celui de la
+              page (note et nombre lus dans le même compteur que le
+              balisage), puis le maillage, AVANT le pied. Plus rien après.
+            · `sansTarifs` — le tableau générique Paris → CDG/Orly/Beauvais
+              ne disparaît que si la page affiche déjà ses propres prix
+              (voir `aSesPropresPrix`). */}
+      <VitrineBody tarifs={tarifs ?? []} zones={zones ?? []} grille={grille ?? []} params={paramsPourNavigateur(tarifParams)} heroTitle={chauffeurPrive(dest.h1)} lieuDestination={dest.lieuDestination} lienAnglais={JUMEAUX_EN[dest.slug] ?? '/en/book'} palette="a"
+        sansTarifs={aSesPropresPrix}
+        sansAvis
+        apresHero={
+      <>
       {/* Section intro SEO */}
       <section className="ed-section ed-claire" style={{ background: 'var(--ed-fond-editorial)', padding: '60px 24px', maxWidth: 860, margin: '0 auto' }}>
         <h2 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: 38, fontWeight: 500, color: 'var(--ed-titre-2)', marginBottom: 16, lineHeight: 1.1 }}>
@@ -1800,10 +1834,15 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
           </>
         )}
 
+      </section>
+      </>
+        }
+        faq={
+      <section id="faq" className="ed-section ed-claire" style={{ background: 'var(--ed-fond-editorial)', padding: '60px 24px', maxWidth: 860, margin: '0 auto' }}>
         {/* FAQ */}
-        <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--ed-titre-2)', marginBottom: 24 }}>
+        <h2 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--ed-titre-2)', marginBottom: 24 }}>
           Questions fréquentes
-        </h3>
+        </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {dest.faq.map((item, i) => (
             <div key={i} style={{ background: 'var(--ed-carte-2)', borderRadius: 10, padding: '18px 20px' }}>
@@ -1813,19 +1852,10 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
           ))}
         </div>
 
-        {/* Maillage interne — autres destinations */}
-        <h3 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--ed-titre-2)', marginTop: 48, marginBottom: 20 }}>
-          Autres destinations desservies
-        </h3>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          {Object.values(DESTINATIONS).filter(d => d.slug !== dest.slug).map(d => (
-            <Link key={d.slug} href={`/${d.slug}`} style={{ fontSize: 13, color: 'var(--ed-titre-2)', background: 'var(--ed-carte-2)', borderRadius: 8, padding: '10px 16px', textDecoration: 'none', border: '1px solid rgba(var(--ed-filet-2-rvb),.06)' }}>
-              {libelleLien(d.title)} →
-            </Link>
-          ))}
-        </div>
       </section>
-
+        }
+        avantPied={
+      <>
       {/* Avis clients */}
       <section className="ed-section ed-sombre" style={{ background: 'var(--ed-fond-sombre)', padding: '56px 24px' }}>
         <div style={{ maxWidth: 860, margin: '0 auto', textAlign: 'center' }}>
@@ -1890,6 +1920,23 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
           </div>
         </div>
       </section>
+
+      <section className="ed-section ed-claire" style={{ background: 'var(--ed-fond-editorial)', padding: '60px 24px', maxWidth: 860, margin: '0 auto' }}>
+        {/* Maillage interne — autres destinations */}
+        <h2 style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 22, fontWeight: 700, color: 'var(--ed-titre-2)', marginTop: 0, marginBottom: 20 }}>
+          Autres destinations desservies
+        </h2>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          {Object.values(DESTINATIONS).filter(d => d.slug !== dest.slug).map(d => (
+            <Link key={d.slug} href={`/${d.slug}`} style={{ fontSize: 13, color: 'var(--ed-titre-2)', background: 'var(--ed-carte-2)', borderRadius: 8, padding: '10px 16px', textDecoration: 'none', border: '1px solid rgba(var(--ed-filet-2-rvb),.06)' }}>
+              {libelleLien(d.title)} →
+            </Link>
+          ))}
+        </div>
+      </section>
+      </>
+        }
+      />
     </>
   )
 }

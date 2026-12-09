@@ -434,7 +434,31 @@ function adresseDepuisFiche(label?: string): BcAddr {
  * quand un jumeau existe, /en/book sinon. Deux liens côte à côte — un vers le
  * jumeau, un vers la réservation — n'apprendraient rien de plus au visiteur et
  * donneraient deux endroits à maintenir. */
-export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp = [], grille: grilleProp = [], params: paramsProp = null, heroTitle, lieuDestination, palette, lienAnglais = '/en/book', avantPied }: { tarifs?: TarifRow[]; zones?: ZoneMin[]; grille?: GrilleMin[]; params?: ParamsCalc | null; heroTitle?: string; lieuDestination?: string; palette?: 'a'; lienAnglais?: string; avantPied?: React.ReactNode }) {
+/* `apresHero`, `faq`, `sansTarifs`, `sansAvis` — LE LOCAL D'ABORD (lot B,
+ * 2026-12-09).
+ *
+ * Mesuré sur /vtc-chantilly à 390 px : 23,2 écrans, et tout ce que la page
+ * avait à dire sur Chantilly (6 757 px) arrivait APRÈS le pied de page,
+ * derrière six parties identiques sur les 40 pages. Un visiteur venu de
+ * Google pour « VTC Chantilly » lisait d'abord l'accueil.
+ *
+ *   · `apresHero` : rendu juste sous le hero, avant les services. C'est là
+ *     que la page de ville pose son prix, sa durée et ses lieux.
+ *   · `faq` : si l'appelant en donne une, elle prend la place de la FAQ
+ *     générique, au même endroit. Deux FAQ sur la même page, dont une qui ne
+ *     parle pas de la ville, c'était deux fois « Questions fréquentes ».
+ *   · `sansTarifs` : retire le tableau « Prix fixe garanti » (Paris → CDG,
+ *     Orly, Beauvais). L'appelant ne le demande que lorsqu'il affiche déjà
+ *     ses propres prix au départ de la ville.
+ *   · `sansAvis` : retire les avis génériques, quand l'appelant affiche les
+ *     siens (les mêmes avis Google, avec la note et le nombre).
+ *
+ * Aucune de ces props n'est passée par l'accueil : chez lui rien ne change,
+ * ni l'ordre, ni une partie, ni un pixel. Le formulaire de devis n'est
+ * JAMAIS retirable : `#devis` est la cible de plusieurs boutons de ce
+ * composant (cartes services, véhicule 8 places, FAQ) et de deux liens du
+ * pied de page. */
+export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp = [], grille: grilleProp = [], params: paramsProp = null, heroTitle, lieuDestination, palette, lienAnglais = '/en/book', avantPied, apresHero, faq, sansTarifs = false, sansAvis = false }: { tarifs?: TarifRow[]; zones?: ZoneMin[]; grille?: GrilleMin[]; params?: ParamsCalc | null; heroTitle?: string; lieuDestination?: string; palette?: 'a'; lienAnglais?: string; avantPied?: React.ReactNode; apresHero?: React.ReactNode; faq?: React.ReactNode; sansTarifs?: boolean; sansAvis?: boolean }) {
   const router   = useRouter()
   const pathname = usePathname()
 
@@ -1670,6 +1694,10 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
         </div>
       </section>
 
+      {/* Le contenu propre à la page, juste sous le hero — voir `apresHero`
+          plus haut. L'accueil ne passe rien. */}
+      {apresHero}
+
       {/* SERVICES */}
       <section className="services-section">
         <div className="services-inner">
@@ -1766,6 +1794,8 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
       </section>
 
       {/* ── TARIFS ───────────────────────────────────────────── */}
+      {/* Retiré seulement si l'appelant le demande (`sansTarifs`). */}
+      {!sansTarifs && (
       <section id="tarifs" style={{ background:'var(--surface)', padding:'80px 24px' }}>
         <div style={{ maxWidth:960, margin:'0 auto' }}>
           {/* Header */}
@@ -1920,8 +1950,11 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
           </div>
         </div>
       </section>
+      )}
 
       {/* TESTIMONIALS — avis Google réels et vérifiés */}
+      {/* Retirés seulement si l'appelant affiche les siens (`sansAvis`). */}
+      {!sansAvis && (
       <section className="testimonials-section">
         <div className="section-header reveal">
           <div className="section-tag" style={{justifyContent:'center'}}>Avis clients</div>
@@ -1954,8 +1987,11 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
           </a>
         </div>
       </section>
+      )}
 
-      {/* FAQ */}
+      {/* FAQ — celle de l'appelant si elle est donnée (`faq`), sinon la
+          générique. Jamais les deux. */}
+      {faq ?? (
       <section className="faq-section" id="faq">
         <div className="faq-inner">
           {/* Header */}
@@ -2039,6 +2075,7 @@ export default function VitrineBody({ tarifs: tarifsProp = [], zones: zonesProp 
           </div>
         </div>
       </section>
+      )}
 
       {/* DEVIS FORM */}
       <section className="devis-section" id="devis">
