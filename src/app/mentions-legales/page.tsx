@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import MentionsLegalesClient from './MentionsLegalesClient'
+import DocumentsLegaux from './DocumentsLegaux'
 import EnTeteSite from '@/components/EnTeteSite'
 import PiedSite from '@/components/PiedSite'
 import '../vitrine.css'
@@ -20,7 +20,8 @@ export default function MentionsLegalesPage() {
     <div className="vt vt-palette-a">
       <EnTeteSite toujoursOpaque />
       <div aria-hidden="true" style={{ height: 72 }} />
-      <MentionsLegalesClient />
+      {/* Les quatre documents, rendus par le serveur, chacun sous son ancre. */}
+      <DocumentsLegaux />
       <PiedSite />
     </div>
   )

@@ -1,9 +1,26 @@
-'use client'
 import { PALIERS_ANNULATION, ATTENTE_PHRASE } from '@/lib/conditions'
 import { IDENTITE_OWISE } from '@/lib/identite-owise'
+import BoutonCookies from './BoutonCookies'
 
-import { useState } from 'react'
-import { demanderPanneauConsentement } from '@/lib/consentement'
+/* ── LES QUATRE DOCUMENTS SONT DANS LA PAGE, PAS UN SEUL ──────────────────
+   Jusqu'au 2026-12-09, ce composant était rendu côté navigateur et ne
+   montrait que l'onglet choisi (`useState`). Mesuré sur la page construite :
+   le HTML envoyé par le serveur ne contenait QUE les mentions légales —
+   « 1 — Objet » (CGU), « 1 — Tarification » (CGV) et « Responsable du
+   traitement » (confidentialité) y apparaissaient zéro fois. Google et les
+   assistants IA ne lisaient donc ni les CGU, ni les CGV, ni la politique de
+   confidentialité, et aucun lien ne pouvait mener directement aux CGV.
+
+   Désormais : composant serveur, les quatre documents l'un sous l'autre,
+   chacun sous son identifiant d'ancre (`#mentions`, `#cgu`, `#cgv`,
+   `#confidentialite` — ceux de `TABS`, inchangés). La barre d'onglets est
+   faite de vrais liens d'ancre. Seul le bouton « Gérer mes cookies » reste
+   exécuté dans le navigateur (`BoutonCookies.tsx`).
+
+   Aucun mot des textes juridiques n'a été touché : le code a été déplacé,
+   pas réécrit. Les titres de section passent de h2 à h3 (même style), parce
+   que chaque document porte maintenant son propre titre h2 — le libellé de
+   son onglet. */
 
 /* Le siege se lit dans UN SEUL fichier : identite-owise.ts. Valeur confirmee par
    l exploitant le 2026-09-27, conforme au registre (SIRET 477 534 135 00041).
@@ -20,17 +37,45 @@ const TABS = [
   { id: 'confidentialite',label: 'Confidentialité' },
 ]
 
+/* Hauteur de l'en-tête fixe du site (l'espaceur de `page.tsx` vaut 72 px). La
+   barre d'onglets colle juste dessous. */
+const HAUTEUR_ENTETE = 72
+/* Bande de fond au-dessus et au-dessous de la barre d'onglets collée. */
+const MARGE_BARRE = 8
+/* Barre (44 px + bordures) et ses deux bandes : ce qu'elle couvre une fois collée. */
+const HAUTEUR_BARRE = 46 + 2 * MARGE_BARRE
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ marginBottom: 32 }}>
-      <h2 style={{
+      <h3 style={{
         fontFamily: 'var(--font-cormorant, Georgia), serif',
         fontSize: 20, fontWeight: 500, color: '#09091A',
         borderBottom: '1px solid rgba(0,0,0,.08)',
         paddingBottom: 10, marginBottom: 14,
-      }}>{title}</h2>
+      }}>{title}</h3>
       {children}
     </div>
+  )
+}
+
+/* Un document : une ancre stable, et son titre (le libellé de son onglet).
+   `scroll-margin-top` : en arrivant par `#cgv`, le titre s'arrête sous
+   l'en-tête du site et sous la barre d'onglets, au lieu de passer dessous. */
+function Document({ id, premier, children }: {
+  id: string; premier?: boolean; children: React.ReactNode
+}) {
+  return (
+    <section id={id} aria-labelledby={`titre-${id}`} style={{
+      scrollMarginTop: HAUTEUR_ENTETE + HAUTEUR_BARRE + 12,
+      ...(premier ? {} : { marginTop: 56, paddingTop: 40, borderTop: '1px solid rgba(201,168,76,.35)' }),
+    }}>
+      <h2 id={`titre-${id}`} data-libelle-nav="" style={{
+        fontFamily: 'var(--font-cormorant, Georgia), serif',
+        fontSize: 28, fontWeight: 500, color: '#09091A', marginBottom: 24,
+      }}>{TABS.find(t => t.id === id)!.label}</h2>
+      {children}
+    </section>
   )
 }
 
@@ -95,9 +140,7 @@ function Strong({ children }: { children: React.ReactNode }) {
   return <strong style={{ color: '#09091A', fontWeight: 500 }}>{children}</strong>
 }
 
-export default function MentionsLegalesClient() {
-  const [active, setActive] = useState('mentions')
-
+export default function DocumentsLegaux() {
   return (
     <div style={{
       minHeight: '100vh', background: '#F8F6F1',
@@ -123,37 +166,49 @@ export default function MentionsLegalesClient() {
 
       <div style={{ maxWidth: 820, margin: '0 auto', padding: '32px 24px 80px' }}>
 
-        {/* Tabs */}
+        {/* Onglets : de vrais liens d'ancre, sans JavaScript. La barre colle
+            sous l'en-tête du site pendant la lecture, pour passer d'un
+            document à l'autre sans remonter.
+            `div role="navigation"` et non `<nav>` : `vitrine.css` donne à
+            TOUT `nav` la forme de l'en-tête du site (fixe, 72 px de haut,
+            marges de 52 px) — mesuré : la barre faisait 72 px au lieu de 46.
+            La bande extérieure, de la couleur du fond, cache le texte qui
+            défile derrière : sans elle, il apparaissait dans les coins
+            arrondis de la barre (vu sur capture, 360 px et bureau). */}
+        <div role="navigation" aria-label="Documents légaux" style={{
+          position: 'sticky', top: HAUTEUR_ENTETE, zIndex: 5,
+          background: '#F8F6F1', padding: `${MARGE_BARRE}px 0`,
+          marginTop: -MARGE_BARRE, marginBottom: 32 - MARGE_BARRE,
+        }}>
         <div style={{
           display: 'flex', background: '#FFFFFF',
           border: '1px solid rgba(0,0,0,.08)', borderRadius: 10,
-          overflow: 'hidden', marginBottom: 32,
+          overflow: 'hidden',
+          boxShadow: '0 4px 14px rgba(9,9,26,.05)',
         }}>
           {TABS.map((tab, i) => (
-            <button
+            <a
               key={tab.id}
-              onClick={() => setActive(tab.id)}
+              href={`#${tab.id}`}
               style={{
                 // Largeur selon le mot : à parts égales, « Confidentialité » débordait
                 // de 8 px sur téléphone (mesuré en ligne le 2026-12-09).
                 flex: '1 1 auto', padding: '10px 6px', minHeight: 44,
-                fontSize: 12, fontWeight: 500, cursor: 'pointer',
-                fontFamily: 'inherit', textAlign: 'center',
-                border: 'none',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 12, fontWeight: 500,
+                textAlign: 'center',
                 borderRight: i < TABS.length - 1 ? '1px solid rgba(0,0,0,.08)' : 'none',
-                background: active === tab.id ? 'rgba(201,168,76,.08)' : 'transparent',
-                color: active === tab.id ? '#C9A84C' : '#6B6B6B',
-                transition: 'background-color.15s, color.15s, transform.15s',
+                color: '#6B6B6B',
               }}
             >
               {tab.label}
-            </button>
+            </a>
           ))}
+        </div>
         </div>
 
         {/* ── Mentions légales ── */}
-        {active === 'mentions' && (
-          <div>
+        <Document id="mentions" premier>
             <Section title="Éditeur du site">
               <div style={{
                 display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14,
@@ -205,12 +260,10 @@ export default function MentionsLegalesClient() {
             <Section title="Droit applicable">
               <P>Les présentes mentions légales sont régies par le droit français. En cas de litige, les tribunaux français seront seuls compétents.</P>
             </Section>
-          </div>
-        )}
+        </Document>
 
         {/* ── CGU ── */}
-        {active === 'cgu' && (
-          <div>
+        <Document id="cgu">
             <InfoBox>En accédant et en utilisant la plateforme Owise, vous acceptez sans réserve les présentes Conditions Générales d&apos;Utilisation.</InfoBox>
 
             <Section title="1 — Objet">
@@ -266,12 +319,10 @@ export default function MentionsLegalesClient() {
             <Section title="9 — Résiliation">
               <P>L&apos;utilisateur peut clôturer son compte à tout moment depuis les paramètres de son espace personnel ou en contactant <EM href="mailto:owise.entreprise@gmail.com">owise.entreprise@gmail.com</EM>.</P>
             </Section>
-          </div>
-        )}
+        </Document>
 
         {/* ── CGV ── */}
-        {active === 'cgv' && (
-          <div>
+        <Document id="cgv">
             <InfoBox>Les présentes CGV s&apos;appliquent à toute commande de course effectuée via la plateforme Owise.</InfoBox>
 
             <Section title="1 — Tarification">
@@ -319,12 +370,10 @@ export default function MentionsLegalesClient() {
             <Section title="8 — Litiges">
               <P>En cas de litige, contactez le service client à <EM href="mailto:owise.entreprise@gmail.com">owise.entreprise@gmail.com</EM> ou par téléphone aux heures ouvrées.</P>
             </Section>
-          </div>
-        )}
+        </Document>
 
         {/* ── Confidentialité ── */}
-        {active === 'confidentialite' && (
-          <div>
+        <Document id="confidentialite">
             <InfoBox>Owise est attachée à la protection de vos données personnelles, conformément au RGPD (Règlement UE 2016/679).</InfoBox>
 
             <Section title="1 — Responsable du traitement">
@@ -395,22 +444,11 @@ export default function MentionsLegalesClient() {
               <P>Owise utilise des cookies essentiels (fonctionnement du service), analytiques (analyse d&apos;audience) et marketing. Les cookies analytiques et marketing ne sont déposés qu&apos;après votre accord explicite : sans réponse de votre part, aucun suivi d&apos;audience n&apos;est lancé.</P>
               <P>Vous pouvez revenir sur votre choix à tout moment. Un refus arrête le suivi immédiatement et supprime les cookies de mesure déjà déposés.</P>
               {/* Depuis l'étape 88 : un point d'entrée accessible depuis
-                  n'importe quelle page, puisque toutes renvoient ici. */}
-              <button
-                type="button"
-                onClick={demanderPanneauConsentement}
-                style={{
-                  marginTop: 14, padding: '10px 20px', borderRadius: 8,
-                  border: '1px solid rgba(201,168,76,.45)', background: 'transparent',
-                  color: '#C9A84C', fontSize: 13, fontWeight: 600,
-                  cursor: 'pointer', fontFamily: 'inherit',
-                }}
-              >
-                Gérer mes cookies
-              </button>
+                  n'importe quelle page, puisque toutes renvoient ici.
+                  Seul morceau de la page exécuté dans le navigateur. */}
+              <BoutonCookies />
             </Section>
-          </div>
-        )}
+        </Document>
 
         {/* Footer */}
         <div style={{

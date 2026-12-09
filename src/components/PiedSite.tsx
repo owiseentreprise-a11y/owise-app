@@ -69,9 +69,13 @@ export default function PiedSite({ lienAnglais = '/en/book' }: { lienAnglais?: s
               `audit-pages-orphelines.mjs`, en cherchant la mienne. */}
           <Link href="/faq" className="footer-link">Questions fréquentes</Link>
           <Link href={lienAnglais} className="footer-link" lang="en" hrefLang="en" prefetch={false}>English</Link>
-          <Link href="/mentions-legales" className="footer-link">Conditions générales</Link>
-          <Link href="/mentions-legales" className="footer-link">Politique de confidentialité</Link>
-          <Link href="/mentions-legales" className="footer-link">Mentions légales</Link>
+          {/* Chaque lien mène à SON document : depuis le 2026-12-09, les
+              quatre sont dans la page, chacun sous une ancre stable.
+              « Conditions générales » ouvre sur les CGU, que les CGV suivent
+              immédiatement. */}
+          <Link href="/mentions-legales#cgu" className="footer-link">Conditions générales</Link>
+          <Link href="/mentions-legales#confidentialite" className="footer-link">Politique de confidentialité</Link>
+          <Link href="/mentions-legales#mentions" className="footer-link">Mentions légales</Link>
           {/* Plus de lien vers /admin ici (2026-09-21). Ce pied de page est
               rendu sur ~170 pages publiques ; robots.txt interdisant /admin,
               Google decouvrait l'adresse sans pouvoir la lire et la listait a
