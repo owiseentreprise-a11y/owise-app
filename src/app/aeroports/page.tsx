@@ -10,7 +10,13 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import EnTeteSite from '@/components/EnTeteSite'
 import PiedSite from '@/components/PiedSite'
-import { DESTINATIONS } from '../[destination]/page'
+import { DESTINATIONS as FICHES } from '../[destination]/page'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { lireContextePrix, remplirPrixPartout } from '@/lib/prix-dans-le-texte'
+
+/* Les prix des fiches sont des references a la grille : recalcules au plus
+   tard toutes les heures, comme les pages de villes. */
+export const revalidate = 3600
 import { chauffeurPrive, libelleLien } from '@/lib/libelle-visible'
 import '../vitrine.css'
 
@@ -22,7 +28,8 @@ export const metadata: Metadata = {
 
 const AEROPORTS = ['vtc-aeroport-cdg', 'vtc-aeroport-orly', 'vtc-aeroport-beauvais', 'vtc-aeroport-charleroi', 'vtc-aeroport-bruxelles']
 
-export default function PageAeroports() {
+export default async function PageAeroports() {
+  const DESTINATIONS = remplirPrixPartout(FICHES, await lireContextePrix(createAdminClient()))
   const aeroports = AEROPORTS.map(s => DESTINATIONS[s]).filter(Boolean)
   // Les trajets ville → aéroport déjà publiés (ex. Chantilly → CDG).
   const liaisons = Object.values(DESTINATIONS).filter(d =>

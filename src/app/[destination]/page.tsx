@@ -9,6 +9,13 @@ import { IDENTITE_OWISE, communeDepuisTitre, ficheAvis, lireAvis } from '@/lib/i
 import '../vitrine.css'
 import { chargerParametres, paramsPourNavigateur } from '@/lib/tarification'
 import { chauffeurPrive, libelleLien } from '@/lib/libelle-visible'
+import { cache } from 'react'
+import { lireContextePrix, remplirPrixPartout } from '@/lib/prix-dans-le-texte'
+
+/* Les montants des fiches ci-dessous sont des REFERENCES ({{CHA-CDG}}) lues
+   dans la grille a chaque rendu : voir src/lib/prix-dans-le-texte.ts. Une
+   seule lecture par requete, partagee par les metadonnees et la page. */
+const contextePrix = cache(() => lireContextePrix(createAdminClient()))
 
 // Communes qui ont leur propre page destination → liens cliquables dans la grille zones
 const NOM_VERS_SLUG: Record<string, string> = {
@@ -112,7 +119,7 @@ export const DESTINATIONS: Record<string, {
   'vtc-paris': {
     slug: 'vtc-paris',
     title: 'VTC Paris',
-    metaTitle: 'VTC Paris — Chauffeur Privé, Tarif Fixe dès 29 € | Owise',
+    metaTitle: 'VTC Paris — Chauffeur Privé, Tarif Fixe dès {{Z1-Z1}} € | Owise',
     metaDesc: 'Chauffeur privé à Paris : aéroports CDG, Orly et Beauvais-Tillé, gares, longue distance. Prix fixe confirmé avant le départ, pour la voiture entière.',
     keywords: [
       'vtc paris', 'chauffeur privé paris', 'chauffeur prive paris',
@@ -122,7 +129,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'Chauffeur privé à Paris — tarif fixe, confirmé avant le départ',
     intro: 'Owise assure vos déplacements dans Paris et au départ de Paris : transferts vers les aéroports et les gares, liaisons avec l\'Oise, trajets longue distance, mises à disposition et circuits sur devis. Le prix est annoncé et confirmé avant le départ : il ne change pas avec la circulation, ni avec le temps d\'attente à l\'aéroport. Le tarif s\'entend pour la voiture entière, pas par passager — une berline accueille jusqu\'à 3 passagers, un van 7, et un grand van 8 sur demande. Pour toute adresse absente du tableau ci-dessous, le prix s\'affiche immédiatement sur le site, avant toute réservation et sans engagement.',
-    prix: 'dès 29 € dans Paris',
+    prix: 'dès {{Z1-Z1}} € dans Paris',
     duree: '24h/24, 7j/7',
     zoneCode: 'Z1',
     /* Aucun montant ici : uniquement les zones d'en face. Les prix sont lus
@@ -168,15 +175,15 @@ export const DESTINATIONS: Record<string, {
     slug: 'vtc-aeroport-cdg',
     lieuDestination: 'Aéroport Paris-Charles de Gaulle (CDG)',
     title: 'VTC Aéroport CDG',
-    metaTitle: 'VTC Aéroport CDG dès 59 € — Tarif Fixe Garanti | Owise',
-    metaDesc: 'VTC vers CDG depuis Paris et IDF. Tarif fixe dès 59 €, suivi de vol en temps réel, chauffeur dans le hall. Disponible 24h/24. Réservez en 30 secondes.',
+    metaTitle: 'VTC Aéroport CDG dès {{CDG-*}} € — Tarif Fixe Garanti | Owise',
+    metaDesc: 'VTC vers CDG depuis Paris et IDF. Tarif fixe dès {{CDG-*}} €, suivi de vol en temps réel, chauffeur dans le hall. Disponible 24h/24. Réservez en 30 secondes.',
     keywords: ['vtc cdg','transfert aéroport cdg','chauffeur privé charles de gaulle','vtc roissy','taxi cdg paris'],
     h1: 'VTC Aéroport Charles de Gaulle (CDG)',
     intro: 'Votre transfert vers l\'aéroport Paris-CDG avec un chauffeur professionnel. Tarif fixe garanti, suivi de vol en temps réel, prise en charge dans le hall d\'arrivée.',
-    prix: 'dès 59 €',
+    prix: 'dès {{CDG-*}} €',
     duree: '25–55 min selon votre départ',
     faq: [
-      { q: 'Combien coûte un VTC de Paris vers CDG ?', a: 'Le tarif est fixe et calculé à l\'avance. Depuis Paris intramuros, le forfait est de 69 € en berline, 104 € en berline premium et 117 € en van. Utilisez notre estimateur pour un prix exact depuis votre adresse.' },
+      { q: 'Combien coûte un VTC de Paris vers CDG ?', a: 'Le tarif est fixe et calculé à l\'avance. Depuis Paris intramuros, le forfait est de {{CDG-Z1}} € en berline, {{CDG-Z1 premium}} € en berline premium et {{CDG-Z1 van}} € en van. Utilisez notre estimateur pour un prix exact depuis votre adresse.' },
       { q: 'Mon chauffeur attend-il si mon vol est retardé ?', a: 'Oui. Nous suivons votre vol en temps réel. En cas de retard, votre chauffeur ajuste son heure d\'arrivée sans frais supplémentaires.' },
       { q: 'Où est-ce que mon chauffeur m\'attend à CDG ?', a: 'Votre chauffeur vous attend dans le hall des arrivées avec une pancarte à votre nom. Nous précisons le terminal exact dans votre confirmation de réservation.' },
       { q: 'Peut-on réserver un VTC CDG à la dernière minute ?', a: 'Oui, pour les courses immédiates disponibles 24h/24. Nous recommandons de réserver à l\'avance pour garantir la disponibilité, surtout aux heures de pointe.' },
@@ -186,15 +193,15 @@ export const DESTINATIONS: Record<string, {
     slug: 'vtc-aeroport-orly',
     lieuDestination: 'Aéroport de Paris-Orly (ORY)',
     title: 'VTC Aéroport Orly',
-    metaTitle: 'VTC Aéroport Orly dès 59 € — Chauffeur Privé 24h/24 | Owise',
-    metaDesc: 'VTC vers Orly depuis Paris et IDF. Tarif fixe dès 59 €, chauffeur professionnel, prise en charge au terminal. Disponible 24h/24. Réservation en ligne immédiate.',
+    metaTitle: 'VTC Aéroport Orly dès {{ORY-*}} € — Chauffeur Privé 24h/24 | Owise',
+    metaDesc: 'VTC vers Orly depuis Paris et IDF. Tarif fixe dès {{ORY-*}} €, chauffeur professionnel, prise en charge au terminal. Disponible 24h/24. Réservation en ligne immédiate.',
     keywords: ['vtc orly','transfert aéroport orly','chauffeur privé orly','taxi orly paris','vtc paris orly'],
     h1: 'VTC Aéroport d\'Orly (ORY)',
     intro: 'Transfert VTC vers Paris-Orly (ORY) dans les meilleures conditions. Chauffeur professionnel, véhicule haut de gamme, tarif fixe sans surprise.',
-    prix: 'dès 59 €',
+    prix: 'dès {{ORY-*}} €',
     duree: '20–45 min selon votre départ',
     faq: [
-      { q: 'Combien coûte un VTC de Paris vers Orly ?', a: 'Depuis Paris intramuros, le forfait est de 59 € en berline, 89 € en berline premium et 100 € en van. Le prix est fixe et garanti dès la réservation. Obtenez votre estimation exacte en quelques secondes.' },
+      { q: 'Combien coûte un VTC de Paris vers Orly ?', a: 'Depuis Paris intramuros, le forfait est de {{ORY-Z1}} € en berline, {{ORY-Z1 premium}} € en berline premium et {{ORY-Z1 van}} € en van. Le prix est fixe et garanti dès la réservation. Obtenez votre estimation exacte en quelques secondes.' },
       { q: 'Mon chauffeur m\'attend-il à l\'arrivée à Orly ?', a: 'Oui, votre chauffeur vous attend dans le hall des arrivées avec une pancarte nominative. Le terminal (Orly 1, 2, 3 ou 4) est précisé dans votre confirmation.' },
       { q: 'Quelle est la durée du trajet Paris–Orly ?', a: 'Entre 20 et 45 minutes depuis Paris intramuros, selon la zone de départ et la circulation. Le matin tôt ou tard le soir, comptez 20–25 minutes.' },
       { q: 'Desservez-vous Orly depuis l\'Oise ou la banlieue ?', a: 'Oui. Nous desservons Orly depuis toute l\'Île-de-France et l\'Oise. Le tarif varie selon la distance — utilisez notre calculateur pour votre adresse.' },
@@ -203,8 +210,8 @@ export const DESTINATIONS: Record<string, {
   'vtc-creil': {
     slug: 'vtc-creil',
     title: 'VTC Creil & Oise Sud',
-    metaTitle: 'VTC Creil & Oise Sud → CDG 59 €, Paris 125 € | Owise',
-    metaDesc: 'Chauffeur VTC depuis Creil, Senlis, Gouvieux, Chantilly et toute l\'Oise Sud. Forfaits CDG 59 €, Paris 125 €, Orly 145 €. Disponible 24h/24.',
+    metaTitle: 'VTC Creil & Oise Sud → CDG {{CRL-CDG}} €, Paris {{CRL-Z1}} € | Owise',
+    metaDesc: 'Chauffeur VTC depuis Creil, Senlis, Gouvieux, Chantilly et toute l\'Oise Sud. Forfaits CDG {{CRL-CDG}} €, Paris {{CRL-Z1}} €, Orly {{CRL-ORY}} €. Disponible 24h/24.',
     keywords: [
       'vtc creil','vtc senlis','vtc gouvieux','vtc saint-maximin','vtc lamorlaye',
       'vtc chantilly cdg','vtc nogent-sur-oise','chauffeur privé creil cdg',
@@ -214,7 +221,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Creil, Senlis, Gouvieux & Oise Sud',
     intro: 'Votre chauffeur VTC depuis Creil et toutes les communes de l\'Oise Sud dans un rayon de 10 km : Senlis, Gouvieux, Saint-Maximin, Lamorlaye, Chantilly, Nogent-sur-Oise, Montataire, Saint-Leu-d\'Esserent, Verneuil-en-Halatte, Liancourt et bien d\'autres. Tarif fixe garanti vers Charles de Gaulle (CDG), Orly, Beauvais-Tillé et Paris. Disponible 24h/24.',
-    prix: 'dès 59 € vers CDG',
+    prix: 'dès {{CRL-CDG}} € vers CDG',
     duree: '30–35 min vers CDG',
     zones: [
       { nom: 'Creil', cp: '60100', km: 0 },
@@ -248,19 +255,19 @@ export const DESTINATIONS: Record<string, {
       { nom: 'Bazicourt', cp: '60700', km: 14.3 },
     ],
     faq: [
-      { q: 'Quel est le tarif depuis Creil vers CDG ?', a: 'Le forfait Creil → CDG est de 59 € en berline, prix fixe garanti. Depuis Chantilly, comptez 59 €. Obtenez votre prix exact depuis votre adresse avec notre estimateur.' },
+      { q: 'Quel est le tarif depuis Creil vers CDG ?', a: 'Le forfait Creil → CDG est de {{CRL-CDG}} € en berline, prix fixe garanti. Depuis Chantilly, comptez {{CHA-CDG}} €. Obtenez votre prix exact depuis votre adresse avec notre estimateur.' },
       { q: 'Desservez-vous Senlis, Gouvieux et Saint-Maximin ?', a: 'Oui. Nous couvrons toutes les communes dans un rayon de 10 km autour de Creil : Senlis, Gouvieux, Saint-Maximin, Lamorlaye, Chantilly, Nogent-sur-Oise, Montataire, Verneuil-en-Halatte, Saint-Leu-d\'Esserent, Liancourt, Rantigny, Fleurines et plus encore.' },
       { q: 'Puis-je réserver tôt le matin depuis l\'Oise ?', a: 'Absolument. Nous sommes disponibles 24h/24, 7j/7. Les départs avant 6h sont au même tarif qu\'en journée : aucune majoration de nuit.' },
-      { q: 'Quel est le prix depuis Lamorlaye ou Gouvieux vers CDG ?', a: 'Depuis Lamorlaye ou Gouvieux (secteur Chantilly), le forfait CDG est de 59 € en berline, prix fixe garanti. C\'est le même tarif que depuis Chantilly, ces communes étant dans la même zone.' },
-      { q: 'Proposez-vous des courses vers Orly depuis l\'Oise ?', a: 'Oui. Depuis Creil et ses environs, le forfait Orly est de 145 € en berline. Tous les aéroports parisiens (CDG, Orly, Beauvais-Tillé) sont desservis depuis toute l\'Oise Sud.' },
+      { q: 'Quel est le prix depuis Lamorlaye ou Gouvieux vers CDG ?', a: 'Depuis Lamorlaye ou Gouvieux (secteur Chantilly), le forfait CDG est de {{CHA-CDG}} € en berline, prix fixe garanti. C\'est le même tarif que depuis Chantilly, ces communes étant dans la même zone.' },
+      { q: 'Proposez-vous des courses vers Orly depuis l\'Oise ?', a: 'Oui. Depuis Creil et ses environs, le forfait Orly est de {{CRL-ORY}} € en berline. Tous les aéroports parisiens (CDG, Orly, Beauvais-Tillé) sont desservis depuis toute l\'Oise Sud.' },
       { q: 'Couvrez-vous Pont-Sainte-Maxence et Verneuil-en-Halatte ?', a: 'Oui, ces communes sont dans notre zone de desserte. Pont-Sainte-Maxence, Verneuil-en-Halatte, Liancourt et toutes les localités de l\'Oise Sud sont couvertes avec le même niveau de service premium.' },
     ],
   },
   'vtc-compiegne': {
     slug: 'vtc-compiegne',
     title: 'VTC Compiègne & Oise Nord',
-    metaTitle: 'VTC Compiègne → CDG 115 €, Orly 149 € | Owise',
-    metaDesc: 'Chauffeur VTC depuis Compiègne et l\'Oise Nord : Margny, Venette, Thourotte. Tarif fixe 115 € vers CDG, 149 € vers Orly. Vers Paris, prix calculé à l’adresse exacte. Disponible 24h/24. Réservez en ligne.',
+    metaTitle: 'VTC Compiègne → CDG {{COM-CDG}} €, Orly {{COM-ORY}} € | Owise',
+    metaDesc: 'Chauffeur VTC depuis Compiègne et l\'Oise Nord : Margny, Venette, Thourotte. Tarif fixe {{COM-CDG}} € vers CDG, {{COM-ORY}} € vers Orly. Vers Paris, prix calculé à l’adresse exacte. Disponible 24h/24. Réservez en ligne.',
     keywords: [
       'vtc compiègne','chauffeur privé compiègne cdg','vtc compiègne orly',
       'taxi compiègne aéroport','vtc margny-lès-compiègne','vtc thourotte',
@@ -269,7 +276,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Compiègne & Oise Nord',
     intro: 'Votre chauffeur VTC depuis Compiègne et les communes de l\'Oise Nord : Margny-lès-Compiègne, Venette, Clairoix, Thourotte, Lacroix-Saint-Ouen, Choisy-au-Bac et toutes les localités dans un rayon de 10 km. Tarif fixe garanti vers Charles de Gaulle (CDG) et Orly ; vers Paris, prix calculé à votre adresse exacte. Disponible 24h/24.',
-    prix: '115 € vers CDG',
+    prix: '{{COM-CDG}} € vers CDG',
     duree: '45–55 min vers CDG',
     zones: [
       { nom: 'Compiègne', cp: '60200', km: 0 },
@@ -294,14 +301,14 @@ export const DESTINATIONS: Record<string, {
       { q: 'Desservez-vous Margny-lès-Compiègne et Venette ?', a: 'Oui. Toutes les communes dans un rayon de 10 km autour de Compiègne sont couvertes : Margny, Venette, Clairoix, Thourotte, Choisy-au-Bac, Lacroix-Saint-Ouen et bien d\'autres.' },
       { q: 'Combien de temps pour aller de Compiègne à CDG ?', a: '58 km, soit 44 à 48 minutes selon l\'heure. Le trajet est plus long en distance que depuis Chantilly ou Senlis, mais presque entièrement sur voie rapide : 44 minutes avant 6h, 48 aux heures chargées.' },
       { q: 'Pouvez-vous partir très tôt le matin depuis Compiègne ?', a: 'Absolument, nous sommes disponibles 24h/24. Les départs avant 6h sont au même tarif qu\'en journée : aucune majoration de nuit.' },
-      { q: 'Quel est le prix Compiègne → Orly ?', a: 'Le forfait Compiègne → Orly est de 149 € en berline, prix fixe garanti. Orly étant plus au sud, le trajet est un peu plus long que vers CDG.' },
+      { q: 'Quel est le prix Compiègne → Orly ?', a: 'Le forfait Compiègne → Orly est de {{COM-ORY}} € en berline, prix fixe garanti. Orly étant plus au sud, le trajet est un peu plus long que vers CDG.' },
     ],
   },
   'vtc-senlis': {
     slug: 'vtc-senlis',
     title: 'VTC Senlis & Environs',
-    metaTitle: 'VTC Senlis → CDG 59 €, Orly 139 € | Chauffeur Privé | Owise',
-    metaDesc: 'Chauffeur VTC depuis Senlis, Aumont-en-Halatte et Fleurines. Forfait garanti vers CDG et Orly ; vers Paris, prix calculé à votre adresse. CDG 59 €, Orly 139 €.',
+    metaTitle: 'VTC Senlis → CDG {{SEN-CDG}} €, Orly {{SEN-ORY}} € | Chauffeur Privé | Owise',
+    metaDesc: 'Chauffeur VTC depuis Senlis, Aumont-en-Halatte et Fleurines. Forfait garanti vers CDG et Orly ; vers Paris, prix calculé à votre adresse. CDG {{SEN-CDG}} €, Orly {{SEN-ORY}} €.',
     keywords: [
       'vtc senlis','chauffeur privé senlis cdg','vtc senlis aéroport',
       'taxi senlis paris','vtc aumont-en-halatte','vtc fleurines',
@@ -310,7 +317,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Senlis & Environs',
     intro: 'Chauffeur VTC depuis Senlis et ses communes voisines : Aumont-en-Halatte, Fleurines, Vineuil-Saint-Firmin, Avilly-Saint-Léonard, Pontarmé, Chamant, Courteuil et toutes les localités dans un rayon de 10 km. Tarif fixe vers Charles de Gaulle (CDG), Orly et Paris.',
-    prix: 'dès 59 € vers CDG',
+    prix: 'dès {{SEN-CDG}} € vers CDG',
     duree: '25–30 min vers CDG',
     zones: [
       { nom: 'Senlis', cp: '60300', km: 0 },
@@ -346,8 +353,8 @@ export const DESTINATIONS: Record<string, {
   'vtc-gouvieux': {
     slug: 'vtc-gouvieux',
     title: 'VTC Gouvieux, Lamorlaye & Chantilly',
-    metaTitle: 'VTC Gouvieux, Lamorlaye, Coye-la-Forêt → CDG dès 59 € | Owise',
-    metaDesc: 'Chauffeur VTC depuis Gouvieux, Lamorlaye et Coye-la-Forêt. Forfaits CDG 59 €, Paris 119 €, Orly 139 €. Disponible 24h/24, 7j/7.',
+    metaTitle: 'VTC Gouvieux, Lamorlaye, Coye-la-Forêt → CDG dès {{CHA-CDG}} € | Owise',
+    metaDesc: 'Chauffeur VTC depuis Gouvieux, Lamorlaye et Coye-la-Forêt. Forfaits CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} €, Orly {{CHA-ORY}} €. Disponible 24h/24, 7j/7.',
     keywords: [
       'vtc gouvieux','vtc lamorlaye','vtc coye-la-forêt','vtc orry-la-ville',
       'chauffeur privé gouvieux cdg','vtc gouvieux aéroport',
@@ -356,7 +363,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Gouvieux, Lamorlaye & Chantilly Sud',
     intro: 'Votre chauffeur VTC depuis Gouvieux, Lamorlaye, Coye-la-Forêt, Orry-la-Ville, Saint-Leu-d\'Esserent, Précy-sur-Oise et toutes les communes du secteur Chantilly Sud. Tarif fixe garanti vers Charles de Gaulle (CDG), Orly et Paris. Disponible 24h/24, 7j/7.',
-    prix: 'dès 59 € vers CDG',
+    prix: 'dès {{CHA-CDG}} € vers CDG',
     duree: '30–40 min vers CDG',
     zones: [
       { nom: 'Gouvieux', cp: '60270', km: 0 },
@@ -379,18 +386,18 @@ export const DESTINATIONS: Record<string, {
       { nom: 'Crouy-en-Thelle', cp: '60530', km: 9.1 },
     ],
     faq: [
-      { q: 'Quel est le tarif depuis Gouvieux ou Lamorlaye vers CDG ?', a: 'Le forfait Gouvieux → CDG est de 59 € en berline, prix fixe garanti. Depuis Lamorlaye ou Coye-la-Forêt, le tarif est identique : 59 € depuis tout le secteur Chantilly Sud.' },
+      { q: 'Quel est le tarif depuis Gouvieux ou Lamorlaye vers CDG ?', a: 'Le forfait Gouvieux → CDG est de {{CHA-CDG}} € en berline, prix fixe garanti. Depuis Lamorlaye ou Coye-la-Forêt, le tarif est identique : {{CHA-CDG}} € depuis tout le secteur Chantilly Sud.' },
       { q: 'Desservez-vous Coye-la-Forêt et Orry-la-Ville ?', a: 'Oui. Toutes les communes du secteur sont couvertes : Coye-la-Forêt, Orry-la-Ville, Précy-sur-Oise, Boran-sur-Oise, Luzarches et toutes les localités dans un rayon de 10 km autour de Gouvieux.' },
       { q: 'Pouvez-vous me prendre à Lamorlaye tôt le matin ?', a: 'Oui, 24h/24, 7j/7. Les départs avant 6h sont au même tarif qu\'en journée : aucune majoration de nuit.' },
-      { q: 'Quel est le prix depuis Gouvieux vers Paris ?', a: 'Le forfait Gouvieux → Paris intramuros est de 119 € en berline, prix fixe garanti — annoncé avant la course, quelle que soit la circulation. Utilisez notre estimateur pour un prix instantané.' },
+      { q: 'Quel est le prix depuis Gouvieux vers Paris ?', a: 'Le forfait Gouvieux → Paris intramuros est de {{CHA-Z1}} € en berline, prix fixe garanti — annoncé avant la course, quelle que soit la circulation. Utilisez notre estimateur pour un prix instantané.' },
       { q: 'Desservez-vous l\'Hippodrome de Chantilly depuis Gouvieux ?', a: 'Oui. Nous assurons les transferts pour l\'Hippodrome, le Château de Chantilly et les événements privés du secteur. Réservez à l\'avance pour les grands événements (Prix de Diane, etc.).' },
     ],
   },
   'vtc-saint-maximin': {
     slug: 'vtc-saint-maximin',
     title: 'VTC Saint-Maximin & Environs',
-    metaTitle: 'VTC Saint-Maximin → CDG 59 €, Paris 119 € | Owise',
-    metaDesc: 'Chauffeur VTC depuis Saint-Maximin (60740). Forfaits CDG 59 €, Paris 119 €, Orly 139 €, Beauvais-Tillé 79 €. Réservation en ligne en 30 secondes.',
+    metaTitle: 'VTC Saint-Maximin → CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} € | Owise',
+    metaDesc: 'Chauffeur VTC depuis Saint-Maximin (60740). Forfaits CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} €, Orly {{CHA-ORY}} €, Beauvais-Tillé {{CHA-BVA}} €. Réservation en ligne en 30 secondes.',
     keywords: [
       'vtc saint-maximin','vtc saint-maximin cdg','chauffeur privé saint-maximin',
       'taxi saint-maximin aéroport','vtc saint-maximin orly','vtc 60740',
@@ -399,7 +406,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Saint-Maximin & Environs',
     intro: 'Votre chauffeur VTC depuis Saint-Maximin et les communes voisines : Villers-Saint-Paul, Thiverny, Montataire, Creil, Gouvieux et tout le secteur entre Creil et Chantilly. Tarif fixe garanti vers Charles de Gaulle (CDG), Orly, Beauvais-Tillé et Paris. Disponible 24h/24, 7j/7.',
-    prix: 'dès 59 € vers CDG',
+    prix: 'dès {{CHA-CDG}} € vers CDG',
     duree: '35–40 min vers CDG',
     zones: [
       { nom: 'Saint-Maximin', cp: '60740', km: 0 },
@@ -414,24 +421,24 @@ export const DESTINATIONS: Record<string, {
       { nom: 'Lamorlaye', cp: '60260', km: 8.5 },
     ],
     faq: [
-      { q: 'Quel est le tarif depuis Saint-Maximin vers CDG ?', a: 'Le forfait Saint-Maximin → CDG est de 59 € en berline, prix fixe garanti — le même tarif que Gouvieux et Chantilly, ces communes étant dans la même zone tarifaire. Obtenez votre estimation exacte avec notre calculateur en ligne.' },
+      { q: 'Quel est le tarif depuis Saint-Maximin vers CDG ?', a: 'Le forfait Saint-Maximin → CDG est de {{CHA-CDG}} € en berline, prix fixe garanti — le même tarif que Gouvieux et Chantilly, ces communes étant dans la même zone tarifaire. Obtenez votre estimation exacte avec notre calculateur en ligne.' },
       { q: 'Desservez-vous les communes autour de Saint-Maximin ?', a: 'Oui. Villers-Saint-Paul, Thiverny, Montataire, Creil, Saint-Leu-d\'Esserent, Nogent-sur-Oise, Gouvieux et toutes les localités dans un rayon de 10 km sont couvertes avec le même niveau de service.' },
       { q: 'Combien de temps pour aller de Saint-Maximin à CDG ?', a: '42 km, soit 33 à 36 minutes via l\'A1. Le trajet est régulier : trois minutes d\'écart entre le départ de 5h et celui de 8h.' },
-      { q: 'Quel est le prix Saint-Maximin → Orly ?', a: 'Le forfait Saint-Maximin → Orly est de 139 € en berline, prix fixe garanti. Orly étant plus au sud, le trajet est un peu plus long que vers CDG.' },
+      { q: 'Quel est le prix Saint-Maximin → Orly ?', a: 'Le forfait Saint-Maximin → Orly est de {{CHA-ORY}} € en berline, prix fixe garanti. Orly étant plus au sud, le trajet est un peu plus long que vers CDG.' },
       { q: 'Puis-je réserver un VTC Saint-Maximin tôt le matin ou tard le soir ?', a: 'Oui, nous sommes disponibles 24h/24, 7j/7. Les départs avant 6h comme après 22h sont au même tarif qu\'en journée : aucune majoration de nuit.' },
     ],
   },
   'vtc-chantilly': {
     slug: 'vtc-chantilly',
     title: 'VTC Chantilly — Aéroport & Paris',
-    metaTitle: 'VTC Chantilly → CDG 59 €, Paris 119 € | Owise',
-    metaDesc: 'Chauffeur VTC depuis Chantilly. Forfaits CDG 59 €, Paris 119 €, Orly 139 €. Véhicule premium, 24h/24. Château de Chantilly, hippodrome, événements.',
+    metaTitle: 'VTC Chantilly → CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} € | Owise',
+    metaDesc: 'Chauffeur VTC depuis Chantilly. Forfaits CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} €, Orly {{CHA-ORY}} €. Véhicule premium, 24h/24. Château de Chantilly, hippodrome, événements.',
     keywords: ['vtc chantilly','chauffeur privé chantilly','vtc chantilly cdg','taxi chantilly aéroport','vtc chantilly paris',
       'vtc auberge du jeu de paume','chauffeur hôtel chantilly','vtc intercontinental chantilly','vtc montvillargenne gouvieux',
       'vtc hippodrome chantilly','vtc prix de diane','vtc prix du jockey club','vtc journées des plantes chantilly','vtc musée du cheval chantilly'],
     h1: 'VTC Chantilly — Chauffeur Privé',
     intro: 'Chauffeur VTC depuis Chantilly et ses environs vers Charles de Gaulle (CDG), Orly, Paris et toute l\'Île-de-France. Idéal pour le Château de Chantilly, l\'hippodrome, les hôtels de luxe et les événements.',
-    prix: 'dès 59 € vers CDG',
+    prix: 'dès {{CHA-CDG}} € vers CDG',
     duree: '27–33 min vers CDG',
     /* Aucun montant écrit ici : les tableaux lisent la grille CHA au rendu.
        Lignes vérifiées dans `grilles_tarifaires` le 2026-11-18 : CDG 59,
@@ -469,7 +476,7 @@ export const DESTINATIONS: Record<string, {
       { titre: 'Le même tarif pour Chantilly et les communes voisines', texte: 'La zone tarifaire de Chantilly comprend aussi Gouvieux, Lamorlaye, Coye-la-Forêt, Saint-Maximin, Saint-Leu-d\'Esserent, Précy-sur-Oise et Boran-sur-Oise. Depuis chacune de ces communes, les forfaits ci-dessous s\'appliquent tels quels, avec prise en charge à votre adresse.' },
     ],
     faq: [
-      { q: 'Quel est le prix d\'un VTC Chantilly → CDG ?', a: 'Le forfait Chantilly → CDG est de 59 € en berline, prix fixe garanti. Obtenez votre estimation exacte avec notre calculateur en ligne.' },
+      { q: 'Quel est le prix d\'un VTC Chantilly → CDG ?', a: 'Le forfait Chantilly → CDG est de {{CHA-CDG}} € en berline, prix fixe garanti. Obtenez votre estimation exacte avec notre calculateur en ligne.' },
       { q: 'Proposez-vous des transferts pour le Château de Chantilly ?', a: 'Oui. Nous sommes disponibles pour les événements privés, séminaires et visites du Château et du Domaine de Chantilly. Tarif sur devis pour les groupes.' },
       { q: 'Desservez-vous l\'hippodrome de Chantilly ?', a: 'Oui, pour les jours de course et les événements. Réservez à l\'avance, surtout pour le Prix de Diane et le Prix du Jockey Club.' },
       /* « avec un tarif préférentiel » retiré le 2026-11-18 : un aller-retour
@@ -493,7 +500,7 @@ export const DESTINATIONS: Record<string, {
        Le départ est désormais nommé, et 69 € est le minimum réel de la zone
        desservie — vérifié le 2026-10-20 par la ligne de grille CRL → BVA, par
        calculerPrix() et par prixAffiche(). */
-    metaTitle: 'VTC Creil → Aéroport Beauvais-Tillé 69 € berline, tarif fixe | Owise',
+    metaTitle: 'VTC Creil → Aéroport Beauvais-Tillé {{BVA-CRL}} € berline, tarif fixe | Owise',
     metaDesc: 'Transfert VTC vers l\'aéroport de Beauvais-Tillé (BVA), hub Ryanair & Wizzair. Depuis Creil, Senlis, Chantilly et toute l\'Oise. Tarif fixe garanti, disponible 24h/24.',
     keywords: [
       'vtc beauvais aéroport','transfert beauvais tillé','chauffeur privé beauvais bva',
@@ -516,12 +523,12 @@ export const DESTINATIONS: Record<string, {
        ligne entre le nombre et le symbole sur mobile : « … 69 » puis « € … ».
        Constaté à 390 px le 2026-10-20. Une recherche « 69 € » avec une espace
        ordinaire ne trouvera donc PAS cette ligne. */
-    prix: 'Creil → Beauvais-Tillé : 69 € berline, tarif fixe',
+    prix: 'Creil → Beauvais-Tillé : {{BVA-CRL}} € berline, tarif fixe',
     duree: '20–35 min depuis Creil/Senlis',
     faq: [
-      { q: 'Quel est le tarif depuis Creil vers l\'aéroport de Beauvais-Tillé ?', a: 'Le forfait Creil → Beauvais-Tillé est de 69 € en berline, prix fixe garanti. Depuis Chantilly, le forfait est de 79 €. Depuis Senlis ou Compiègne, obtenez votre prix exact avec notre estimateur en ligne.' },
+      { q: 'Quel est le tarif depuis Creil vers l\'aéroport de Beauvais-Tillé ?', a: 'Le forfait Creil → Beauvais-Tillé est de {{BVA-CRL}} € en berline, prix fixe garanti. Depuis Chantilly, le forfait est de {{BVA-CHA}} €. Depuis Senlis ou Compiègne, obtenez votre prix exact avec notre estimateur en ligne.' },
       { q: 'Combien de temps pour aller à Beauvais-Tillé depuis Creil ?', a: 'Environ 20 à 30 minutes depuis Creil. Depuis Senlis, comptez 25 à 35 minutes. Depuis Compiègne, environ 40 à 50 minutes selon votre point de départ et les conditions de circulation.' },
-      { q: 'Desservez-vous l\'aéroport de Beauvais-Tillé depuis Paris ?', a: 'Oui. Depuis Paris intramuros, le forfait vers Beauvais-Tillé est de 139 € en berline, prix fixe garanti. L\'aéroport est desservi depuis tout l\'IDF et l\'Oise.' },
+      { q: 'Desservez-vous l\'aéroport de Beauvais-Tillé depuis Paris ?', a: 'Oui. Depuis Paris intramuros, le forfait vers Beauvais-Tillé est de {{BVA-Z1}} € en berline, prix fixe garanti. L\'aéroport est desservi depuis tout l\'IDF et l\'Oise.' },
       { q: 'Mon chauffeur attend-il si mon vol Ryanair est retardé ?', a: 'Oui. Nous suivons tous les vols en temps réel grâce à votre numéro de vol. En cas de retard, votre chauffeur ajuste son heure d\'arrivée automatiquement, sans frais supplémentaires.' },
       { q: 'Où se trouve l\'aéroport de Beauvais-Tillé ?', a: 'L\'aéroport Beauvais-Tillé (code IATA : BVA) est situé à 85 km au nord de Paris, à Tillé (60000), à 5 km du centre de Beauvais. Il est facilement accessible depuis toute l\'Oise en 20 à 40 minutes.' },
     ],
@@ -529,7 +536,7 @@ export const DESTINATIONS: Record<string, {
   'vtc-beauvais': {
     slug: 'vtc-beauvais',
     title: 'VTC Beauvais — Chauffeur Privé',
-    metaTitle: 'VTC Beauvais → CDG 125 €, Orly 169 € | Owise',
+    metaTitle: 'VTC Beauvais → CDG {{BEA-CDG}} €, Orly {{BEA-ORY}} € | Owise',
     metaDesc: 'Chauffeur VTC depuis Beauvais (60000). Tarif fixe garanti vers CDG et Orly ; vers Paris, Chantilly et Creil, prix calculé à l’adresse exacte. Disponible 24h/24.',
     keywords: [
       'vtc beauvais','chauffeur privé beauvais','vtc beauvais cdg','vtc beauvais paris',
@@ -538,12 +545,12 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Beauvais — Chauffeur Privé',
     intro: 'Votre chauffeur VTC depuis Beauvais (60000) et son agglomération. Tarif fixe garanti vers Charles de Gaulle (CDG) et Orly ; vers Paris et toute l\'Île-de-France, prix calculé à votre adresse exacte. Chauffeur professionnel, véhicule haut de gamme. Disponible 24h/24, 7j/7 — pour vos déplacements professionnels, familiaux ou vos correspondances aéroport.',
-    prix: '125 € vers CDG, 169 € vers Orly',
+    prix: '{{BEA-CDG}} € vers CDG, {{BEA-ORY}} € vers Orly',
     duree: '50–65 min vers CDG selon trafic',
     faq: [
-      { q: 'Quel est le tarif depuis Beauvais vers CDG ?', a: 'Le forfait Beauvais → CDG est de 125 € en berline, prix fixe garanti — annoncé avant la course, jamais de compteur ni de mauvaise surprise à l\'arrivée. Obtenez votre estimation exacte avec notre calculateur en ligne.' },
+      { q: 'Quel est le tarif depuis Beauvais vers CDG ?', a: 'Le forfait Beauvais → CDG est de {{BEA-CDG}} € en berline, prix fixe garanti — annoncé avant la course, jamais de compteur ni de mauvaise surprise à l\'arrivée. Obtenez votre estimation exacte avec notre calculateur en ligne.' },
       { q: 'Desservez-vous Beauvais vers Paris ?', a: 'Oui. Beauvais → Paris intramuros n\'a pas de tarif forfaitaire : le prix est calculé à partir de votre adresse exacte, puis confirmé avant le départ, quelle que soit la circulation.' },
-      { q: 'Quel est le tarif vers Orly depuis Beauvais ?', a: 'Le forfait Beauvais → Orly est de 169 € en berline, prix fixe garanti. Orly étant plus au sud, le trajet est un peu plus long que vers CDG.' },
+      { q: 'Quel est le tarif vers Orly depuis Beauvais ?', a: 'Le forfait Beauvais → Orly est de {{BEA-ORY}} € en berline, prix fixe garanti. Orly étant plus au sud, le trajet est un peu plus long que vers CDG.' },
       { q: 'Desservez-vous Beauvais vers Chantilly ou Creil ?', a: 'Oui. Beauvais → Chantilly et Beauvais → Creil n\'ont pas de tarif forfaitaire : le prix est calculé à partir de votre adresse exacte, puis confirmé avant le départ — pratique pour rejoindre une gare ou une correspondance dans l\'Oise Sud.' },
       { q: 'Peut-on réserver un VTC à Beauvais tôt le matin ou tard le soir ?', a: 'Oui, nous sommes disponibles 24h/24, 7j/7. Les départs avant 6h comme après 22h sont au même tarif qu\'en journée : aucune majoration de nuit.' },
       { q: 'Cette page concerne-t-elle aussi l\'aéroport de Beauvais-Tillé ?', a: 'Pour un vol au départ ou à l\'arrivée de Beauvais-Tillé (BVA), consultez notre page dédiée VTC Aéroport Beauvais-Tillé avec suivi de vol en temps réel.' },
@@ -552,8 +559,8 @@ export const DESTINATIONS: Record<string, {
   'vtc-lamorlaye': {
     slug: 'vtc-lamorlaye',
     title: 'VTC Lamorlaye & Coye-la-Forêt',
-    metaTitle: 'VTC Lamorlaye, Coye-la-Forêt → CDG 59 €, Paris 119 € | Owise',
-    metaDesc: 'Chauffeur VTC depuis Lamorlaye, Coye-la-Forêt, Orry-la-Ville et la forêt de Chantilly. Forfaits CDG 59 €, Paris 119 €, Orly 139 €. 24h/24.',
+    metaTitle: 'VTC Lamorlaye, Coye-la-Forêt → CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} € | Owise',
+    metaDesc: 'Chauffeur VTC depuis Lamorlaye, Coye-la-Forêt, Orry-la-Ville et la forêt de Chantilly. Forfaits CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} €, Orly {{CHA-ORY}} €. 24h/24.',
     keywords: [
       'vtc lamorlaye','chauffeur privé lamorlaye cdg','vtc lamorlaye aéroport',
       'taxi lamorlaye paris','vtc coye-la-forêt','vtc orry-la-ville',
@@ -562,7 +569,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Lamorlaye, Coye-la-Forêt & Forêt de Chantilly',
     intro: 'Votre chauffeur VTC depuis Lamorlaye, Coye-la-Forêt, Orry-la-Ville, Luzarches et toutes les communes de la forêt de Chantilly. Tarif fixe garanti vers Charles de Gaulle (CDG), Orly, Paris et Beauvais-Tillé. Service premium, prise en charge à domicile, disponible 24h/24, 7j/7.',
-    prix: 'dès 59 € vers CDG',
+    prix: 'dès {{CHA-CDG}} € vers CDG',
     duree: '25–35 min vers CDG',
     zones: [
       { nom: 'Lamorlaye', cp: '60260', km: 0 },
@@ -578,7 +585,7 @@ export const DESTINATIONS: Record<string, {
       { nom: 'Précy-sur-Oise', cp: '60460', km: 7.5 },
     ],
     faq: [
-      { q: 'Quel est le tarif depuis Lamorlaye vers CDG ?', a: 'Le forfait Lamorlaye → CDG est de 59 € en berline, prix fixe garanti quelle que soit la circulation. Depuis Coye-la-Forêt, Gouvieux ou Orry-la-Ville, le tarif est identique : 59 €.' },
+      { q: 'Quel est le tarif depuis Lamorlaye vers CDG ?', a: 'Le forfait Lamorlaye → CDG est de {{CHA-CDG}} € en berline, prix fixe garanti quelle que soit la circulation. Depuis Coye-la-Forêt, Gouvieux ou Orry-la-Ville, le tarif est identique : {{CHA-CDG}} €.' },
       { q: 'Desservez-vous Coye-la-Forêt et Orry-la-Ville ?', a: 'Oui. Toutes les communes autour de Lamorlaye sont couvertes : Coye-la-Forêt, Orry-la-Ville, Avilly-Saint-Léonard, Gouvieux, Chantilly, Luzarches, Boran-sur-Oise et leurs environs forestiers.' },
       { q: 'Combien de temps pour aller de Lamorlaye à CDG ?', a: '32 km, soit 27 à 31 minutes selon l\'heure. Quatre minutes séparent le trajet de 5h de celui de 8h : l\'accès à l\'A1 se fait par Survilliers, sans traversée urbaine.' },
       { q: 'Puis-je réserver depuis un gîte ou une résidence dans la forêt ?', a: 'Absolument. Précisez votre adresse exacte lors de la réservation. Votre chauffeur se rend directement à votre point de prise en charge, même en chemin forestier.' },
@@ -659,7 +666,7 @@ export const DESTINATIONS: Record<string, {
   'vtc-coye-la-foret': {
     slug: 'vtc-coye-la-foret',
     title: 'VTC Coye-la-Forêt & Forêt de Chantilly',
-    metaTitle: 'VTC Coye-la-Forêt → CDG 59 €, Paris 119 € | Chauffeur Privé | Owise',
+    metaTitle: 'VTC Coye-la-Forêt → CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} € | Chauffeur Privé | Owise',
     metaDesc: 'Chauffeur VTC depuis Coye-la-Forêt, Lamorlaye, Orry-la-Ville et la Forêt de Chantilly vers CDG, Orly et Paris. Tarif fixe garanti, disponible 24h/24. Réservation en ligne.',
     keywords: [
       'vtc coye-la-foret','chauffeur privé coye-la-forêt cdg','taxi coye la forêt aéroport',
@@ -668,7 +675,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Coye-la-Forêt & Forêt de Chantilly',
     intro: 'Votre chauffeur VTC depuis Coye-la-Forêt, Lamorlaye, Orry-la-Ville, Avilly-Saint-Léonard et toute la Forêt de Chantilly. Transferts vers Charles de Gaulle (CDG), Orly, Paris et toute l\'Île-de-France. Tarif fixe garanti, prise en charge à domicile, disponible 24h/24.',
-    prix: '59 € vers CDG',
+    prix: '{{CHA-CDG}} € vers CDG',
     duree: '25–30 min vers CDG',
     zones: [
       { nom: 'Coye-la-Forêt', cp: '60580', km: 0 },
@@ -686,14 +693,14 @@ export const DESTINATIONS: Record<string, {
       { q: 'Quel est le tarif depuis Coye-la-Forêt vers CDG ?', a: 'Chez Owise, le prix est fixe et calculé à l\'avance — vous savez exactement ce que vous payez avant de monter dans le véhicule. Votre chauffeur vous prend en charge à domicile, suivi de vol inclus, disponible 24h/24. Estimez votre tarif personnalisé en 30 secondes sur owise.fr.' },
       { q: 'Combien de temps pour aller de Coye-la-Forêt à CDG ?', a: '21 km, soit 23 à 26 minutes. C\'est l\'une des communes les plus proches de CDG en distance : la traversée de la forêt de Chantilly rejoint l\'A1 directement, et le trajet varie de trois minutes seulement entre 5h et 8h.' },
       { q: 'Desservez-vous Lamorlaye et Orry-la-Ville depuis Coye-la-Forêt ?', a: 'Oui. Nous couvrons toutes les communes autour de Coye-la-Forêt : Lamorlaye, Orry-la-Ville, Avilly-Saint-Léonard, Chantilly, Gouvieux, Boran-sur-Oise, Luzarches et leurs environs.' },
-      { q: 'Proposez-vous des courses vers Paris depuis la Forêt de Chantilly ?', a: 'Absolument. Le forfait Coye-la-Forêt → Paris intramuros est de 119 € en berline, prix fixe garanti. Comptez environ 55 à 70 minutes de trajet (porte Maillot, gare du Nord). Idéal pour les déplacements professionnels depuis la région de Chantilly.' },
-      { q: 'Puis-je réserver un VTC depuis Coye-la-Forêt vers Orly ?', a: 'Oui. Le forfait Coye-la-Forêt → Orly est de 139 € en berline, prix fixe garanti. Tous les aéroports parisiens sont desservis : CDG, Orly et Beauvais-Tillé.' },
+      { q: 'Proposez-vous des courses vers Paris depuis la Forêt de Chantilly ?', a: 'Absolument. Le forfait Coye-la-Forêt → Paris intramuros est de {{CHA-Z1}} € en berline, prix fixe garanti. Comptez environ 55 à 70 minutes de trajet (porte Maillot, gare du Nord). Idéal pour les déplacements professionnels depuis la région de Chantilly.' },
+      { q: 'Puis-je réserver un VTC depuis Coye-la-Forêt vers Orly ?', a: 'Oui. Le forfait Coye-la-Forêt → Orly est de {{CHA-ORY}} € en berline, prix fixe garanti. Tous les aéroports parisiens sont desservis : CDG, Orly et Beauvais-Tillé.' },
     ],
   },
   'vtc-orry-la-ville': {
     slug: 'vtc-orry-la-ville',
     title: 'VTC Orry-la-Ville & Région de Chantilly',
-    metaTitle: 'VTC Orry-la-Ville → CDG dès 59 € | Chauffeur Privé | Owise',
+    metaTitle: 'VTC Orry-la-Ville → CDG dès {{SEN-CDG}} € | Chauffeur Privé | Owise',
     metaDesc: 'VTC depuis Orry-la-Ville, La Chapelle-en-Serval, Coye-la-Forêt. Tarif fixe garanti vers CDG et Orly ; vers Paris, prix calculé à votre adresse. 24h/24.',
     keywords: [
       'vtc orry-la-ville','chauffeur privé orry la ville cdg','taxi orry-la-ville aéroport',
@@ -702,7 +709,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Orry-la-Ville & Environs',
     intro: 'Votre chauffeur VTC depuis Orry-la-Ville, La Chapelle-en-Serval, Mortefontaine, Coye-la-Forêt et les communes situées entre Chantilly et l\'aéroport Charles de Gaulle (CDG). Tarif fixe garanti vers CDG et Orly ; vers Paris, prix calculé à votre adresse exacte. Disponible 24h/24.',
-    prix: 'dès 59 € vers CDG',
+    prix: 'dès {{SEN-CDG}} € vers CDG',
     duree: '20–25 min vers CDG',
     zones: [
       { nom: 'Orry-la-Ville', cp: '60560', km: 0 },
@@ -727,7 +734,7 @@ export const DESTINATIONS: Record<string, {
   'vtc-la-chapelle-en-serval': {
     slug: 'vtc-la-chapelle-en-serval',
     title: 'VTC La Chapelle-en-Serval & Mortefontaine',
-    metaTitle: 'VTC La Chapelle-en-Serval → CDG dès 59 € | Chauffeur Privé | Owise',
+    metaTitle: 'VTC La Chapelle-en-Serval → CDG dès {{SEN-CDG}} € | Chauffeur Privé | Owise',
     metaDesc: 'VTC depuis La Chapelle-en-Serval, Mortefontaine, Plailly. Tarif fixe garanti vers CDG et Orly ; vers Paris, prix calculé à votre adresse. Proche A1, 24h/24.',
     keywords: [
       'vtc la chapelle en serval','chauffeur privé chapelle-en-serval cdg','taxi chapelle serval aéroport',
@@ -736,7 +743,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC La Chapelle-en-Serval & Mortefontaine',
     intro: 'Votre chauffeur VTC depuis La Chapelle-en-Serval, Mortefontaine, Plailly, Orry-la-Ville et les communes proches de l\'A1 entre Chantilly et Charles de Gaulle (CDG). Accès direct à l\'autoroute A1 — l\'un des trajets les plus rapides vers Roissy depuis l\'Oise. Tarif fixe garanti, disponible 24h/24.',
-    prix: 'dès 59 € vers CDG',
+    prix: 'dès {{SEN-CDG}} € vers CDG',
     duree: '20–25 min vers CDG',
     zones: [
       { nom: 'La Chapelle-en-Serval', cp: '60520', km: 0 },
@@ -761,7 +768,7 @@ export const DESTINATIONS: Record<string, {
   'vtc-boran-sur-oise': {
     slug: 'vtc-boran-sur-oise',
     title: 'VTC Boran-sur-Oise & Vallée de l\'Oise',
-    metaTitle: 'VTC Boran-sur-Oise → CDG 59 €, Paris 119 € | Chauffeur Privé | Owise',
+    metaTitle: 'VTC Boran-sur-Oise → CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} € | Chauffeur Privé | Owise',
     metaDesc: 'Chauffeur VTC depuis Boran-sur-Oise, Précy-sur-Oise, Le Mesnil-en-Thelle vers CDG, Orly et Paris. Tarif fixe garanti, disponible 24h/24. Réservation en ligne.',
     keywords: [
       'vtc boran-sur-oise','chauffeur privé boran sur oise cdg','taxi boran oise aéroport',
@@ -770,7 +777,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Boran-sur-Oise & Vallée de l\'Oise',
     intro: 'Votre chauffeur VTC depuis Boran-sur-Oise, Précy-sur-Oise, Le Mesnil-en-Thelle, Chambly et toutes les communes de la Vallée de l\'Oise entre Creil et Pontoise. Transferts vers Charles de Gaulle (CDG), Orly et Paris. Tarif fixe garanti, disponible 24h/24.',
-    prix: '59 € vers CDG',
+    prix: '{{CHA-CDG}} € vers CDG',
     duree: '30–40 min vers CDG',
     zones: [
       { nom: 'Boran-sur-Oise', cp: '60820', km: 0 },
@@ -791,14 +798,14 @@ export const DESTINATIONS: Record<string, {
       { q: 'Quel est le tarif depuis Boran-sur-Oise vers CDG ?', a: 'Owise garantit un tarif fixe confirmé avant le départ — pas de compteur, pas de surplus pour les bouchons. Votre chauffeur vient vous chercher à Boran-sur-Oise, suivi de vol en temps réel inclus si vous rentrez d\'un voyage. Obtenez votre prix exact en 30 secondes sur owise.fr.' },
       { q: 'Combien de temps pour aller de Boran-sur-Oise à CDG ?', a: '37 km, soit 30 à 35 minutes selon l\'heure. L\'accès à l\'A1 se fait par Gouvieux ou Survilliers ; cinq minutes séparent le départ de 5h de celui de 8h.' },
       { q: 'Desservez-vous Précy-sur-Oise et Le Mesnil-en-Thelle ?', a: 'Oui. Nous couvrons toutes les communes autour de Boran-sur-Oise : Précy-sur-Oise, Le Mesnil-en-Thelle, Crouy-en-Thelle, Coye-la-Forêt, Gouvieux, Saint-Leu-d\'Esserent et Chambly.' },
-      { q: 'Proposez-vous des transferts vers Paris depuis Boran-sur-Oise ?', a: 'Absolument. Le forfait Boran-sur-Oise → Paris intramuros est de 119 € en berline, prix fixe garanti. Comptez environ 60 à 75 minutes de trajet, prise en charge directement à votre adresse, disponible 24h/24.' },
+      { q: 'Proposez-vous des transferts vers Paris depuis Boran-sur-Oise ?', a: 'Absolument. Le forfait Boran-sur-Oise → Paris intramuros est de {{CHA-Z1}} € en berline, prix fixe garanti. Comptez environ 60 à 75 minutes de trajet, prise en charge directement à votre adresse, disponible 24h/24.' },
       { q: 'Couvrez-vous les communes de la Vallée de l\'Oise entre Creil et Pontoise ?', a: 'Oui. Nous desservons toute la Vallée de l\'Oise : Boran-sur-Oise, Précy-sur-Oise, Le Mesnil-en-Thelle, Chambly et les communes des deux rives de l\'Oise jusqu\'à Pontoise et Creil.' },
     ],
   },
   'vtc-precy-sur-oise': {
     slug: 'vtc-precy-sur-oise',
     title: 'VTC Précy-sur-Oise & Oise Nord',
-    metaTitle: 'VTC Précy-sur-Oise → CDG 59 €, Paris 119 € | Chauffeur Privé | Owise',
+    metaTitle: 'VTC Précy-sur-Oise → CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} € | Chauffeur Privé | Owise',
     metaDesc: 'Chauffeur VTC depuis Précy-sur-Oise, Boran-sur-Oise, Crouy-en-Thelle vers CDG, Orly et Paris. Tarif fixe garanti, disponible 24h/24. Réservation en ligne.',
     keywords: [
       'vtc precy-sur-oise','chauffeur privé précy sur oise cdg','taxi précy oise aéroport',
@@ -807,7 +814,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Précy-sur-Oise & Oise Nord',
     intro: 'Votre chauffeur VTC depuis Précy-sur-Oise, Boran-sur-Oise, Villeneuve-sur-Verberie, Le Mesnil-en-Thelle et les communes de l\'Oise Nord entre Creil et la Vallée de l\'Oise. Transferts vers Charles de Gaulle (CDG), Orly, Paris et toute l\'Île-de-France. Tarif fixe garanti, disponible 24h/24.',
-    prix: '59 € vers CDG',
+    prix: '{{CHA-CDG}} € vers CDG',
     duree: '35–50 min vers CDG',
     zones: [
       { nom: 'Précy-sur-Oise', cp: '60460', km: 0 },
@@ -828,13 +835,13 @@ export const DESTINATIONS: Record<string, {
       { q: 'Combien de temps pour aller de Précy-sur-Oise à CDG ?', a: '42 km, soit 37 à 42 minutes selon l\'heure. Le trajet rejoint l\'A1 par Gouvieux ou Survilliers ; comptez cinq minutes de plus aux heures chargées du matin.' },
       { q: 'Desservez-vous Boran-sur-Oise et Le Mesnil-en-Thelle depuis Précy ?', a: 'Oui. Nous couvrons toutes les communes autour de Précy-sur-Oise : Boran-sur-Oise, Villeneuve-sur-Verberie, Bury, Le Mesnil-en-Thelle, Crouy-en-Thelle, Gouvieux et Saint-Leu-d\'Esserent.' },
       { q: 'Proposez-vous des courses vers Creil depuis Précy-sur-Oise ?', a: 'Oui. Nous effectuons tous types de transferts locaux : Précy-sur-Oise → gare de Creil, Creil → CDG et toutes destinations depuis Précy. Le tarif local est calculé au kilomètre depuis votre adresse.' },
-      { q: 'Proposez-vous un service vers Orly depuis Précy-sur-Oise ?', a: 'Oui. Le forfait Précy-sur-Oise → Orly est de 139 € en berline, prix fixe garanti. Le trajet prend environ 70 à 90 minutes. Tous les aéroports parisiens sont desservis depuis l\'Oise Nord.' },
+      { q: 'Proposez-vous un service vers Orly depuis Précy-sur-Oise ?', a: 'Oui. Le forfait Précy-sur-Oise → Orly est de {{CHA-ORY}} € en berline, prix fixe garanti. Le trajet prend environ 70 à 90 minutes. Tous les aéroports parisiens sont desservis depuis l\'Oise Nord.' },
     ],
   },
   'vtc-luzarches': {
     slug: 'vtc-luzarches',
     title: 'VTC Luzarches & Pays de France',
-    metaTitle: 'VTC Luzarches → CDG 59 €, Paris 119 € | Chauffeur Privé | Owise',
+    metaTitle: 'VTC Luzarches → CDG {{CHA-CDG}} €, Paris {{CHA-Z1}} € | Chauffeur Privé | Owise',
     metaDesc: 'Chauffeur VTC depuis Luzarches, Asnières-sur-Oise, Chaumontel et le Pays de France vers CDG, Orly et Paris. Tarif fixe garanti, disponible 24h/24. Réservation en ligne.',
     keywords: [
       'vtc luzarches','chauffeur privé luzarches cdg','taxi luzarches aéroport',
@@ -843,7 +850,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Luzarches & Pays de France',
     intro: 'Votre chauffeur VTC depuis Luzarches, Asnières-sur-Oise, Chaumontel, Bellefontaine et les communes du Pays de France (Val-d\'Oise 95). Idéalement situé entre Chantilly et l\'aéroport Charles de Gaulle (CDG). Transferts vers CDG, Orly et Paris. Tarif fixe garanti, disponible 24h/24.',
-    prix: '59 € vers CDG',
+    prix: '{{CHA-CDG}} € vers CDG',
     duree: '20–30 min vers CDG',
     zones: [
       { nom: 'Luzarches', cp: '95270', km: 0 },
@@ -872,7 +879,7 @@ export const DESTINATIONS: Record<string, {
       { q: 'Quel est le tarif depuis Luzarches vers CDG ?', a: 'Luzarches est parfaitement placée entre Chantilly et l\'aéroport CDG. Owise propose un tarif fixe calculé selon votre adresse, confirmé avant le départ — le même prix qu\'il pleuve, qu\'il y ait des bouchons ou un retard. Chauffeur professionnel, prise en charge à domicile. Estimez sur owise.fr.' },
       { q: 'Combien de temps pour aller de Luzarches à CDG ?', a: '27 km, soit 21 à 24 minutes via l\'A1 — l\'accès se fait par Survilliers ou Louvres. Trois minutes d\'écart entre le départ de 5h et celui de 8h.' },
       { q: 'Desservez-vous Asnières-sur-Oise et Chaumontel ?', a: 'Oui. Nous couvrons toutes les communes du Pays de France : Luzarches, Asnières-sur-Oise, Chaumontel, Bellefontaine, Plessis-Luzarches, ainsi que Lamorlaye et Coye-la-Forêt dans l\'Oise.' },
-      { q: 'Proposez-vous des transferts vers Paris depuis Luzarches ?', a: 'Absolument. Le forfait Luzarches → Paris intramuros est de 119 € en berline, prix fixe garanti. Comptez environ 50 à 65 minutes de trajet (gare du Nord, Châtelet, La Défense), prise en charge directement à votre adresse, 24h/24.' },
+      { q: 'Proposez-vous des transferts vers Paris depuis Luzarches ?', a: 'Absolument. Le forfait Luzarches → Paris intramuros est de {{CHA-Z1}} € en berline, prix fixe garanti. Comptez environ 50 à 65 minutes de trajet (gare du Nord, Châtelet, La Défense), prise en charge directement à votre adresse, 24h/24.' },
       { q: 'Couvrez-vous les communes du Pays de France entre Chantilly et CDG ?', a: 'Oui. Nous desservons tout le Pays de France (Val-d\'Oise 95) : Luzarches, Asnières-sur-Oise, Chaumontel, Bellefontaine, Maffliers, et les communes limitrophes de l\'Oise comme Lamorlaye, Coye-la-Forêt et Orry-la-Ville.' },
     ],
   },
@@ -882,8 +889,8 @@ export const DESTINATIONS: Record<string, {
   'vtc-goussainville': {
     slug: 'vtc-goussainville',
     title: 'VTC Goussainville & Roissy Pays de France',
-    metaTitle: 'VTC Goussainville, Louvres, Fosses → CDG 59 € fixe | Owise',
-    metaDesc: 'Chauffeur VTC depuis Goussainville, Louvres, Fosses, Marly-la-Ville et le Roissy Pays de France. CDG à 59 € en tarif fixe, 12 à 18 minutes. Disponible 24h/24.',
+    metaTitle: 'VTC Goussainville, Louvres, Fosses → CDG {{RPF-CDG}} € fixe | Owise',
+    metaDesc: 'Chauffeur VTC depuis Goussainville, Louvres, Fosses, Marly-la-Ville et le Roissy Pays de France. CDG à {{RPF-CDG}} € en tarif fixe, 12 à 18 minutes. Disponible 24h/24.',
     keywords: [
       'vtc goussainville','vtc goussainville cdg','taxi goussainville aéroport',
       'vtc louvres cdg','vtc fosses 95','vtc survilliers cdg','vtc marly-la-ville',
@@ -891,8 +898,8 @@ export const DESTINATIONS: Record<string, {
       'vtc 95190 cdg','vtc puiseux-en-france','vtc plailly cdg',
     ],
     h1: 'VTC Goussainville & Roissy Pays de France',
-    intro: 'Votre chauffeur VTC depuis Goussainville, Louvres, Fosses, Survilliers, Marly-la-Ville, Saint-Witz, Vémars et toutes les communes du Roissy Pays de France. Vous êtes à un quart d\'heure de l\'aéroport Charles de Gaulle : le transfert est à 59 € en tarif fixe garanti, annoncé avant la réservation. Disponible 24h/24, y compris pour les vols avant 6h.',
-    prix: '59 € fixe vers CDG',
+    intro: 'Votre chauffeur VTC depuis Goussainville, Louvres, Fosses, Survilliers, Marly-la-Ville, Saint-Witz, Vémars et toutes les communes du Roissy Pays de France. Vous êtes à un quart d\'heure de l\'aéroport Charles de Gaulle : le transfert est à {{RPF-CDG}} € en tarif fixe garanti, annoncé avant la réservation. Disponible 24h/24, y compris pour les vols avant 6h.',
+    prix: '{{RPF-CDG}} € fixe vers CDG',
     duree: '12–18 min vers CDG',
     zones: [
       { nom: 'Goussainville', cp: '95190', km: 0 },
@@ -918,12 +925,12 @@ export const DESTINATIONS: Record<string, {
       { nom: 'Mortefontaine', cp: '60128', km: 14.3 },
     ],
     faq: [
-      { q: 'Combien coûte un VTC de Goussainville vers l\'aéroport CDG ?', a: '59 € en berline, tarif fixe garanti. Le montant est annoncé avant la réservation et ne bouge plus : ni compteur, ni supplément pour les bouchons, ni majoration de nuit ou de week-end. Le même prix s\'applique depuis Louvres, Fosses, Survilliers, Marly-la-Ville, Saint-Witz, Vémars et toutes les communes listées ci-dessus.' },
+      { q: 'Combien coûte un VTC de Goussainville vers l\'aéroport CDG ?', a: '{{RPF-CDG}} € en berline, tarif fixe garanti. Le montant est annoncé avant la réservation et ne bouge plus : ni compteur, ni supplément pour les bouchons, ni majoration de nuit ou de week-end. Le même prix s\'applique depuis Louvres, Fosses, Survilliers, Marly-la-Ville, Saint-Witz, Vémars et toutes les communes listées ci-dessus.' },
       { q: 'Combien de temps pour rejoindre CDG depuis Goussainville ?', a: 'Environ 13 minutes pour 17 km. Depuis Louvres comptez 12 minutes, depuis Fosses 16 minutes, depuis Marly-la-Ville 18 minutes. C\'est l\'un des secteurs les plus proches de l\'aéroport que nous desservons — plus proche que Chantilly.' },
-      { q: 'Desservez-vous Orly et Paris depuis le Pays de France ?', a: 'Oui. Orly est à 45 à 50 minutes pour un forfait de 139 €, Paris centre à environ 50 minutes pour 119 €. Ces deux prix sont également fixes et garantis avant la réservation.' },
+      { q: 'Desservez-vous Orly et Paris depuis le Pays de France ?', a: 'Oui. Orly est à 45 à 50 minutes pour un forfait de {{RPF-ORY}} €, Paris centre à environ 50 minutes pour {{RPF-Z1}} €. Ces deux prix sont également fixes et garantis avant la réservation.' },
       { q: 'Et pour l\'aéroport de Beauvais-Tillé ?', a: 'Beauvais-Tillé est à l\'opposé, entre 61 et 81 km selon votre commune. Ce trajet n\'a pas de tarif forfaitaire : le prix est calculé à partir de votre adresse exacte, puis confirmé avant le départ. Obtenez-le en 30 secondes avec notre estimateur.' },
       { q: 'Prenez-vous les vols très tôt le matin ?', a: 'Oui, 24h/24. Un départ à 4h du matin pour un vol de 6h ne pose aucun problème et coûte le même prix qu\'en journée — aucune majoration de nuit n\'est appliquée. Le chauffeur vient vous chercher à votre adresse.' },
-      { q: 'Couvrez-vous Plailly et Mortefontaine, dans l\'Oise ?', a: 'Oui. Bien qu\'elles soient dans l\'Oise (60), Plailly et Mortefontaine appartiennent au même secteur tarifaire : CDG à 59 €. Plailly est notamment la commune du Parc Astérix.' },
+      { q: 'Couvrez-vous Plailly et Mortefontaine, dans l\'Oise ?', a: 'Oui. Bien qu\'elles soient dans l\'Oise (60), Plailly et Mortefontaine appartiennent au même secteur tarifaire : CDG à {{RPF-CDG}} €. Plailly est notamment la commune du Parc Astérix.' },
     ],
   },
   'vtc-clermont': {
@@ -963,7 +970,7 @@ export const DESTINATIONS: Record<string, {
   'vtc-liancourt': {
     slug: 'vtc-liancourt',
     title: 'VTC Liancourt, Rantigny & Cauffry',
-    metaTitle: 'VTC Liancourt → CDG 59 €, Paris 125 € | Chauffeur Privé | Owise',
+    metaTitle: 'VTC Liancourt → CDG {{CRL-CDG}} €, Paris {{CRL-Z1}} € | Chauffeur Privé | Owise',
     metaDesc: 'Chauffeur VTC depuis Liancourt, Rantigny, Cauffry et Laigneville vers CDG, Orly et Paris. Tarif fixe garanti, disponible 24h/24. Réservation en ligne.',
     keywords: [
       'vtc liancourt','chauffeur privé liancourt 60','vtc rantigny cdg',
@@ -973,7 +980,7 @@ export const DESTINATIONS: Record<string, {
     ],
     h1: 'VTC Liancourt, Rantigny & Cauffry',
     intro: 'Votre chauffeur VTC depuis Liancourt et les communes voisines : Rantigny, Cauffry, Laigneville, Monchy-Saint-Éloi, Cires-lès-Mello et Mello. Entre Creil et Clermont, transferts vers Charles de Gaulle (CDG), Orly et Paris. Tarif fixe garanti, disponible 24h/24.',
-    prix: '59 € vers CDG',
+    prix: '{{CRL-CDG}} € vers CDG',
     duree: '40–50 min vers CDG',
     zones: [
       { nom: 'Liancourt', cp: '60140', km: 0 },
@@ -1000,7 +1007,7 @@ export const DESTINATIONS: Record<string, {
       { q: 'Combien de temps pour aller de Liancourt à CDG ?', a: '50 km, soit 38 à 43 minutes via l\'A1 — l\'accès se fait par Creil ou Laigneville. Le trajet reste sous les trois quarts d\'heure même aux heures chargées.' },
       { q: 'Desservez-vous Rantigny, Cauffry et Laigneville ?', a: 'Oui. Nous couvrons Liancourt et toutes les communes voisines : Rantigny, Cauffry, Laigneville, Monchy-Saint-Éloi, Cires-lès-Mello et Mello. Prise en charge directement à votre adresse, disponible 24h/24.' },
       { q: 'Proposez-vous des courses vers Creil depuis Liancourt ?', a: 'Oui. Nous effectuons tous les transferts locaux : Liancourt → gare de Creil, Liancourt → Clermont, et toutes destinations depuis Liancourt. Le tarif local est calculé au kilomètre depuis votre adresse.' },
-      { q: 'Proposez-vous un service vers Paris depuis Liancourt ?', a: 'Oui. Le forfait Liancourt → Paris intramuros est de 125 € en berline, prix fixe garanti. Comptez environ 70 à 90 minutes de trajet (gare du Nord, Châtelet, La Défense), prise en charge directement à votre adresse, 24h/24, 7j/7.' },
+      { q: 'Proposez-vous un service vers Paris depuis Liancourt ?', a: 'Oui. Le forfait Liancourt → Paris intramuros est de {{CRL-Z1}} € en berline, prix fixe garanti. Comptez environ 70 à 90 minutes de trajet (gare du Nord, Châtelet, La Défense), prise en charge directement à votre adresse, 24h/24, 7j/7.' },
     ],
   },
 
@@ -1010,18 +1017,18 @@ export const DESTINATIONS: Record<string, {
   'vtc-chantilly-cdg': {
     slug: 'vtc-chantilly-cdg',
     title: 'VTC Chantilly → CDG',
-    metaTitle: 'VTC Chantilly CDG — Tarif Fixe 59 € | Owise',
-    metaDesc: 'VTC de Chantilly à l\'aéroport CDG. Tarif fixe 59 €, suivi de vol inclus, prise en charge à domicile. Chauffeur professionnel disponible 24h/24. Réservez en ligne.',
+    metaTitle: 'VTC Chantilly CDG — Tarif Fixe {{CHA-CDG}} € | Owise',
+    metaDesc: 'VTC de Chantilly à l\'aéroport CDG. Tarif fixe {{CHA-CDG}} €, suivi de vol inclus, prise en charge à domicile. Chauffeur professionnel disponible 24h/24. Réservez en ligne.',
     keywords: ['vtc chantilly cdg','taxi chantilly aéroport cdg','chauffeur chantilly charles de gaulle','vtc chantilly roissy','chantilly cdg prix','vtc gouvieux cdg','chauffeur privé chantilly cdg 59'],
-    h1: 'VTC Chantilly → CDG — Tarif Fixe 59 €',
-    intro: 'Votre transfert VTC depuis Chantilly (et Gouvieux, Lamorlaye, Coye-la-Forêt) jusqu\'à l\'aéroport Charles de Gaulle. Tarif fixe 59 € vers CDG, garanti en berline, chauffeur professionnel, suivi de vol en temps réel. Prise en charge à votre domicile, disponible 24h/24.',
-    prix: '59 € vers CDG',
+    h1: 'VTC Chantilly → CDG — Tarif Fixe {{CHA-CDG}} €',
+    intro: 'Votre transfert VTC depuis Chantilly (et Gouvieux, Lamorlaye, Coye-la-Forêt) jusqu\'à l\'aéroport Charles de Gaulle. Tarif fixe {{CHA-CDG}} € vers CDG, garanti en berline, chauffeur professionnel, suivi de vol en temps réel. Prise en charge à votre domicile, disponible 24h/24.',
+    prix: '{{CHA-CDG}} € vers CDG',
     duree: '25–40 min',
     faq: [
-      { q: 'Quel est le tarif exact d\'un VTC de Chantilly à CDG ?', a: 'Le tarif fixe garanti est de 59 € en berline depuis Chantilly et Gouvieux. Ce prix est confirmé avant le départ, ne varie pas selon la circulation et inclut la prise en charge à domicile ainsi que le suivi de vol.' },
+      { q: 'Quel est le tarif exact d\'un VTC de Chantilly à CDG ?', a: 'Le tarif fixe garanti est de {{CHA-CDG}} € en berline depuis Chantilly et Gouvieux. Ce prix est confirmé avant le départ, ne varie pas selon la circulation et inclut la prise en charge à domicile ainsi que le suivi de vol.' },
       { q: 'Combien de temps prend le trajet Chantilly → CDG ?', a: '26 km, soit 27 à 33 minutes selon l\'heure — via l\'A1 ou la N16. Le trajet est à son plus rapide avant 6h (27 minutes) et à son plus lent vers 8h (33 minutes). L\'écart reste faible : Chantilly rejoint l\'A1 sans traverser de zone dense. Votre chauffeur calcule l\'heure de départ au plus juste pour votre embarquement.' },
       { q: 'Mon chauffeur attend-il si mon vol est retardé à CDG ?', a: 'Oui. Owise suit votre vol en temps réel. En cas de retard, votre chauffeur ajuste automatiquement son heure d\'arrivée sans frais supplémentaires. Vous n\'avez rien à faire.' },
-      { q: 'Le tarif 59 € couvre-t-il aussi Gouvieux et Lamorlaye ?', a: 'Oui. Le tarif de 59 € vers CDG couvre Chantilly, Gouvieux, Lamorlaye et toutes les communes dans un rayon de 5 km autour de Chantilly. Prise en charge directement à votre adresse.' },
+      { q: 'Le tarif {{CHA-CDG}} € couvre-t-il aussi Gouvieux et Lamorlaye ?', a: 'Oui. Le tarif de {{CHA-CDG}} € vers CDG couvre Chantilly, Gouvieux, Lamorlaye et toutes les communes dans un rayon de 5 km autour de Chantilly. Prise en charge directement à votre adresse.' },
       { q: 'Peut-on réserver un VTC Chantilly–CDG la veille ou à la dernière minute ?', a: 'Oui, la réservation est possible à l\'avance (jours ou semaines) ou le jour même. Pour les départs tôt le matin, une réservation la veille est recommandée pour garantir la disponibilité.' },
     ],
   },
@@ -1029,17 +1036,17 @@ export const DESTINATIONS: Record<string, {
   'vtc-creil-cdg': {
     slug: 'vtc-creil-cdg',
     title: 'VTC Creil → CDG',
-    metaTitle: 'VTC Creil CDG — Tarif Fixe 59 € | Chauffeur Privé | Owise',
-    metaDesc: 'VTC de Creil à l\'aéroport CDG. Tarif fixe 59 €, suivi de vol, prise en charge à domicile. Chauffeur professionnel disponible 24h/24 depuis Creil et l\'Oise Sud.',
+    metaTitle: 'VTC Creil CDG — Tarif Fixe {{CRL-CDG}} € | Chauffeur Privé | Owise',
+    metaDesc: 'VTC de Creil à l\'aéroport CDG. Tarif fixe {{CRL-CDG}} €, suivi de vol, prise en charge à domicile. Chauffeur professionnel disponible 24h/24 depuis Creil et l\'Oise Sud.',
     keywords: ['vtc creil cdg','taxi creil aéroport','chauffeur creil charles de gaulle','vtc creil roissy','creil cdg prix','vtc nogent oise cdg','chauffeur privé creil cdg 65'],
-    h1: 'VTC Creil → CDG — Tarif Fixe 59 €',
-    intro: 'Votre transfert VTC depuis Creil et l\'Oise Sud (Nogent-sur-Oise, Montataire, Saint-Maximin, Laigneville) jusqu\'à l\'aéroport Charles de Gaulle. Tarif fixe 59 € vers CDG, garanti en berline, chauffeur habilité, suivi de vol inclus. Disponible 24h/24.',
-    prix: '59 € vers CDG',
+    h1: 'VTC Creil → CDG — Tarif Fixe {{CRL-CDG}} €',
+    intro: 'Votre transfert VTC depuis Creil et l\'Oise Sud (Nogent-sur-Oise, Montataire, Saint-Maximin, Laigneville) jusqu\'à l\'aéroport Charles de Gaulle. Tarif fixe {{CRL-CDG}} € vers CDG, garanti en berline, chauffeur habilité, suivi de vol inclus. Disponible 24h/24.',
+    prix: '{{CRL-CDG}} € vers CDG',
     duree: '30–35 min',
     faq: [
-      { q: 'Quel est le prix d\'un VTC de Creil à CDG ?', a: 'Le tarif fixe est de 59 € en berline depuis Creil, Nogent-sur-Oise ou Montataire. Prix garanti à la réservation, sans compteur — aucune mauvaise surprise en cas de bouchon ou de retard de vol.' },
+      { q: 'Quel est le prix d\'un VTC de Creil à CDG ?', a: 'Le tarif fixe est de {{CRL-CDG}} € en berline depuis Creil, Nogent-sur-Oise ou Montataire. Prix garanti à la réservation, sans compteur — aucune mauvaise surprise en cas de bouchon ou de retard de vol.' },
       { q: 'Combien de temps met-on de Creil à CDG ?', a: '37 km, soit 28 à 31 minutes selon l\'heure, via l\'A1. C\'est l\'un des trajets les plus réguliers de l\'Oise : 28 minutes avant 6h, 31 minutes au pire de la matinée — trois minutes d\'écart seulement. Votre chauffeur part à l\'heure calculée pour votre vol.' },
-      { q: 'Le tarif 59 € inclut-il Nogent-sur-Oise et Montataire ?', a: 'Oui. Creil, Nogent-sur-Oise et Montataire sont dans la même zone tarifaire. Le forfait de 59 € vers CDG couvre toutes ces communes et leurs alentours immédiats.' },
+      { q: 'Le tarif {{CRL-CDG}} € inclut-il Nogent-sur-Oise et Montataire ?', a: 'Oui. Creil, Nogent-sur-Oise et Montataire sont dans la même zone tarifaire. Le forfait de {{CRL-CDG}} € vers CDG couvre toutes ces communes et leurs alentours immédiats.' },
       { q: 'Owise suit-il les vols retardés depuis CDG ?', a: 'Oui, le suivi de vol en temps réel est inclus dans chaque course. En cas de retard, votre chauffeur ajuste son heure d\'arrivée automatiquement — vous attendez le moins longtemps possible à l\'aéroport.' },
       { q: 'Comment se fait la prise en charge à CDG pour un retour ?', a: 'À l\'arrivée à CDG, votre chauffeur vous attend dans le hall des arrivées avec une pancarte à votre nom, au terminal indiqué dans votre confirmation de réservation.' },
     ],
@@ -1053,7 +1060,7 @@ export const DESTINATIONS: Record<string, {
     keywords: ['vtc senlis cdg','taxi senlis aéroport','chauffeur senlis charles de gaulle','vtc senlis roissy','senlis cdg prix','vtc aumont halatte cdg','chauffeur privé senlis aéroport'],
     h1: 'VTC Senlis → CDG — Tarif Fixe Garanti',
     intro: 'Votre transfert VTC depuis Senlis et ses environs (Aumont-en-Halatte, Fleurines, Vineuil-Saint-Firmin, Courteuil) jusqu\'à l\'aéroport Charles de Gaulle. Tarif fixe garanti, chauffeur professionnel, suivi de vol en temps réel. Disponible 24h/24.',
-    prix: 'dès 59 € vers CDG',
+    prix: 'dès {{SEN-CDG}} € vers CDG',
     duree: '25–30 min',
     faq: [
       { q: 'Quel est le prix d\'un VTC de Senlis à CDG ?', a: 'Le tarif fixe est calculé selon votre adresse précise à Senlis ou dans ses environs. Owise garantit le prix affiché à la réservation — sans compteur, sans surprise. Estimez votre course en 30 secondes sur owise.fr.' },
@@ -1072,7 +1079,7 @@ export const DESTINATIONS: Record<string, {
     keywords: ['vtc compiègne cdg','taxi compiègne aéroport','chauffeur compiègne charles de gaulle','vtc compiègne roissy','compiègne cdg prix','vtc margny compiègne cdg','chauffeur privé compiègne aéroport'],
     h1: 'VTC Compiègne → CDG — Tarif Fixe Garanti',
     intro: 'Votre transfert VTC depuis Compiègne et l\'Oise Nord (Margny-lès-Compiègne, Venette, Lacroix-Saint-Ouen, Thourotte) jusqu\'à l\'aéroport Charles de Gaulle. Tarif fixe garanti, chauffeur professionnel, suivi de vol inclus. Disponible 24h/24.',
-    prix: '115 € vers CDG',
+    prix: '{{COM-CDG}} € vers CDG',
     duree: '45–55 min',
     faq: [
       { q: 'Quel est le tarif d\'un VTC de Compiègne à CDG ?', a: 'Depuis Compiègne, le tarif vers CDG est calculé à l\'avance et garanti. Owise est l\'une des rares plateformes à proposer un forfait fixe depuis Compiègne — le prix ne change pas selon la circulation. Estimez votre course sur owise.fr.' },
@@ -1091,14 +1098,14 @@ export const DESTINATIONS: Record<string, {
     keywords: ['vtc chantilly orly','taxi chantilly aéroport orly','chauffeur chantilly orly','chantilly orly prix','vtc gouvieux orly','chauffeur privé chantilly orly','transfert chantilly orly'],
     h1: 'VTC Chantilly → Orly — Tarif Fixe Garanti',
     intro: 'Votre transfert VTC depuis Chantilly et Gouvieux jusqu\'à l\'aéroport d\'Orly (ORY). Tarif fixe garanti, chauffeur professionnel, suivi de vol en temps réel. Trajet plus long qu\'à Charles de Gaulle (CDG) mais entièrement sécurisé — prise en charge à domicile, disponible 24h/24.',
-    prix: 'dès 139 € vers Orly',
+    prix: 'dès {{CHA-ORY}} € vers Orly',
     duree: '60–80 min',
     faq: [
-      { q: 'Quel est le prix d\'un VTC de Chantilly à Orly ?', a: 'Le tarif depuis Chantilly vers l\'aéroport d\'Orly est de 139 € en berline, prix fixe garanti. Orly est situé au sud de Paris — le trajet depuis Chantilly est plus long qu\'à CDG (environ 60 à 80 minutes), ce qui explique le tarif. Le prix est confirmé avant le départ et ne change pas.' },
+      { q: 'Quel est le prix d\'un VTC de Chantilly à Orly ?', a: 'Le tarif depuis Chantilly vers l\'aéroport d\'Orly est de {{CHA-ORY}} € en berline, prix fixe garanti. Orly est situé au sud de Paris — le trajet depuis Chantilly est plus long qu\'à CDG (environ 60 à 80 minutes), ce qui explique le tarif. Le prix est confirmé avant le départ et ne change pas.' },
       { q: 'Combien de temps prend le trajet Chantilly → Orly ?', a: 'Environ 60 à 80 minutes selon la circulation, en traversant ou en contournant Paris. Tôt le matin (avant 6h), le trajet peut descendre à 55 minutes via la francilienne.' },
       { q: 'Est-il possible d\'aller à Orly depuis Chantilly par l\'A86 ?', a: 'Oui. Selon l\'heure et les conditions de circulation, votre chauffeur choisit l\'itinéraire optimal : A1 + A86, Francilienne, ou via Paris. L\'objectif est toujours d\'arriver à temps pour votre vol.' },
-      { q: 'CDG est-il moins cher depuis Chantilly ?', a: 'Oui. CDG est à 59 € depuis Chantilly contre 139 € pour Orly, car CDG est situé directement sur l\'axe Chantilly–Paris, à seulement 40 minutes. Si vous avez le choix de l\'aéroport, CDG est logistiquement et financièrement plus avantageux depuis Chantilly.' },
-      { q: 'Proposez-vous aussi le retour Orly → Chantilly ?', a: 'Oui. Le tarif est identique dans les deux sens : 139 € depuis ou vers Orly. Votre chauffeur vous attend dans le hall des arrivées à Orly avec une pancarte à votre nom, au terminal précisé dans votre confirmation.' },
+      { q: 'CDG est-il moins cher depuis Chantilly ?', a: 'Oui. CDG est à {{CHA-CDG}} € depuis Chantilly contre {{CHA-ORY}} € pour Orly, car CDG est situé directement sur l\'axe Chantilly–Paris, à seulement 40 minutes. Si vous avez le choix de l\'aéroport, CDG est logistiquement et financièrement plus avantageux depuis Chantilly.' },
+      { q: 'Proposez-vous aussi le retour Orly → Chantilly ?', a: 'Oui. Le tarif est identique dans les deux sens : {{CHA-ORY}} € depuis ou vers Orly. Votre chauffeur vous attend dans le hall des arrivées à Orly avec une pancarte à votre nom, au terminal précisé dans votre confirmation.' },
     ],
   },
 
@@ -1110,12 +1117,12 @@ export const DESTINATIONS: Record<string, {
     keywords: ['vtc creil orly','taxi creil aéroport orly','chauffeur creil orly','creil orly prix','vtc oise orly','chauffeur privé creil orly','transfert creil orly'],
     h1: 'VTC Creil → Orly — Tarif Fixe Garanti',
     intro: 'Votre transfert VTC depuis Creil (et Nogent-sur-Oise, Montataire) jusqu\'à l\'aéroport d\'Orly. Tarif fixe garanti en berline, chauffeur habilité, suivi de vol inclus. Prise en charge à votre domicile, disponible 24h/24.',
-    prix: 'dès 145 € vers Orly',
+    prix: 'dès {{CRL-ORY}} € vers Orly',
     duree: '65–85 min',
     faq: [
-      { q: 'Quel est le prix d\'un VTC de Creil à Orly ?', a: 'Le tarif fixe est de 145 € en berline depuis Creil, Nogent-sur-Oise ou Montataire. Le trajet traverse ou contourne Paris (Orly est au sud) — c\'est la raison de ce tarif. Le prix est garanti à la réservation et ne varie pas.' },
+      { q: 'Quel est le prix d\'un VTC de Creil à Orly ?', a: 'Le tarif fixe est de {{CRL-ORY}} € en berline depuis Creil, Nogent-sur-Oise ou Montataire. Le trajet traverse ou contourne Paris (Orly est au sud) — c\'est la raison de ce tarif. Le prix est garanti à la réservation et ne varie pas.' },
       { q: 'Combien de temps prend le trajet Creil → Orly ?', a: 'Environ 65 à 85 minutes selon la circulation. Tôt le matin (avant 6h), comptez 60 minutes via la Francilienne ou l\'A86. Votre chauffeur choisit l\'itinéraire le plus rapide selon les conditions du moment.' },
-      { q: 'Quel aéroport est plus économique depuis Creil : CDG ou Orly ?', a: 'CDG est plus proche et moins cher (59 € contre 145 € pour Orly). Si votre vol vous laisse le choix de l\'aéroport, CDG est nettement plus avantageux depuis Creil — 40 minutes de trajet contre plus d\'une heure pour Orly.' },
+      { q: 'Quel aéroport est plus économique depuis Creil : CDG ou Orly ?', a: 'CDG est plus proche et moins cher ({{CRL-CDG}} € contre {{CRL-ORY}} € pour Orly). Si votre vol vous laisse le choix de l\'aéroport, CDG est nettement plus avantageux depuis Creil — 40 minutes de trajet contre plus d\'une heure pour Orly.' },
       { q: 'Le service couvre-t-il Nogent-sur-Oise et Montataire pour aller à Orly ?', a: 'Oui. La prise en charge est possible depuis Creil, Nogent-sur-Oise, Montataire, Saint-Maximin et toutes les communes voisines. Le tarif varie légèrement selon votre adresse exacte.' },
       { q: 'Proposez-vous le retour Orly → Creil ?', a: 'Oui. Le tarif est identique dans les deux sens. Votre chauffeur vous attend dans le hall des arrivées d\'Orly avec une pancarte nominative, en suivant votre vol en temps réel pour s\'adapter aux retards éventuels.' },
     ],
@@ -1129,7 +1136,7 @@ export const DESTINATIONS: Record<string, {
     keywords: ['vtc senlis orly','taxi senlis aéroport orly','chauffeur senlis orly','senlis orly prix','vtc aumont halatte orly','chauffeur privé senlis orly','transfert senlis orly'],
     h1: 'VTC Senlis → Orly — Tarif Fixe Garanti',
     intro: 'Votre transfert VTC depuis Senlis et ses environs (Aumont-en-Halatte, Fleurines, Vineuil-Saint-Firmin) jusqu\'à l\'aéroport d\'Orly. Tarif fixe garanti en berline, chauffeur professionnel, suivi de vol inclus. Disponible 24h/24.',
-    prix: 'dès 139 € vers Orly',
+    prix: 'dès {{SEN-ORY}} € vers Orly',
     duree: '50–85 min',
     faq: [
       { q: 'Quel est le prix d\'un VTC de Senlis à Orly ?', a: 'Depuis Senlis, le tarif vers Orly est calculé à l\'avance et garanti. Orly est situé au sud de Paris — le trajet traverse ou contourne Paris, ce qui explique le tarif plus élevé que vers Charles de Gaulle (CDG). Estimez votre course sur owise.fr.' },
@@ -1148,7 +1155,7 @@ export const DESTINATIONS: Record<string, {
     keywords: ['vtc compiègne orly','taxi compiègne aéroport orly','chauffeur compiègne orly','compiègne orly prix','vtc margny compiègne orly','chauffeur privé compiègne orly','transfert compiègne orly'],
     h1: 'VTC Compiègne → Orly — Tarif Fixe Garanti',
     intro: 'Votre transfert VTC depuis Compiègne (et Margny-lès-Compiègne, Venette, Lacroix-Saint-Ouen) jusqu\'à l\'aéroport d\'Orly. Tarif fixe garanti, chauffeur professionnel, suivi de vol inclus. Disponible 24h/24.',
-    prix: '149 € vers Orly',
+    prix: '{{COM-ORY}} € vers Orly',
     duree: '80–100 min',
     faq: [
       { q: 'Quel est le tarif d\'un VTC de Compiègne à Orly ?', a: 'Depuis Compiègne, le tarif vers Orly est calculé à l\'avance et garanti. Orly est situé au sud de Paris — le trajet depuis Compiègne traverse ou contourne Paris, ce qui représente environ 80 à 100 minutes. Le prix est confirmé avant le départ, sans surprise.' },
@@ -1167,10 +1174,10 @@ export const DESTINATIONS: Record<string, {
     keywords: ['vtc chantilly beauvais','taxi chantilly aéroport beauvais','chauffeur chantilly beauvais tillé','chantilly beauvais prix','vtc gouvieux beauvais','chauffeur privé chantilly beauvais','transfert chantilly ryanair'],
     h1: 'VTC Chantilly → Beauvais-Tillé — Tarif Fixe Garanti',
     intro: 'Votre transfert VTC depuis Chantilly et Gouvieux jusqu\'à l\'aéroport de Beauvais-Tillé (BVA), principal hub Ryanair en Île-de-France. Tarif fixe garanti, chauffeur professionnel, prise en charge à domicile. Disponible 24h/24.',
-    prix: 'dès 79 € vers Beauvais-Tillé',
+    prix: 'dès {{CHA-BVA}} € vers Beauvais-Tillé',
     duree: '40–55 min',
     faq: [
-      { q: 'Quel est le prix d\'un VTC de Chantilly à l\'aéroport de Beauvais-Tillé ?', a: 'Le forfait Chantilly → Beauvais-Tillé est de 79 € en berline, prix fixe garanti. Le prix est confirmé avant le départ — sans compteur, sans surprise.' },
+      { q: 'Quel est le prix d\'un VTC de Chantilly à l\'aéroport de Beauvais-Tillé ?', a: 'Le forfait Chantilly → Beauvais-Tillé est de {{CHA-BVA}} € en berline, prix fixe garanti. Le prix est confirmé avant le départ — sans compteur, sans surprise.' },
       { q: 'Combien de temps prend le trajet Chantilly → Beauvais-Tillé ?', a: '40 à 42 minutes via la N31 ou la D1016, quelle que soit l\'heure. Beauvais est à l\'ouest de Chantilly : le trajet ne traverse pas Paris et ne varie pratiquement pas — deux minutes d\'écart entre le petit matin et l\'heure de pointe.' },
       { q: 'Y a-t-il un bus direct Chantilly–Beauvais pour l\'aéroport ?', a: 'Aucune navette directe Chantilly–Beauvais n\'existe. Les navettes Ryanair partent de Paris Beauvais ou de quelques gares RER — avec des horaires contraints et du temps de rabattement. Le VTC Owise part de votre domicile à l\'heure de votre choix, sans correspondance.' },
       { q: 'Le tarif couvre-t-il aussi Gouvieux et Lamorlaye ?', a: 'Oui. La prise en charge est possible depuis Chantilly, Gouvieux, Lamorlaye, Coye-la-Forêt et les communes voisines. Le tarif final est calculé selon votre adresse exacte lors de la réservation.' },
@@ -1324,10 +1331,10 @@ export const DESTINATIONS: Record<string, {
     keywords: ['vtc creil beauvais','taxi creil aéroport beauvais','chauffeur creil beauvais tillé','creil beauvais prix','vtc nogent oise beauvais','chauffeur privé creil beauvais','transfert creil ryanair'],
     h1: 'VTC Creil → Beauvais-Tillé — Tarif Fixe Garanti',
     intro: 'Votre transfert VTC depuis Creil (et Nogent-sur-Oise, Montataire, Saint-Maximin) jusqu\'à l\'aéroport de Beauvais-Tillé, hub Ryanair. Tarif fixe garanti, chauffeur habilité, prise en charge à domicile. Disponible 24h/24.',
-    prix: 'dès 69 € vers Beauvais-Tillé',
+    prix: 'dès {{CRL-BVA}} € vers Beauvais-Tillé',
     duree: '30–40 min',
     faq: [
-      { q: 'Quel est le prix d\'un VTC de Creil à l\'aéroport de Beauvais-Tillé ?', a: 'Le forfait Creil → Beauvais-Tillé est de 69 € en berline, prix fixe garanti depuis Creil, Nogent-sur-Oise ou Montataire. Le prix est confirmé avant le départ.' },
+      { q: 'Quel est le prix d\'un VTC de Creil à l\'aéroport de Beauvais-Tillé ?', a: 'Le forfait Creil → Beauvais-Tillé est de {{CRL-BVA}} € en berline, prix fixe garanti depuis Creil, Nogent-sur-Oise ou Montataire. Le prix est confirmé avant le départ.' },
       { q: 'Combien de temps prend le trajet Creil → Beauvais-Tillé ?', a: '32 à 35 minutes selon l\'heure, via la N31 ou la D1016. Beauvais est à l\'ouest de Creil : le trajet ne traverse aucune agglomération dense, ce qui le rend plus prévisible que vers CDG ou Orly — trois minutes d\'écart sur la journée.' },
       { q: 'Peut-on aller à Beauvais-Tillé en train depuis Creil ?', a: 'Aucune liaison ferroviaire directe n\'existe entre Creil et Beauvais pour l\'aéroport. Les alternatives (bus Ryanair depuis Paris, RER puis correspondance) nécessitent plusieurs heures de trajet total. Le VTC Owise part directement de votre adresse en 32 à 35 minutes.' },
       { q: 'Le service couvre-t-il Nogent-sur-Oise et Montataire ?', a: 'Oui. Creil, Nogent-sur-Oise, Montataire, Saint-Maximin, Laigneville et leurs environs sont dans la zone de desserte. Le tarif est calculé depuis votre adresse exacte.' },
@@ -1428,8 +1435,8 @@ export const JUMEAUX_EN: Record<string, string> = {
 
 export async function generateMetadata({ params }: { params: Promise<{ destination: string }> }): Promise<Metadata> {
   const { destination } = await params
-  const dest = DESTINATIONS[destination]
-  if (!dest) return {}
+  if (!DESTINATIONS[destination]) return {}
+  const dest = remplirPrixPartout(DESTINATIONS[destination], await contextePrix())
   const BASE = 'https://www.owise.fr'
   return {
     title: dest.metaTitle,
@@ -1480,8 +1487,7 @@ export const revalidate = 3600
 
 export default async function DestinationPage({ params }: { params: Promise<{ destination: string }> }) {
   const { destination } = await params
-  const dest = DESTINATIONS[destination]
-  if (!dest) notFound()
+  if (!DESTINATIONS[destination]) notFound()
 
   const admin = createAdminClient()
   const [{ data: tarifs }, { data: zones }, { data: grille }, { data: tarifParams }] = await Promise.all([
@@ -1491,6 +1497,8 @@ export default async function DestinationPage({ params }: { params: Promise<{ de
     chargerParametres(admin).then(d => ({ data: d })),
   ])
   const avis = await lireAvis(admin)
+  // Les montants des textes sont calcules ici, sur les memes donnees que les tableaux.
+  const dest = remplirPrixPartout(DESTINATIONS[destination], await contextePrix())
 
   const BASE = 'https://www.owise.fr'
 

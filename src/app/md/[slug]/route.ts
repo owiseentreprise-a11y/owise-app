@@ -14,8 +14,12 @@
  */
 import { NextResponse } from 'next/server'
 import { DESTINATIONS, DESTINATION_SLUGS } from '../../[destination]/page'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { lireContextePrix, remplirPrixPartout } from '@/lib/prix-dans-le-texte'
 
-export const dynamic = 'force-static'
+/* Plus « force-static » : les prix des fiches sont des references a la grille,
+   recalculees au plus tard toutes les heures comme la page HTML. */
+export const revalidate = 3600
 
 export function generateStaticParams() {
   return DESTINATION_SLUGS.map(slug => ({ slug }))
@@ -23,7 +27,7 @@ export function generateStaticParams() {
 
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const d = (DESTINATIONS as Record<string, {
+  const brut = (DESTINATIONS as Record<string, {
     title: string; h1: string; intro: string; prix: string; duree: string
     metaDesc: string
     zones?: { nom: string; cp: string; km?: string }[]
@@ -31,7 +35,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     guide?: { titre: string; texte: string }[]
   }>)[slug]
 
-  if (!d) return new NextResponse('Not found', { status: 404 })
+  if (!brut) return new NextResponse('Not found', { status: 404 })
+  // Copie remplie : la fiche partagee garde ses references, jamais de montant fige.
+  const d = remplirPrixPartout(brut, await lireContextePrix(createAdminClient()))
 
   const url = `https://www.owise.fr/${slug}`
   const l: string[] = []
